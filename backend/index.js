@@ -1,0 +1,70 @@
+import express from "express";
+import "dotenv/config";
+import { connectDB } from "./utils/connectDB.js";
+import cors from "cors";
+import auhtRoutes from "./routes/auth.route.js";
+import authenticate from "./middlewares/authenticate.js";
+import cookieParser from "cookie-parser";
+import path from "path";
+import configRoutes from "./routes/config.route.js";
+import FlexSourceDataRoutes from "./routes/flexSourceData.route.js";
+import flowAndPointRoutes from "./routes/flowAndPoint.route.js";
+import flowInstanceroutes from "./routes/flowInstance.route.js";
+import orgRoutes from "./routes/org.routes.js";
+import fileRoutes from "./routes/file.route.js";
+import authorize from "./middlewares/authorize.js";
+import departmentRoutes from "./routes/department.route.js";
+import bulkRoutes from "./routes/bulk.route.js";
+import fs from "fs";
+
+const __dirname = path.resolve();
+
+//initilize /uploads dir because its needed
+const uploadPath = path.join(process.cwd(), "uploads");
+if (!fs.existsSync(uploadPath)) {
+  fs.mkdirSync(uploadPath, { recursive: true });
+}
+
+const isProduction = process.env.NODE_ENV === "production";
+
+const corsOrigin = isProduction ? [""] : ["http://192.168.169.12:1991"];
+
+const app = express();
+
+//midlerwares
+app.use(express.json({ limit: "100mb" }));
+app.use(express.urlencoded({ extended: true, limit: "100mb" }));
+app.use(cookieParser());
+app.use(
+  cors({
+    origin: corsOrigin,
+    credentials: true,
+  })
+);
+
+//database
+connectDB();
+
+//public seutuhnya || kalau sebagian, tambah ke noAuthOriginalUrl js
+app.get("/", async (req, res) => {
+  return res.send("BACKEND : 200");
+});
+
+//routes
+app.use("/api/auth", auhtRoutes);
+app.use("/api/config", authenticate, authorize, configRoutes);
+app.use("/api/flexSourceData", authenticate, FlexSourceDataRoutes);
+app.use("/api/flow", authenticate, flowAndPointRoutes); //ini untuk designernya
+app.use("/api/flowInstance", authenticate, flowInstanceroutes); //ini untuk user
+app.use("/api/org", orgRoutes);
+app.use("/api/file", authenticate, fileRoutes);
+app.use("/api/department", authenticate, departmentRoutes);
+app.use("/api/bulk", authenticate, authorize, bulkRoutes);
+
+// Untuk SPA fallback (route selain API, dsb.): letakkan terakhir untuk tidak menangkap /api
+app.get("*", (req, res) => {
+  res.sendFile(path.join(__dirname, "..", "frontend", "dist", "index.html"));
+});
+
+const port = process.env.PORT;
+app.listen(port, () => console.log("Server Berjalan di port "));

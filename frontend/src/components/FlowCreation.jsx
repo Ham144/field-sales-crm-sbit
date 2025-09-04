@@ -1,0 +1,696 @@
+import { getAllAccount } from "@/api/authApi";
+import { useQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import ModalCreateSourceData from "./ModalCreateSourceData";
+import InputItem from "./InputItem";
+import {
+  AlertCircle,
+  AlignLeft,
+  BookHeart,
+  Building,
+  Globe,
+  Heading,
+  Info,
+  Plus,
+  Search,
+  Trash,
+} from "lucide-react";
+import { v4 as uuidv4 } from "uuid";
+import { useEditor } from "../store";
+import DepartmentApi from "@/api/DepartmentApi";
+
+export default function FlowCreation() {
+  const { setCurrentEditingInputID, flow, setFlow } = useEditor();
+  const [searchTerm, setSearchTerm] = useState("");
+
+  const { data: userList } = useQuery({
+    queryKey: ["users"],
+    queryFn: async () => {
+      const res = await getAllAccount();
+      return res;
+    },
+  });
+
+  const handleAddStatus = () => {
+    const newStatus = {
+      uuid: uuidv4(),
+      title: "",
+      desc: "",
+      authorized: [],
+      requirements: [],
+      isPrivateAuthorized: false,
+      privateAuthorizedUser: [],
+    };
+    setFlow((prev) => ({ ...prev, status: [...prev?.status, newStatus] }));
+  };
+
+  const { data: departments } = useQuery({
+    queryKey: ["departments"],
+    queryFn: DepartmentApi.getAllDepartment,
+  });
+
+  const handleStatusChange = (index, field, value) => {
+    const newStatusList = [...flow.status];
+    newStatusList[index][field] = value;
+    setFlow({ ...flow, status: newStatusList });
+  };
+
+  const handleAddRequirement = (statusIndex) => {
+    const newRequirement = {
+      _id: uuidv4(),
+      title: "",
+      help: "",
+      tipe: "text",
+      sourceData: null,
+      isNullable: false,
+      uuid: uuidv4(),
+    };
+    const newStatusList = [...flow.status];
+    newStatusList[statusIndex]?.requirements.push(newRequirement);
+    setFlow({ ...flow, status: newStatusList });
+  };
+
+  const handleMoveRequest = (itsCurrentIndex, direction) => {
+    const directionToNum = direction === "UP" ? -1 : 1;
+    const newIndex = itsCurrentIndex + directionToNum;
+
+    // Cegah keluar batas array
+    if (newIndex < 0 || newIndex >= flow.request.length) return;
+
+    const requestArr = [...flow.request];
+    [requestArr[itsCurrentIndex], requestArr[newIndex]] = [
+      requestArr[newIndex],
+      requestArr[itsCurrentIndex],
+    ];
+
+    setFlow({ ...flow, request: requestArr });
+  };
+
+  const handleAddAuthorizedUser = (statusIndex, userId) => {
+    setFlow((prev) => {
+      const updatedStatus = prev.status?.map((stat, i) => {
+        if (i !== statusIndex) return stat;
+
+        // Tambahkan userId ke array authorized jika belum ada
+        const updatedAuthorized = stat.authorized.includes(userId)
+          ? stat.authorized
+          : [...stat.authorized, userId];
+
+        return {
+          ...stat,
+          authorized: updatedAuthorized,
+          authorizedSearch: "",
+        };
+      });
+
+      return { ...prev, status: updatedStatus };
+    });
+  };
+
+  const handleRemoveAuthorizedUser = (statusIndex, userId) => {
+    const newStatusList = [...flow.status];
+    newStatusList[statusIndex].authorized = newStatusList[
+      statusIndex
+    ].authorized.filter((id) => id !== userId);
+    setFlow({ ...flow, status: newStatusList });
+  };
+
+  function updateInputRequest(index, newInput) {
+    if (newInput.tipe == "helper") {
+      newInput.isNullable = true;
+    }
+    setFlow((prevFlow) => {
+      const updatedRequests = [...prevFlow.request];
+      updatedRequests[index] = newInput;
+      return {
+        ...prevFlow,
+        request: updatedRequests,
+      };
+    });
+  }
+
+  function addNewInputRequest() {
+    setFlow((prevFlow) => ({
+      ...prevFlow,
+      request: [
+        ...prevFlow?.request,
+        {
+          _id: uuidv4(),
+          title: "",
+          tipe: "text",
+          sourceData: null,
+          isNullable: false,
+        },
+      ],
+    }));
+  }
+
+  const updateRequirement = (statusIndex, reqIndex, newReq) => {
+    if (newReq.tipe == "helper") {
+      newReq.isNullable = true;
+    }
+    setFlow((prev) => {
+      const updatedStatuses = [...prev.status];
+      const updatedReqs = [...updatedStatuses[statusIndex]?.requirements];
+      updatedReqs[reqIndex] = newReq;
+      updatedStatuses[statusIndex] = {
+        ...updatedStatuses[statusIndex],
+        requirements: updatedReqs,
+      };
+      return { ...prev, status: updatedStatuses };
+    });
+  };
+
+  useEffect(() => {
+    function init() {
+      setFlow();
+      const temporaryFlow = JSON.parse(localStorage.getItem("temporaryFlow"));
+      if (temporaryFlow && typeof temporaryFlow === "object") {
+        setFlow(temporaryFlow);
+      }
+    }
+    init();
+  }, []);
+
+  return (
+    <div className="space-y-6 flex flex-col overflow-y-auto h-[95vh]  pr-2 overflow-x-hidden">
+      <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 space-y-5 transition-all duration-300">
+        {/* Bagian Header / Divider yang Dipercantik */}
+        <div className="flex items-center justify-center gap-3 text-lg font-semibold text-gray-700 dark:text-gray-300 relative">
+          <span className="absolute left-0 right-0 h-px bg-gray-200 dark:bg-gray-700 z-0"></span>
+          <span className="bg-white dark:bg-gray-800 px-4 z-10 flex items-center gap-2">
+            <Info size={20} className="text-blue-500" /> Properti Alur
+          </span>
+        </div>
+
+        <div className="space-y-4">
+          {/* Input Judul Alur */}
+          <div className="form-control w-full">
+            <label htmlFor="flow-title" className="label">
+              <span className="label-text text-gray-700 dark:text-gray-300 font-medium flex items-center gap-2">
+                <Heading size={18} /> Judul Alur
+              </span>
+            </label>
+            <input
+              id="flow-title"
+              className="input input-bordered w-full bg-gray-50 dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors duration-200"
+              placeholder="misal: Alur Persetujuan Dokumen, Proses Onboarding Karyawan Baru"
+              value={flow?.title || ""}
+              onChange={(e) => setFlow({ ...flow, title: e.target.value })}
+            />
+          </div>
+
+          {/* Textarea Deskripsi Alur */}
+          <div className="form-control w-full">
+            <label htmlFor="flow-description" className="label">
+              <span className="label-text text-gray-700 dark:text-gray-300 font-medium flex items-center gap-2">
+                <AlignLeft size={18} /> Deskripsi Alur
+              </span>
+            </label>
+            <textarea
+              id="flow-description"
+              className="textarea textarea-bordered w-full bg-gray-50 dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors duration-200 min-h-[90px] resize-y"
+              placeholder="Jelaskan tujuan alur ini secara singkat, misal: Alur ini digunakan untuk persetujuan dokumen-dokumen penting sebelum diarsipkan."
+              value={flow?.desc || ""}
+              onChange={(e) => setFlow({ ...flow, desc: e.target.value })}
+              rows="3"
+            />
+          </div>
+
+          <div className="space-y-6">
+            {/* Mode Selection */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <button
+                onClick={() => {
+                  setFlow({
+                    ...flow,
+                    isAllowanceModeRequest: false,
+                    allowedDepartmentToRequest: [],
+                    allowedSpecificUserToRequest: [],
+                    mode: "public",
+                  });
+                }}
+                className={`btn btn-outline ${
+                  flow.mode === "public" ? "btn-primary" : ""
+                }`}
+              >
+                <Globe />
+                Public Mode
+              </button>
+              <button
+                onClick={() => {
+                  setFlow({
+                    ...flow,
+                    isAllowanceModeRequest: true,
+                    allowedSpecificUserToRequest: [],
+                    mode: "department",
+                  });
+                }}
+                className={`btn text-wrap btn-outline ${
+                  flow.mode === "department" ? "btn-primary" : ""
+                }`}
+              >
+                <Building />
+                Department Lock
+              </button>
+              <button
+                onClick={() => {
+                  setFlow({
+                    ...flow,
+                    isAllowanceModeRequest: true,
+                    allowedDepartmentToRequest: [],
+                    mode: "private",
+                  });
+                }}
+                className={`btn btn-outline ${
+                  flow.mode === "private" ? "btn-primary" : ""
+                }`}
+              >
+                <BookHeart />
+                Private Mode
+              </button>
+            </div>
+
+            {/* Private Mode Content */}
+            {flow.mode === "private" && (
+              <div className="card bg-base-100 shadow-sm">
+                <div className="card-body">
+                  <div className="form-control">
+                    <label className="label">
+                      <span className="label-text font-semibold text-lg">
+                        Select Specific Users
+                      </span>
+                    </label>
+                    <div className="alert alert-info mb-4">
+                      <div>
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          className="stroke-current flex-shrink-0 h-6 w-6"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth="2"
+                            d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
+                          />
+                        </svg>
+                        <span>
+                          In private mode, only selected users can view and
+                          initiate requests.
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="relative mb-4">
+                      <input
+                        type="text"
+                        placeholder="Search users..."
+                        className="input input-bordered w-full pl-10"
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                      />
+                      <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+                    </div>
+
+                    <div className="border rounded-lg overflow-hidden">
+                      <div className="max-h-64 overflow-y-auto">
+                        {userList?.data
+                          ?.filter((user) =>
+                            user.username
+                              .toLowerCase()
+                              .includes(searchTerm.toLowerCase())
+                          )
+                          .map((user) => (
+                            <label
+                              key={user._id}
+                              className="flex items-center justify-between p-3 hover:bg-gray-50 transition-colors border-b last:border-b-0"
+                            >
+                              <div className="flex items-center space-x-3">
+                                <div className="avatar placeholder">
+                                  <div className="bg-neutral-focus text-neutral-content rounded-full w-8">
+                                    <span className="text-xs">
+                                      {user.username.charAt(0).toUpperCase()}
+                                    </span>
+                                  </div>
+                                </div>
+                                <span className="font-medium">
+                                  {user.username}
+                                </span>
+                              </div>
+                              <input
+                                type="checkbox"
+                                checked={flow.allowedSpecificUserToRequest?.includes(
+                                  user._id.toString()
+                                )}
+                                onChange={() => {
+                                  setFlow((prevFlow) => ({
+                                    ...prevFlow,
+                                    allowedSpecificUserToRequest:
+                                      prevFlow?.allowedSpecificUserToRequest?.includes(
+                                        user._id.toString()
+                                      )
+                                        ? prevFlow?.allowedSpecificUserToRequest?.filter(
+                                            (id) => id !== user._id.toString()
+                                          )
+                                        : [
+                                            ...(prevFlow?.allowedSpecificUserToRequest ||
+                                              []),
+                                            user._id.toString(),
+                                          ],
+                                  }));
+                                }}
+                                className="checkbox checkbox-primary"
+                              />
+                            </label>
+                          ))}
+                        {userList?.data?.length === 0 && (
+                          <div className="text-center p-4 text-gray-500">
+                            No users available
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Department Mode Content */}
+            {flow.mode === "department" && (
+              <div className="card bg-base-100 shadow-sm">
+                <div className="card-body">
+                  <div className="form-control">
+                    <label className="label">
+                      <span className="label-text font-semibold text-lg">
+                        Select Departments
+                      </span>
+                    </label>
+                    <div className="alert alert-info mb-4">
+                      <div>
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          className="stroke-current flex-shrink-0 h-6 w-6"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth="2"
+                            d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
+                          />
+                        </svg>
+                        <span>
+                          In department mode, only users from selected
+                          departments can initiate requests.
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="relative mb-4">
+                      <input
+                        type="text"
+                        placeholder="Search departments..."
+                        className="input input-bordered w-full pl-10"
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                      />
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        className="h-5 w-5 absolute left-3 top-3 text-gray-400"
+                        viewBox="0 0 20 20"
+                        fill="currentColor"
+                      >
+                        <path
+                          fillRule="evenodd"
+                          d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z"
+                          clipRule="evenodd"
+                        />
+                      </svg>
+                    </div>
+
+                    <div className="border rounded-lg overflow-hidden">
+                      <div className="max-h-64 overflow-y-auto">
+                        {departments?.data
+                          ?.filter((dept) =>
+                            dept.name
+                              .toLowerCase()
+                              .includes(searchTerm.toLowerCase())
+                          )
+                          .map((dept) => (
+                            <label
+                              key={dept._id}
+                              className="flex items-center justify-between p-3 hover:bg-gray-50 transition-colors border-b last:border-b-0"
+                            >
+                              <div className="flex items-center space-x-3">
+                                <svg
+                                  xmlns="http://www.w3.org/2000/svg"
+                                  className="h-5 w-5 text-gray-500"
+                                  viewBox="0 0 20 20"
+                                  fill="currentColor"
+                                >
+                                  <path
+                                    fillRule="evenodd"
+                                    d="M4 4a2 2 0 012-2h8a2 2 0 012 2v12a1 1 0 110 2h-3a1 1 0 01-1-1v-2a1 1 0 00-1-1H9a1 1 0 00-1 1v2a1 1 0 01-1 1H4a1 1 0 110-2V4zm3 1h2v2H7V5zm2 4H7v2h2V9zm2-4h2v2h-2V5zm2 4h-2v2h2V9z"
+                                    clipRule="evenodd"
+                                  />
+                                </svg>
+                                <span className="font-medium">{dept.name}</span>
+                              </div>
+                              <input
+                                type="checkbox"
+                                checked={flow.allowedDepartmentToRequest?.includes(
+                                  dept._id.toString()
+                                )}
+                                onChange={() => {
+                                  setFlow((prevFlow) => ({
+                                    ...prevFlow,
+                                    allowedDepartmentToRequest:
+                                      prevFlow.allowedDepartmentToRequest?.includes(
+                                        dept._id.toString()
+                                      )
+                                        ? prevFlow.allowedDepartmentToRequest?.filter(
+                                            (id) => id !== dept._id.toString()
+                                          )
+                                        : [
+                                            ...(prevFlow.allowedDepartmentToRequest ||
+                                              []),
+                                            dept._id.toString(),
+                                          ],
+                                  }));
+                                }}
+                                className="checkbox checkbox-primary"
+                              />
+                            </label>
+                          ))}
+                        {departments?.data?.length === 0 && (
+                          <div className="text-center p-4 text-gray-500">
+                            No departments available
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+      <div className="divider">Flow Request</div>
+      {/* REQUEST */}
+      <div className="flex flex-col gap-3 ">
+        {flow.request?.map((input, requestIdx) => (
+          <div onClick={() => setCurrentEditingInputID(input._id)}>
+            <InputItem
+              isForRequest={true}
+              key={input._id}
+              index={requestIdx}
+              input={input}
+              onChange={(newInput) => {
+                updateInputRequest(requestIdx, newInput);
+              }}
+              deleteInput={() => {
+                setFlow((prevFlow) => {
+                  if (!prevFlow.request) return prevFlow;
+                  const updatedRequests = [...prevFlow.request];
+                  updatedRequests.splice(requestIdx, 1);
+                  return {
+                    ...prevFlow,
+                    request: updatedRequests,
+                  };
+                });
+              }}
+              handleMoveRequest={handleMoveRequest}
+            />
+          </div>
+        ))}
+      </div>
+      <button
+        onClick={addNewInputRequest}
+        className="btn rounded-lg btn-sm mx-auto w-full  my-3"
+      >
+        + Tambah Input
+      </button>
+      <div className="divider">Flow Status</div>
+      <div className="flex flex-col gap-2 p-6 bg-gradient-to-r from-blue-300 to to-blue-500 rounded-lg">
+        {flow.status?.map((stat, i) => (
+          <div
+            key={stat?._id || i}
+            className="border  p-4 mb-4 glass rounded-lg"
+          >
+            <div className="flex justify-between">
+              <h2 className="font-bold">{stat.title || `Status #${i + 1}`}</h2>
+              <button
+                onClick={() => {
+                  const isConfirm = window.confirm(
+                    "Are You Sure To Delete This Process?"
+                  );
+                  if (isConfirm) {
+                    setFlow((prev) => {
+                      const updatedStatuses = [...prev.status];
+                      updatedStatuses.splice(i, 1);
+                      return { ...prev, status: updatedStatuses };
+                    });
+                  }
+                }}
+                className="btn hover:bg-red-400 rounded-lg"
+              >
+                <Trash size={30} />
+              </button>
+            </div>
+            <input
+              className="border p-2 w-full mt-2 rounded-lg"
+              placeholder="Nama status"
+              value={stat.title}
+              onChange={(e) => handleStatusChange(i, "title", e.target.value)}
+            />
+            <textarea
+              className="border p-2 w-full mt-2 rounded"
+              placeholder="Penjelasan status"
+              value={stat.desc}
+              onChange={(e) => handleStatusChange(i, "desc", e.target.value)}
+            />
+
+            {/* Authorized User */}
+            <div className="mt-4 relative">
+              <input
+                type="text"
+                placeholder="Siapa yang mengerjakan proses ini?"
+                className="border rounded p-2 w-full mb-2"
+                value={stat.authorizedSearch || ""}
+                onChange={(e) =>
+                  handleStatusChange(i, "authorizedSearch", e.target.value)
+                }
+              />
+              {stat.authorizedSearch && (
+                <div className="absolute z-50 bg-white shadow rounded w-full max-h-60 overflow-y-auto">
+                  {userList?.data
+                    ?.filter(
+                      (user) =>
+                        user.username
+                          ?.toLowerCase()
+                          .includes(stat.authorizedSearch.toLowerCase()) &&
+                        !stat.authorized.includes(user._id)
+                    )
+                    .slice(0, 5)
+                    ?.map((user) => (
+                      <div
+                        key={user._id}
+                        className="cursor-pointer p-2 hover:bg-gray-200 rounded"
+                        onClick={() => handleAddAuthorizedUser(i, user._id)}
+                      >
+                        <span className="font-medium">{user.username}</span>
+                        <span className="text-xs text-gray-500 ml-2">
+                          ({user._id})
+                        </span>
+                      </div>
+                    ))}
+                </div>
+              )}
+              <div className="flex flex-wrap gap-2 mt-2">
+                {stat.authorized?.map((userId) => {
+                  const user = userList?.data?.find((u) => u._id === userId);
+                  return (
+                    <div
+                      key={userId}
+                      className="bg-blue-100 text-blue-800 px-2 py-1 rounded flex items-center gap-1"
+                    >
+                      <span>
+                        {user?.displayName || user?.username || "Unknown"}
+                      </span>
+                      <button
+                        onClick={() => handleRemoveAuthorizedUser(i, userId)}
+                        className="ml-1 text-red-500 hover:text-red-700"
+                      >
+                        &times;
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Requirement input */}
+            <div className="space-y-4 mt-4 overflow-x-hidden">
+              {stat?.requirements?.map((inputReq, inputIdx) => (
+                <div
+                  key={inputIdx}
+                  onClick={() => setCurrentEditingInputID(inputReq._id)}
+                  className="bg-gray-100 p-4 rounded-xl shadow-sm border"
+                >
+                  {/* InputItemRequirement tunggal */}
+                  <InputItem
+                    index={inputIdx}
+                    input={inputReq}
+                    onChange={(newInput) =>
+                      updateRequirement(i, inputIdx, newInput)
+                    }
+                    deleteInput={() => {
+                      setFlow((prevFlow) => {
+                        const updatedStatus = [...prevFlow.status];
+                        const updatedRequirements = [
+                          ...updatedStatus[i].requirements,
+                        ];
+
+                        updatedRequirements.splice(inputIdx, 1);
+                        updatedStatus[i] = {
+                          ...updatedStatus[i],
+                          requirements: updatedRequirements,
+                        };
+
+                        return {
+                          ...prevFlow,
+                          status: updatedStatus,
+                        };
+                      });
+                    }}
+                    isForRequest={false}
+                    handleMoveRequest={handleMoveRequest}
+                    statusIndex={i} // Kirim index status yang sedang aktif
+                  />
+                </div>
+              ))}
+            </div>
+
+            <button
+              className="mt-4 bg-green-500 text-white px-3 py-1 rounded"
+              onClick={() => handleAddRequirement(i)}
+            >
+              + Add Requirement
+            </button>
+          </div>
+        ))}
+
+        <button
+          className="hover:bg-blue-600 text-white px-4 py-2 rounded"
+          onClick={handleAddStatus}
+        >
+          + Add Status
+        </button>
+      </div>
+
+      <ModalCreateSourceData />
+    </div>
+  );
+}
