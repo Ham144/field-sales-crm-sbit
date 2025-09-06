@@ -132,8 +132,8 @@ export default function Config() {
     {
       title: "LDAP",
       content: (
-        <div className="p-6 bg-white rounded-lg shadow-md max-w-xl mx-auto mt-8">
-          <h2 className="text-2xl font-bold mb-6 text-gray-800">
+        <div className="p-6 backdrop rounded-lg shadow-md max-w-xl mx-auto mt-8">
+          <h2 className="text-2xl font-bold mb-6 text-primary">
             Konfigurasi Active Directory
           </h2>
           {isLoadingAD && (
@@ -144,7 +144,7 @@ export default function Config() {
               <div className="mb-4">
                 <label
                   htmlFor="ad-host"
-                  className="block text-sm font-medium text-gray-700 mb-1"
+                  className="block text-sm font-medium text-gray-700   mb-1"
                 >
                   AD Host:
                 </label>
@@ -154,7 +154,7 @@ export default function Config() {
                   value={AD_HOST}
                   onChange={(e) => setAD_HOST(e.target.value)}
                   name="AD_HOST"
-                  className="input input-bordered w-full focus:ring-2 focus:ring-blue-500 transition-colors duration-200"
+                  className="input input-bordered bg-white text-primary font-bold w-full focus:ring-2 focus:ring-blue-500 transition-colors duration-200"
                   placeholder="e.g., ldap.yourdomain.com"
                 />
               </div>
@@ -171,7 +171,7 @@ export default function Config() {
                   value={AD_PORT}
                   onChange={(e) => setAD_PORT(e.target.value)}
                   name="AD_PORT"
-                  className="input input-bordered w-full focus:ring-2 focus:ring-blue-500 transition-colors duration-200"
+                  className="input input-bordered bg-white text-primary font-bold w-full focus:ring-2 focus:ring-blue-500 transition-colors duration-200"
                   placeholder="e.g., 389 or 636"
                 />
               </div>
@@ -188,7 +188,7 @@ export default function Config() {
                   value={AD_DOMAIN}
                   onChange={(e) => e.target.value}
                   name="AD_DOMAIN"
-                  className="input input-bordered w-full focus:ring-2 focus:ring-blue-500 transition-colors duration-200"
+                  className="input input-bordered bg-white text-primary font-bold w-full focus:ring-2 focus:ring-blue-500 transition-colors duration-200"
                   placeholder="e.g., csi"
                 />
               </div>
@@ -205,7 +205,7 @@ export default function Config() {
                   value={AD_BASE_DN}
                   onChange={(e) => setAD_BASE_DN(e.target.value)}
                   name="AD_PORT"
-                  className="input input-bordered w-full focus:ring-2 focus:ring-blue-500 transition-colors duration-200"
+                  className="input input-bordered bg-white text-primary font-bold w-full focus:ring-2 focus:ring-blue-500 transition-colors duration-200"
                   placeholder="e.g., DC=csi,DC=my,DC=id"
                 />
               </div>
@@ -226,7 +226,7 @@ export default function Config() {
     {
       title: "SMTP",
       content: (
-        <div className="p-6 bg-white rounded-lg shadow-md max-w-xl mx-auto mt-8">
+        <div className="p-6 backdrop rounded-lg shadow-md max-w-xl mx-auto mt-8">
           <h2 className="text-2xl font-bold mb-6 text-gray-800">
             Konfigurasi SMTP
           </h2>
@@ -248,7 +248,7 @@ export default function Config() {
                   value={smtpConfig.EMAIL_USER}
                   onChange={handleSmtpChange}
                   name="EMAIL_USER"
-                  className="input input-bordered w-full"
+                  className="input input-bordered bg-white text-primary font-bold w-full"
                   placeholder="contoh@domain.com"
                 />
               </div>
@@ -265,7 +265,7 @@ export default function Config() {
                   value={smtpConfig.EMAIL_PASS}
                   onChange={handleSmtpChange}
                   name="EMAIL_PASS"
-                  className="input input-bordered w-full"
+                  className="input input-bordered bg-white  font-bold text-primary w-full"
                 />
               </div>
               <div className="mb-4">
@@ -281,7 +281,7 @@ export default function Config() {
                   value={smtpConfig.EMAIL_HOST}
                   onChange={handleSmtpChange}
                   name="EMAIL_HOST"
-                  className="input input-bordered w-full"
+                  className="input input-bordered bg-white  font-bold text-primary w-full"
                   placeholder="smtp.office365.com"
                 />
               </div>
@@ -298,7 +298,7 @@ export default function Config() {
                   value={smtpConfig.EMAIL_PORT}
                   onChange={handleSmtpChange}
                   name="EMAIL_PORT"
-                  className="input input-bordered w-full"
+                  className="input input-bordered bg-white  font-bold text-primary w-full"
                   placeholder="587"
                 />
               </div>
@@ -328,12 +328,12 @@ export default function Config() {
                     type="email"
                     value={testRecipient}
                     onChange={(e) => setTestRecipient(e.target.value)}
-                    className="input input-bordered w-full"
+                    className="input input-bordered bg-white  font-bold text-primary w-full"
                     placeholder="email.tujuan@domain.com"
                   />
                   <button
                     onClick={testSmtpMutate}
-                    className={`btn btn-secondary ${
+                    className={`btn btn-primary ${
                       isTestingSmtp ? "loading" : ""
                     }`}
                     disabled={isTestingSmtp || isUpdatingSmtp || !testRecipient}
@@ -359,7 +359,7 @@ export default function Config() {
   ];
   return (
     <PengelolaSideBarMenu>
-      <div className="flex flex-wrap justify-center sm:justify-start gap-3 md:gap-4 mb-8 p-2 bg-white rounded-lg shadow-sm">
+      <div className="flex flex-wrap justify-center sm:justify-start gap-3 md:gap-4 mb-8 p-2 backdrop rounded-lg shadow-sm">
         {tabs.map((tab) => (
           <button
             key={tab.title} // Penting untuk memberikan key pada setiap elemen dalam map

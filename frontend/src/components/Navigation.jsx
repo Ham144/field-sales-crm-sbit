@@ -1,11 +1,6 @@
 import React from "react";
 import { useLocation, useNavigate } from "react-router";
-import {
-  HomeIcon,
-  UserCheck,
-  ShoppingCartIcon,
-  ArrowDownUp,
-} from "lucide-react";
+import { HomeIcon, UserCheck, Rocket, TextSearch } from "lucide-react";
 import Background from "./Backround";
 
 const SideDrawer = ({ children }) => {
@@ -18,13 +13,13 @@ const SideDrawer = ({ children }) => {
       path: "/",
     },
     {
-      name: "New Request",
-      icon: <ShoppingCartIcon className="w-6 h-6" />,
-      path: "/request",
+      name: "Kunjungan",
+      icon: <Rocket className="w-6 h-6" />,
+      path: "/kunjungan",
     },
     {
-      name: "process",
-      icon: <ArrowDownUp className="w-6 h-6" />,
+      name: "Order List",
+      icon: <TextSearch className="w-6 h-6" />,
       path: "/process",
     },
     {
@@ -42,7 +37,7 @@ const SideDrawer = ({ children }) => {
       {/* Main content container */}
 
       {/* Bottom Navigation Bar */}
-      <div className="fixed bottom-0 left-0 right-0 border-t bg-white/50 backdrop-blur-sm shadow-lg z-50">
+      <div className="fixed bottom-0 left-0 right-0 bg-indigo-900  shadow-lg z-50">
         <div className="flex justify-around items-center h-16 px-2">
           {menuItem.map((item) => {
             const isActive = location.pathname === item.path;
@@ -51,7 +46,7 @@ const SideDrawer = ({ children }) => {
                 key={item.name}
                 onClick={() => navigate(item.path)}
                 className={`flex flex-col items-center justify-center w-full h-full transition-colors duration-200 ${
-                  isActive ? "text-indigo-800" : "text-white"
+                  isActive ? "text-indigo-400" : "text-white"
                 }`}
               >
                 {item.icon}

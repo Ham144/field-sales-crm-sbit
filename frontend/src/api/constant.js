@@ -2,10 +2,12 @@ const DEV_URL = "http://192.168.169.12:1990";
 let PROD_URL = "production belum ada";
 
 // Set NODE_ENV berdasarkan kondisi
-const NODE_ENV = "development";
+export const NODE_ENV = "development"; //nyimpan token di localStorage
+// export const NODE_ENV = "mobile"; //nyimpan token di cookie
+// export const NODE_ENV = "mobile";//nyimpan token dengan localStorage
 // const NODE_ENV = "production";
 
-//Final BASE_URL
+//Final BASE_URL - selalu gunakan IP server karena backend hanya ada di sana
 export const BASE_URL = NODE_ENV === "production" ? PROD_URL : DEV_URL;
 export let siteKeyCloudflare = "0x4AAAAAABm0ajGlobtbdIIR";
 

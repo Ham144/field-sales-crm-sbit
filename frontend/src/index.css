@@ -17,3 +17,27 @@ body {
 .backdrop {
   @apply backdrop-blur-md bg-white/50;
 }
+
+.text-primary-content {
+  @apply text-white;
+}
+
+.text-secondary-content {
+  @apply text-gray-100;
+}
+
+.text-secondary {
+  @apply text-indigo-100;
+}
+
+.text-primary {
+  @apply text-indigo-500;
+}
+
+.bg-primary {
+  @apply bg-indigo-500;
+}
+
+.bg-secondary {
+  @apply bg-purple-500;
+}

@@ -120,13 +120,13 @@ function InputItem({
         </button>
         <div className="flex gap-x-2">
           <button
-            className="btn"
+            className="btn bg-primary"
             onClick={() => handleMoveRequest(index, "DOWN")}
           >
             <ArrowDownFromLine className="w-5 h-5" />
           </button>
           <button
-            className="btn"
+            className="btn bg-primary "
             onClick={() => handleMoveRequest(index, "UP")}
           >
             <ArrowUpFromLine className="w-5 h-5" />
@@ -231,6 +231,7 @@ function InputItem({
                 "multipleCheckbox",
                 "textArea",
                 "helper",
+                "absensi",
               ].map((t) => (
                 <option key={t} value={t}>
                   {t.charAt(0).toUpperCase() +

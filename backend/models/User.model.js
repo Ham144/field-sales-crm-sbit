@@ -9,7 +9,6 @@ const userSchema = new mongoose.Schema(
     phone: {
       //ini identifikasi utama
       type: String,
-      unique: true,
     },
     username: {
       type: String,
@@ -30,12 +29,20 @@ const userSchema = new mongoose.Schema(
       enum: ["app", "ldap"],
       default: "ldap",
     },
-    org: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "Org",
-    },
+    org: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Org",
+      },
+    ],
   },
   { timestamps: true }
+);
+
+userSchema.index(
+  //pokoknya tidak ada lagi duplikat user bahkan antar organization
+  { phone: 1 },
+  { unique: true, partialFilterExpression: { phone: { $type: "string" } } }
 );
 
 const UserRefrensi = new mongoose.model("UserRefrensi", userSchema);

@@ -5,8 +5,8 @@ export const NavigasiCepat = ({ flow }) => {
   const [tabNavigation, setTabNavigation] = useState();
 
   return (
-    <div className="w-52 flex-shrink-0 ">
-      <div className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2 px-3 py-1.5 rounded-md border border-gray-200">
+    <div className="w-52 flex-shrink-0 bg-secondary rounded-md ">
+      <div className="text-xs font-semibold text-primary-content uppercase tracking-wider mb-2 px-3 py-1.5 rounded-md  text-center">
         Navigasi Cepat
       </div>
       <div className="sticky top-4 space-y-1 max-h-screen overflow-y-auto">
@@ -16,8 +16,8 @@ export const NavigasiCepat = ({ flow }) => {
         <button
           className={`w-full text-left px-3 py-2 rounded-md transition-all duration-200 flex items-center gap-2 ${
             tabNavigation === "properti"
-              ? "bg-blue-50 text-blue-600 border-l-2 border-blue-500 font-medium shadow-sm"
-              : "text-gray-700 hover:bg-gray-50 hover:text-gray-900"
+              ? "bg-blue-50 text-primary border-l-2 font-medium shadow-sm"
+              : "text-primary-content hover:bg-gray-50 hover:text-gray-900"
           }`}
           onClick={() => {
             setTabNavigation("properti");
@@ -38,8 +38,8 @@ export const NavigasiCepat = ({ flow }) => {
             key={`request-${input?._id}`}
             className={`w-full text-left px-3 py-2 rounded-md transition-all duration-200 flex items-center gap-2 ${
               tabNavigation === input?._id
-                ? "bg-blue-50 text-blue-600 border-l-2 border-blue-500 font-medium shadow-sm"
-                : "text-gray-700 hover:bg-gray-50 hover:text-gray-900"
+                ? "border-r-secondary border-l-2 font-medium shadow-sm"
+                : "text-primary-content hover:bg-gray-50 hover:text-gray-900"
             }`}
             onClick={() => {
               setTabNavigation(input?._id);
@@ -61,8 +61,8 @@ export const NavigasiCepat = ({ flow }) => {
             <button
               className={`w-full text-left px-3 py-2 rounded-md transition-all duration-200 flex items-center gap-2 ${
                 tabNavigation === stat?._id
-                  ? "bg-blue-50 text-blue-600 border-l-2 border-blue-500 font-medium shadow-sm"
-                  : "text-gray-700 hover:bg-gray-50 hover:text-gray-900"
+                  ? "text-primary-content font-medium shadow-sm"
+                  : "text-primary-content hover:bg-gray-50 hover:text-gray-900"
               }`}
               onClick={() => {
                 setTabNavigation(stat?._id);
@@ -83,8 +83,8 @@ export const NavigasiCepat = ({ flow }) => {
                 key={`requirement-${require?._id}`}
                 className={`w-2/3 text-left  px-3 py-2 rounded-md transition-all duration-200 flex items-center gap-2 ml-5 ${
                   tabNavigation === require?._id
-                    ? "bg-blue-50 text-blue-600 border-l-2 border-blue-500 font-medium shadow-sm"
-                    : "text-gray-600 hover:bg-gray-50 hover:text-gray-800"
+                    ? "bg-blue-50 text-primary border-l-2 font-medium shadow-sm"
+                    : "text-primary-content hover:bg-gray-50 hover:text-gray-800"
                 }`}
                 onClick={() => {
                   setTabNavigation(require?._id);

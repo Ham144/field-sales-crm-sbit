@@ -12,8 +12,11 @@ import {
   MessageSquareText,
   User2,
   Trash2,
+  FileJson,
+  FormInputIcon,
 } from "lucide-react";
 import FileApi from "@/api/fileApi";
+import ClockInClockOut from "./ClockInClockOut";
 
 export const renderHelpText = (input) => (
   <div className="mb-1 flex items-center gap-2">
@@ -113,8 +116,8 @@ export default function PreviewFlow({
               placeholder={input.help}
               className={`input input-bordered w-full ${
                 baseProps.disabled
-                  ? "bg-gray-100 text-gray-700 opacity-100 cursor-default"
-                  : ""
+                  ? "bg-white text-primary opacity-100 cursor-default"
+                  : "bg-white text-black"
               }`}
               value={displayValue}
               onChange={(e) => {
@@ -143,10 +146,10 @@ export default function PreviewFlow({
             <textarea
               {...baseProps}
               placeholder={input.help}
-              className={`textarea textarea-bordered w-full min-h-[120px] resize-y font-sans ${
+              className={`p-2 textarea-bordered w-full min-h-[120px] resize-y font-sans ${
                 baseProps.disabled
-                  ? "bg-gray-100 text-gray-700 opacity-100 cursor-default"
-                  : ""
+                  ? "bg-white  cursor-default text-black"
+                  : "bg-white font-semibold text-black"
               }`}
               value={
                 isRequirementInput
@@ -243,7 +246,6 @@ export default function PreviewFlow({
             />
           </div>
         );
-
       case "pdf":
       case "image":
         const isDisabled = baseProps?.disabled;
@@ -252,12 +254,11 @@ export default function PreviewFlow({
           <div
             ref={(el) => (inputRefs.current[input._id] = el)}
             id={input._id}
-            className="bg-gray-50 p-4 rounded-lg border border-gray-200"
+            className="bg-base-100 p-5 rounded-xl border border-base-300 shadow-md"
           >
-            <p className="text-sm text-gray-600 mb-3">{input.help}</p>
+            <p className="text-sm text-base-content/70 mb-4">{input.help}</p>
 
             {isDisabled ? (
-              // Tampilkan file yang sudah diisi dalam mode preview
               <>
                 {input.tipe === "image" &&
                   (requestData[input._id] ||
@@ -273,88 +274,147 @@ export default function PreviewFlow({
                         ""
                       }
                       alt="Preview"
-                      className="object-contain rounded-md mx-auto p-2 max-h-60"
+                      className="object-contain rounded-lg mx-auto p-2 max-h-60 border border-base-300"
                     />
                   )}
+
                 {input.tipe === "pdf" &&
                   (requestData[input._id] ||
                     (statuses[statusIndex]?.requirementsData || {})[
                       input._id
                     ]) && (
-                    <p className="text-sm text-gray-600">
-                      File dipilih:{" "}
-                      <strong>
-                        {requestData[input._id] ||
-                          (statuses[statusIndex]?.requirementsData || {})[
-                            input._id
-                          ] ||
-                          ""}
-                      </strong>
-                    </p>
+                    <div className="flex items-center gap-2 text-sm text-base-content/80 bg-base-200 p-2 rounded-md">
+                      <span className="i-ph-file-pdf-duotone text-error"></span>
+                      <span>
+                        File dipilih:{" "}
+                        <strong>
+                          {requestData[input._id] ||
+                            (statuses[statusIndex]?.requirementsData || {})[
+                              input._id
+                            ] ||
+                            ""}
+                        </strong>
+                      </span>
+                    </div>
                   )}
 
                 {!(
                   requestData[input._id] ||
                   (statuses[statusIndex]?.requirementsData || {})[input._id]
                 ) && (
-                  <p className="text-sm text-gray-400 italic">
+                  <p className="text-sm text-base-content/50 italic">
                     Belum ada file.
                   </p>
                 )}
               </>
             ) : (
-              <>
-                <input
-                  type="file"
-                  accept={input.tipe === "image" ? "image/*" : ".pdf"}
-                  {...baseProps}
-                  className="file-input file-input-bordered w-full file-input-primary"
-                  onChange={async (e) => {
-                    const file = e.target.files?.[0];
-                    if (!file) {
-                      setRequestData(input._id, null);
-                      return;
-                    }
+              <div className="flex flex-col gap-3">
+                {/* Tombol aksi */}
+                <div className="flex gap-3">
+                  <label className="btn btn-primary btn-sm cursor-pointer">
+                    <span className="i-ph-upload-simple-duotone mr-2"></span>
+                    Upload File
+                    <input
+                      type="file"
+                      accept={input.tipe === "image" ? "image/*" : ".pdf"}
+                      {...baseProps}
+                      className="hidden"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) {
+                          setRequestData(input._id, null);
+                          return;
+                        }
 
-                    const formData = new FormData();
-                    formData.append("file", file);
-                    formData.append("tipe", input.tipe); // opsional
+                        const formData = new FormData();
+                        formData.append("file", file);
+                        formData.append("tipe", input.tipe);
 
-                    try {
-                      const res = await FileApi.uploadImage(formData); // ✅ pakai await
-                      console.log(res);
-                      const fileUrl = res.url; // ✅ langsung ambil dari response
+                        try {
+                          const res = await FileApi.uploadImage(formData);
+                          const fileUrl = res.url;
 
-                      if (isRequirementInput) {
-                        setRequirement(currentStatusIndex, input._id, fileUrl);
-                      } else {
-                        setRequestData(input._id, fileUrl);
-                      }
-                    } catch (err) {
-                      toast.error("Gagal upload file.");
-                      console.error(err);
-                    }
-                  }}
-                />
+                          if (isRequirementInput) {
+                            setRequirement(
+                              currentStatusIndex,
+                              input._id,
+                              fileUrl
+                            );
+                          } else {
+                            setRequestData(input._id, fileUrl);
+                          }
+                        } catch (err) {
+                          toast.error("Gagal upload file.");
+                          console.error(err);
+                        }
+                      }}
+                    />
+                  </label>
 
-                {/* Preview untuk tipe image */}
+                  {input.tipe === "image" && (
+                    <label className="btn btn-secondary btn-sm cursor-pointer">
+                      <span className="i-ph-camera-duotone mr-2"></span>
+                      Ambil Foto
+                      <input
+                        type="file"
+                        accept="image/*"
+                        capture="environment"
+                        {...baseProps}
+                        className="hidden"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) {
+                            setRequestData(input._id, null);
+                            return;
+                          }
+
+                          const formData = new FormData();
+                          formData.append("file", file);
+                          formData.append("tipe", input.tipe);
+
+                          try {
+                            const res = await FileApi.uploadImage(formData);
+                            const fileUrl = res.url;
+
+                            if (isRequirementInput) {
+                              setRequirement(
+                                currentStatusIndex,
+                                input._id,
+                                fileUrl
+                              );
+                            } else {
+                              setRequestData(input._id, fileUrl);
+                            }
+                          } catch (err) {
+                            toast.error("Gagal upload file.");
+                            console.error(err);
+                          }
+                        }}
+                      />
+                    </label>
+                  )}
+                </div>
+
+                {/* Preview */}
                 {input.tipe === "image" && requestData[input._id] && (
                   <img
                     src={requestData[input._id]}
                     alt="Preview"
-                    className="object-contain rounded-md mx-auto p-2 max-h-60 mt-4"
+                    className="object-contain rounded-lg mx-auto p-2 max-h-60 border border-base-300"
                   />
                 )}
 
-                {/* Info file untuk tipe pdf */}
                 {input.tipe === "pdf" &&
                   requestData[input._id] &&
                   typeof requestData[input._id] === "string" && (
-                    <p className="text-sm text-gray-600 mt-2">
-                      File dipilih: <strong>{requestData[input._id]}</strong>
-                    </p>
+                    <div className="flex items-center gap-2 text-sm text-base-content/80 bg-base-200 p-2 rounded-md">
+                      <span className="i-ph-file-pdf-duotone text-error"></span>
+                      <span>
+                        File dipilih: <strong>{requestData[input._id]}</strong>
+                      </span>
+                    </div>
                   )}
-              </>
+              </div>
             )}
           </div>
         );
@@ -418,6 +478,19 @@ export default function PreviewFlow({
           />
         );
 
+      case "absensi": {
+        return (
+          <ClockInClockOut
+            key={input._id}
+            input={input}
+            inputRefs={inputRefs}
+            baseProps={baseProps}
+            isOnlyPreview={isOnlyPreview}
+            isRequirementInput={isRequirementInput}
+          />
+        );
+      }
+
       default:
         return (
           <div className="alert alert-warning">
@@ -435,43 +508,19 @@ export default function PreviewFlow({
   const HeaderEditor = () => {
     return (
       <div className="flex justify-between items-center bg-white  rounded-lg shadow-sm ">
-        <div className="flex gap-2  ">
+        <div className="flex gap-2 px-3  py-2">
           <button
             className={`btn ${isJsonMode ? "btn-primary" : "btn-ghost"}`}
             onClick={() => setIsJsonMode(true)}
           >
-            <svg
-              className="w-5 h-5 mr-2"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="2"
-                d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-              />
-            </svg>
+            <FileJson />
             Tampil JSON
           </button>
           <button
-            className={`btn ${!isJsonMode ? "btn-primary" : "btn-ghost"}`}
+            className={`btn  ${!isJsonMode ? "btn-primary" : "btn-ghost"}`}
             onClick={() => setIsJsonMode(false)}
           >
-            <svg
-              className="w-5 h-5 mr-2"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="2"
-                d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
-              />
-            </svg>
+            <FormInputIcon />
             Tampil Form
           </button>
         </div>
@@ -487,7 +536,7 @@ export default function PreviewFlow({
 
   if (isJsonMode) {
     return (
-      <div className="space-y-6 ">
+      <div className="space-y-6 text-black">
         {!isForApproval && !isForRequest && <HeaderEditor />}
         <div className="bg-white p-6 rounded-lg shadow-sm pb-20">
           <pre className="bg-gray-50 p-4 text-sm overflow-auto rounded-lg border border-gray-200 max-h-[80vh]">

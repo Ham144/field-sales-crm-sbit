@@ -9,6 +9,7 @@ import authorize from "../middlewares/authorize.js";
 import axios from "axios";
 import Department from "../models/Department.model.js";
 import jwt from "jsonwebtoken";
+import mongoose from "mongoose";
 
 const router = Router();
 
@@ -313,7 +314,9 @@ router.post(
       //cari apakah user dan departement demikian sudah ada
       let userDB = await UserRefrensi.findOne({
         username,
-        org: selectedOrg,
+        org: {
+          $in: [selectedOrg],
+        },
         authMethod: "ldap",
       });
       let departementDB = await Department.findOne({
@@ -326,7 +329,7 @@ router.post(
       if (!userDB) {
         userDB = new UserRefrensi({
           username,
-          org: selectedOrg,
+          org: [selectedOrg],
           role: isFirstMember ? "owner" : "member",
           authMethod: "ldap",
           displayName: userLDAP["displayName"],
@@ -368,7 +371,6 @@ router.post(
       }
 
       //cek apakah departement dari ldap cocok dengan departemnt si user
-      //cek apakah departement dari ldap cocok dengan departemnt si user
       const myPreviousDepartment = await Department.findOne({
         org: OrgDB._id,
         members: { $in: [userDB._id] },
@@ -409,7 +411,7 @@ router.post(
       res.cookie("token", token, {
         httpOnly: true, // ✅ Aman
         secure: false, // ✅ karena http
-        sameSite: "Lax", // ✅ Agar bisa cross-origin
+        sameSite: "Lax", // ✅ Untuk same-site
         maxAge: 7 * 24 * 60 * 60 * 1000,
       });
 
@@ -420,9 +422,16 @@ router.post(
         success: true,
         message: "Selamat datang kembali.",
         data: payload,
+        token: token, // ✅ Kirim token juga di response untuk localStorage fallback
       });
     } catch (error) {
       console.log(error);
+      if (error.code === 11000) {
+        return res.status(400).json({
+          success: false,
+          message: "User dengan phone tersebut sudah ada.",
+        });
+      }
       return res.status(400).json({
         success: false,
         message: error.message,
@@ -556,6 +565,7 @@ router.post(
       success: true,
       message: "Selamat datang.",
       data: userWithoutPassword,
+      token: token, // ✅ Kirim token juga di response untuk localStorage fallback
     });
   })
 );

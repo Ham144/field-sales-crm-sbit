@@ -36,11 +36,11 @@ export default function FlowManagement() {
 
   return (
     <PengelolaSideBarMenu>
-      <div className="container mx-auto p-4 sm:p-6 lg:p-8  min-h-screen">
+      <div className="container mx-auto p-4 sm:p-6 lg:p-8  min-h-screen ">
         {/* Header Halaman */}
         <div className="flex items-center justify-between mb-8">
-          <h1 className="text-3xl font-extrabold text-gray-900 dark:text-gray-100 flex items-center gap-3">
-            <LayoutDashboard className="w-8 h-8 text-blue-600" />
+          <h1 className="text-3xl font-extrabold text-primary-content flex items-center gap-3">
+            <LayoutDashboard className="w-8 h-8 text-primary-content" />
             Manajemen Flow
             <span className="badge badge-accent bg-green-500 text-white text-xs font-semibold px-2 py-1 rounded-full ml-2">
               Beta
@@ -49,27 +49,25 @@ export default function FlowManagement() {
         </div>
 
         {/* Kontainer Utama untuk Tabel dan Tombol - ini yang akan menyatu */}
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-md overflow-hidden border border-gray-200 dark:border-gray-700">
-          {/* Tabel */}
-
-          <div className="flex px-4 justify-between items-center">
+        <div className="backdrop dark:bg-gray-800 rounded-xl shadow-md overflow-hidden border border-gray-200 dark:border-gray-700">
+          <div className="flex  px-4 justify-between items-center bg-primary">
             <div className="relative mt-3 w-96 mb-4">
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Cari flow berdasarkan nama atau deskripsi"
-                className="w-full px-4 py-2 text-sm text-gray-700 bg-white border border-gray-300 rounded-md dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600 focus:border-blue-500 dark:focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200 dark:focus:ring-blue-800"
+                className="w-full px-4 py-2 text-sm rounded-md p-3  items-center  text-primary "
               />
-              <Search className="absolute top-3 right-3 w-5 h-5 text-gray-500 dark:text-gray-400" />
+              <Search className="absolute top-2 right-3 w-5 h-5 text-gray-500 dark:text-gray-400" />
             </div>
             <button
               onClick={() => navigate("/management/flow/create/design")}
               className="
-              btn bg-blue-600 hover:bg-blue-700 text-white font-semibold
+               bg-primary border hover:bg-primary text-white font-semibold
               shadow-lg transition-all duration-300 ease-in-out
               flex items-center gap-2 px-6 py-3 rounded-lg
-              focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800"
+              "
             >
               <AudioWaveform className="w-5 h-5" />
               Buat Flow Baru
@@ -79,7 +77,7 @@ export default function FlowManagement() {
           <div className="overflow-x-auto">
             <table className="table w-full text-left">
               <thead>
-                <tr className="bg-blue-600 dark:bg-blue-800 text-white text-base font-semibold">
+                <tr className="bg-primary  text-white text-base font-semibold">
                   <th className="p-4 sm:p-5 whitespace-nowrap">Judul Flow</th>
                   <th className="p-4 sm:p-5">Deskripsi</th>
                   <th className="p-4 sm:p-5 whitespace-nowrap">
@@ -97,7 +95,7 @@ export default function FlowManagement() {
                       className={`
                       ${
                         index % 2 === 0
-                          ? "bg-white dark:bg-gray-800"
+                          ? "bg-primary dark:bg-gray-800"
                           : "bg-gray-50 dark:bg-gray-700"
                       }
                       hover:bg-blue-50 dark:hover:bg-gray-600
@@ -193,10 +191,10 @@ export default function FlowManagement() {
                     </tr>
                   ))
                 ) : (
-                  <tr>
+                  <tr className="border-b border-gray-200 dark:border-gray-700">
                     <td
                       colSpan="3"
-                      className="text-center p-8 text-gray-500 dark:text-gray-400 text-lg"
+                      className=" p-8 text-primary-content flex text-center mx-auto "
                     >
                       <p className="mb-2">Tidak ada data Flow ditemukan.</p>
                       <p>Mulai dengan membuat flow baru!</p>

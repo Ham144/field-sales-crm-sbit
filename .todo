@@ -1,7 +1,8 @@
 
+[] add: tipe baru "absensi" untuk mencatat clock in dan clock out
 [] add: fitur pencarian customer dengan qrcode qr code yang bisa ditempelkan
+[] add: autosave jawaban request (request saja dulu) sehingga bisa ditinggal
 [] add: login dengan otp
 [] add: fitur merge template status yang telah disiapkan
-[] add: autosave jawaban request/status sehingga bisa ditinggal
 [] add: config page untuk customer dengan fitur update by csv
 

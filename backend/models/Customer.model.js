@@ -1,9 +1,8 @@
 import mongoose from "mongoose";
 
-const customerSchema = new mongoose.Schema(
+const customerWithCoordinatesSchema = new mongoose.Schema(
   {
-    No: String,
-    Name: String,
+    No: String, //penghubung ke api customer midcsi
     coordinates: {
       type: "Point",
       coordinates: [Number, Number], //longtitude, lattitude
@@ -15,5 +14,8 @@ const customerSchema = new mongoose.Schema(
 customerSchema.index({ No: 1 }, { unique: true });
 db.users.createIndex({ location: "2dsphere" });
 
-const Customer = mongoose.model("Customer", customerSchema);
-export default Customer;
+const customerWithCoordinates = mongoose.model(
+  "Customer",
+  customerWithCoordinatesSchema
+);
+export default customerWithCoordinates;

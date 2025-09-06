@@ -63,17 +63,17 @@ export default function LibraryManagement() {
   };
 
   if (isLoading)
-    return <div className="text-center py-8">Loading flow templates...</div>;
+    return <div className="text-center  py-8">Loading flow templates...</div>;
 
   return (
     <PengelolaSideBarMenu>
       <div className="max-w-7xl mx-auto px-4 py-8">
         {/* Header */}
         <div className="mb-10 text-center">
-          <h1 className="text-4xl font-bold text-gray-900 mb-3 bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
+          <h1 className="text-4xl font-bold text-gray-900 mb-3 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 bg-clip-text text-transparent">
             Flow Template Gallery
           </h1>
-          <p className="text-lg text-gray-600 max-w-2xl mx-auto">
+          <p className="text-lg  max-w-2xl mx-auto text-secondary">
             Temukan dan gunakan template flow terbaik dari seluruh organisasi
           </p>
         </div>

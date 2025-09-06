@@ -3,6 +3,7 @@ import { Outlet } from "react-router";
 import { Toaster } from "react-hot-toast";
 import Navigation from "./components/Navigation";
 import "antd/dist/reset.css"; // untuk Antd v5
+import "leaflet/dist/leaflet.css";
 
 function App() {
   return (

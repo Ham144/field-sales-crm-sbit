@@ -76,7 +76,7 @@ export default function SourceDataOption() {
 
   return (
     <PengelolaSideBarMenu>
-      <div className="p-6 md:p-8 bg-gray-50 dark:bg-gray-900 min-h-screen">
+      <div className="p-6 md:p-8 backdrop rounded-xl  dark:bg-gray-900 min-h-screen">
         {/* Header Halaman */}
         <div className="flex items-center justify-between mb-8">
           <h1 className="text-3xl font-extrabold text-gray-900 dark:text-gray-100 flex items-center gap-3">
@@ -93,12 +93,12 @@ export default function SourceDataOption() {
         </div>
 
         {/* Search Input dan Kontainer Tabel */}
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-6">
+        <div className=" dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-6">
           <div className="mb-6 relative">
             <input
               type="text"
               placeholder="Cari berdasarkan judul..."
-              className="input input-bordered w-full pr-10 text-gray-900 dark:text-gray-100 dark:bg-gray-700 dark:border-gray-600 focus:ring-2 focus:ring-indigo-500 rounded-lg"
+              className="input input-bordered bg-white border-primary w-full pr-10"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />

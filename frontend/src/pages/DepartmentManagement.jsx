@@ -114,9 +114,9 @@ const DepartmentManagement = () => {
     <PengelolaSideBarMenu>
       <div className="container mx-auto p-4 md:p-8 lg:p-12">
         {/* Department Management Card */}
-        <div className="card bg-base-100 shadow-xl p-6 md:p-8">
+        <div className="card backdrop shadow-xl p-6 md:p-8">
           <div className="flex justify-between items-center mb-6 flex-wrap">
-            <h1 className="text-3xl font-extrabold text-gray-800">
+            <h1 className="text-3xl  text-primary font-semibold">
               Department Management
             </h1>
             <button
@@ -129,7 +129,7 @@ const DepartmentManagement = () => {
           </div>
 
           {/* Table Section */}
-          <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+          <div className="bg-primary rounded-xl border border-gray-200 shadow-sm overflow-hidden">
             <div className="overflow-x-auto">
               <table className="min-w-full divide-y divide-gray-200">
                 {/* Table Head */}

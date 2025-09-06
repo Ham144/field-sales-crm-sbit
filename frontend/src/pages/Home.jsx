@@ -5,6 +5,7 @@ import {
   Crown,
   CheckCircle,
   ChevronDown,
+  Rocket,
 } from "lucide-react";
 import { APP_DESC, APP_NAME } from "@/api/constant";
 import { useNavigate } from "react-router-dom";
@@ -38,15 +39,15 @@ const Home = () => {
 
   const quickActions = [
     {
-      title: "New Request",
-      description: "Meminta request dengan kategory flow yang telah dibuat",
-      icon: <Package className="w-6 h-6" />,
+      title: "Kunjungan Baru",
+      description: "Membuat kunjungan baru",
+      icon: <Rocket className="w-6 h-6" />,
       color: "bg-blue-100 text-blue-600",
-      path: "/request",
+      path: "/kunjungan",
     },
     {
-      title: "Lihat Semua Request in-progress",
-      description: "Lihat semua yang telah complete disini",
+      title: "Lihat Semua Kunjungan yang sedang berjalan",
+      description: "Lihat semua kunjungan anda disini",
       icon: <History className="w-6 h-6" />,
       color: "bg-green-100 text-green-600",
       path: "/process?overallStatus=in-progress",

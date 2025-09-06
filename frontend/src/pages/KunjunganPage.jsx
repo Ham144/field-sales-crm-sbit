@@ -8,7 +8,7 @@ export const initialFilterRequestPage = {
   forMe: true,
 };
 
-export default function RequestPage() {
+export default function KunjunganPage() {
   const [searchKey, setSearchKey] = useState("");
   const [selectedFlow, setSelectedFlow] = useState(null);
   const [filter, setFilter] = useState(initialFilterRequestPage);

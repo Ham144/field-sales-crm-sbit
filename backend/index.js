@@ -27,7 +27,13 @@ if (!fs.existsSync(uploadPath)) {
 
 const isProduction = process.env.NODE_ENV === "production";
 
-const corsOrigin = isProduction ? [""] : ["http://192.168.169.12:1991"];
+const corsOrigin = isProduction
+  ? [""]
+  : [
+      "http://192.168.169.12:1991",
+      "http://localhost:1991",
+      "http://127.0.0.1:1991",
+    ];
 
 const app = express();
 
@@ -67,4 +73,6 @@ app.get("*", (req, res) => {
 });
 
 const port = process.env.PORT;
-app.listen(port, () => console.log("Server Berjalan di port "));
+app.listen(port, "0.0.0.0", () =>
+  console.log(`Server Berjalan di port ${port} pada semua interface`)
+);

@@ -14,7 +14,7 @@ import LevelWrapper from "./components/LevelWrapper";
 import UserManagement from "./pages/UserManagement";
 import Config from "./pages/Config";
 import InventoryManagement from "./pages/InventoryManagement";
-import RequestPage from "./pages/RequestPage";
+import KunjunganPage from "./pages/KunjunganPage";
 import FlowManagement from "./pages/FlowManagement";
 import RequestStartCreatePage from "./pages/RequestStartCreatePage";
 import FlowDesignEdit from "./pages/FlowDesignEdit";
@@ -41,9 +41,9 @@ const router = createBrowserRouter(
         />
 
         {/* menu User awam */}
+        <Route path="/kunjungan" element={<KunjunganPage />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="/process/:instanceId?" element={<ProcessPage />} />
-        <Route path="/request" element={<RequestPage />} />
         <Route
           path="/request/create/:id" //templateId
           element={<RequestStartCreatePage />}

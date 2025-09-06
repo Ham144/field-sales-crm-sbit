@@ -1,10 +1,10 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { loginApp, loginLdap } from "@/api/authApi";
 import toast from "react-hot-toast";
 import { useNavigate } from "react-router";
 import { useUserInfo } from "@/store";
-import { APP_NAME, siteKeyCloudflare } from "@/api/constant";
+import { APP_NAME, siteKeyCloudflare, NODE_ENV } from "@/api/constant";
 import { LogIn, Search } from "lucide-react";
 import OrgApi from "@/api/orgApi";
 import TurnstileCaptcha from "@/components/TurnstileCaptcha";
@@ -43,20 +43,57 @@ export default function Login({ className, ...props }) {
         selectedOrg,
         captchaToken,
       });
-      return res.data;
+      return res; // ✅ Return full response untuk konsistensi
     },
     retryDelay: 1000,
     mutationKey: ["userInfo"],
     onSuccess: async (res) => {
-      setUserInfo(res?.data);
+      setUserInfo(res?.data?.data);
+
+      // Mode-based token handling
+      if (NODE_ENV === "production") {
+        console.log(
+          "🌐 Production mode: Token akan dikelola oleh cookie backend"
+        );
+        // Tidak perlu menyimpan ke localStorage, backend sudah handle cookie
+      } else if (NODE_ENV === "mobile" || NODE_ENV === "development") {
+        // Simpan token ke localStorage untuk mode mobile/development
+        if (res?.data?.token) {
+          console.log("🔍 DEBUG - Token ditemukan, mencoba menyimpan...");
+          localStorage.setItem("authToken", res.data.token);
+          console.log(
+            "✅ Token disimpan ke localStorage:",
+            res.data.token.substring(0, 20) + "..."
+          );
+
+          // Verifikasi bahwa token benar-benar tersimpan
+          const savedToken = localStorage.getItem("authToken");
+          console.log("🔍 Verifikasi localStorage:", {
+            tokenExists: !!savedToken,
+            tokenLength: savedToken ? savedToken.length : 0,
+            tokenMatch: savedToken === res.data.token,
+          });
+        } else {
+          console.log(
+            "❌ Tidak ada token di response untuk disimpan ke localStorage"
+          );
+          console.log("Response structure:", res);
+          console.log("Available keys in res:", Object.keys(res));
+          console.log(
+            "Available keys in res.data:",
+            res.data ? Object.keys(res.data) : "res.data is null/undefined"
+          );
+        }
+      }
+
       //Invalidate query untuk memperbarui data
       queryClient.invalidateQueries(["userInfo"]);
 
       toast.success("Login berhasil!");
       navigate("/");
-      setTimeout(() => {
-        navigate("/"); //emang sengaja ada 2 navigate karena sering gagal
-      }, 1000);
+      // setTimeout(() => {
+      //   navigate("/"); //emang sengaja ada 2 navigate karena sering gagal
+      // }, 1000);
     },
     onError: (err) => {
       if (err.response.status === 403) {
@@ -64,9 +101,9 @@ export default function Login({ className, ...props }) {
           err?.response?.data?.message ||
             "Login gagal. Periksa username dan password Anda."
         );
-        setTimeout(() => {
-          window.location.reload();
-        }, 2000);
+        // setTimeout(() => {
+        //   window.location.reload();
+        // }, 2000);
         return;
       }
       toast.error(
@@ -85,21 +122,51 @@ export default function Login({ className, ...props }) {
           selectedOrg,
           captchaToken,
         });
-        return res.data;
+        return res; // ✅ Return full response, bukan res.data
       },
       retryDelay: 1000,
       mutationKey: ["userInfo"],
       onSuccess: async (res) => {
-        setUserInfo(res?.data);
+        setUserInfo(res?.data.data);
+
+        // Mode-based token handling
+        if (NODE_ENV === "production") {
+          console.log(
+            "🌐 Production mode: Token akan dikelola oleh cookie backend"
+          );
+          // Tidak perlu menyimpan ke localStorage, backend sudah handle cookie
+        } else if (NODE_ENV === "mobile" || NODE_ENV === "development") {
+          // Simpan token ke localStorage untuk mode mobile/development
+          if (res?.data?.token) {
+            localStorage.setItem("authToken", res.data.token);
+            console.log(
+              "✅ Token disimpan ke localStorage:",
+              res.data.token.substring(0, 20) + "..."
+            );
+
+            // Verifikasi bahwa token benar-benar tersimpan
+            const savedToken = localStorage.getItem("authToken");
+            console.log("🔍 Verifikasi localStorage:", {
+              tokenExists: !!savedToken,
+              tokenLength: savedToken ? savedToken.length : 0,
+              tokenMatch: savedToken === res.data.token,
+            });
+          } else {
+            console.log(
+              "❌ Tidak ada token di response untuk disimpan ke localStorage"
+            );
+            console.log("Response structure:", res);
+          }
+        }
 
         //Invalidate query untuk memperbarui data
         queryClient.invalidateQueries(["userInfo"]);
 
         toast.success("Login berhasil!");
         navigate("/");
-        setTimeout(() => {
-          navigate("/"); //emang sengaja ada 2 navigate karena sering gagal
-        }, 1000);
+        // setTimeout(() => {
+        //   navigate("/"); //emang sengaja ada 2 navigate karena sering gagal
+        // }, 1000);
       },
       onError: (err) => {
         if (err.response.status === 403) {
@@ -107,9 +174,9 @@ export default function Login({ className, ...props }) {
             err?.response?.data?.message ||
               "Login gagal. Periksa username dan password Anda."
           );
-          setTimeout(() => {
-            window.location.reload();
-          }, 2000);
+          // setTimeout(() => {
+          //   window.location.reload();
+          // }, 2000);
           return;
         }
         toast.error(
@@ -120,7 +187,7 @@ export default function Login({ className, ...props }) {
     });
 
   function loginGate() {
-    if (!captchaToken) {
+    if (!captchaToken && NODE_ENV === "production") {
       toast.error("Harap selesaikan CAPTCHA terlebih dahulu.");
       return;
     }
@@ -133,33 +200,33 @@ export default function Login({ className, ...props }) {
 
   return (
     <div
-      className="flex min-h-screen items-center justify-center bg-gray-50 dark:bg-gray-900 p-4 overflow-y-auto max-md:py-20"
+      className="flex min-h-screen items-center justify-center p-4 overflow-y-auto  max-md:py-20"
       {...props}
     >
-      <div className="w-full max-w-4xl rounded-xl overflow-hidden shadow-2xl bg-white dark:bg-gray-800">
-        <div className="grid grid-cols-1 md:grid-cols-2">
+      <div className="w-full max-w-4xl rounded-xl overflow-hidden shadow-2xl   backdrop">
+        <div className="grid p-4 grid-cols-1 md:grid-cols-2">
           {/* Form Section */}
           <form
             onSubmit={(e) => {
               e.preventDefault();
               loginGate();
             }}
-            className="p-8 md:p-12 space-y-6"
+            className=" md:p-12 space-y-4"
           >
-            <div className="flex flex-col items-center text-center mb-6">
-              <h1 className="text-4xl font-extrabold text-blue-600 dark:text-blue-400 mb-2">
+            <div className="flex flex-col items-center text-center ">
+              <h1 className="text-4xl font-extrabold text-primary dark:text-blue-400 mb-2">
                 {APP_NAME}
               </h1>
               <p className="text-balance text-lg text-gray-700 dark:text-gray-300">
                 Selamat datang! Silakan masuk untuk melanjutkan.
               </p>
-              <p className="mt-3 px-4 py-1 text-sm bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-200 rounded-full font-medium">
+              <p className="mt-3 px-4 py-1 text-sm bg-blue-100 text-primary dark:bg-blue-900 dark:text-blue-200 rounded-full font-medium">
                 Gunakan Kredensial LDAP CSI Anda atau username:password yang
                 diberikan IT
               </p>
             </div>
 
-            <div className="max-w-md mx-auto p-6 bg-white dark:bg-gray-800 rounded-xl shadow-md space-y-6">
+            <div className="max-w-md mx-auto p-6  rounded-xl shadow-md space-y-3">
               {/* Authentication Method Selection */}
               <div className="grid grid-cols-2 gap-3">
                 <button
@@ -167,24 +234,24 @@ export default function Login({ className, ...props }) {
                     setAuthMethod("app");
                   }}
                   type="button"
-                  className={`btn rounded-lg px-4 py-2 transition-all duration-200 ${
+                  className={`rounded-lg px-4 py-2 transition-all duration-200 ${
                     authMethod === "app"
-                      ? "bg-blue-600 text-white shadow-lg transform -translate-y-0.5"
+                      ? "bg-primary text-white shadow-lg transform -translate-y-0.5"
                       : "bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-600"
                   }`}
                 >
-                  App Authentication
+                  App <span className="max-md:hidden">Authentication</span>
                 </button>
                 <button
                   onClick={() => setAuthMethod("ldap")}
                   type="button"
-                  className={`btn rounded-lg px-4 py-2 transition-all duration-200 ${
+                  className={` rounded-lg px-4 py-2 transition-all duration-200 ${
                     authMethod === "ldap"
-                      ? "bg-blue-600 text-white shadow-lg transform -translate-y-0.5"
+                      ? "bg-primary text-white shadow-lg transform -translate-y-0.5"
                       : "bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-600"
                   }`}
                 >
-                  LDAP Authentication
+                  LDAP <span className="max-md:hidden">Authentication</span>
                 </button>
               </div>
 
@@ -282,19 +349,19 @@ export default function Login({ className, ...props }) {
               </div>
             </div>
 
-            <div className="w-full justify-center flex">
-              <TurnstileCaptcha
-                siteKey={siteKeyCloudflare} // atau bisa hardcode dulu
-                onVerify={(token) => setCaptchaToken(token)}
-              />
-            </div>
+            {NODE_ENV == "production" && (
+              <div className="w-full justify-center flex">
+                <TurnstileCaptcha
+                  siteKey={siteKeyCloudflare} // atau bisa hardcode dulu
+                  onVerify={(token) => setCaptchaToken(token)}
+                />
+              </div>
+            )}
 
             <button
               type="submit"
               className={`
-                  w-full py-3 px-4 rounded-lg text-white font-bold text-lg
-                  bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-700 hover:to-blue-600
-                  shadow-lg transition-all duration-300 ease-in-out flex items-center justify-center gap-2
+                  btn bg-primary text-primary-content w-full  hover:bg-secondary border-none
                   ${
                     isPending || isVerifying || loadingAppLogin
                       ? "opacity-70 cursor-not-allowed"
@@ -318,7 +385,7 @@ export default function Login({ className, ...props }) {
             {/* <div className="text-right">
               <a
                 href="/register"
-                className="text-sm text-blue-600 dark:text-blue-400 underline-offset-2 hover:underline transition-colors duration-200"
+                className="text-sm text-primary dark:text-blue-400 underline-offset-2 hover:underline transition-colors duration-200"
               >
                 Registrasi (Validasi Akun baru)
               </a>

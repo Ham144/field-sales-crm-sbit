@@ -10,7 +10,19 @@ import jwt from "jsonwebtoken";
 
 const authenticate = (req, res, next) => {
   const token =
-    req?.cookies?.token || req.headers.authorization?.split(" ")[1] || null;
+    req?.cookies?.token ||
+    req.headers.authorization?.split(" ")[1] ||
+    req.headers.Authorization?.split(" ")[1] ||
+    null;
+
+  // Debug logging
+  console.log("🔍 Auth Debug:", {
+    url: req.originalUrl,
+    hasCookie: !!req?.cookies?.token,
+    hasAuthHeader: !!req.headers.authorization,
+    hasAuthHeaderUpper: !!req.headers.Authorization,
+    tokenLength: token ? token.length : 0,
+  });
 
   if (!token) {
     console.log("authentication failed : ", req.originalUrl);

@@ -177,7 +177,7 @@ const Profile = () => {
                 transition-all duration-200 ease-in-out flex-1 sm:flex-initial
                 ${
                   activeTab === tab.id
-                    ? "bg-primary text-white shadow-lg"
+                    ? "bg-primary text-primary-content shadow-lg"
                     : "text-primary-content dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
                 }
               `}
@@ -224,7 +224,7 @@ const Profile = () => {
                 <div className=" backdrop rounded-lg p-5 shadow-sm border border-gray-200 dark:border-gray-700">
                   <div className="flex items-center gap-3 mb-2">
                     <User className="w-6 h-6 text-blue-500" />
-                    <h4 className="text-lg font-semibold text-primary-content dark:text-gray-300">
+                    <h4 className="text-lg font-semibold text-primary-content ">
                       Username
                     </h4>
                   </div>

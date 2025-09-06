@@ -79,9 +79,9 @@ export default function PengelolaSideBarMenu({ children }) {
   }, []);
 
   return (
-    <div className="sticky top-0 z-20 h-screen flex">
+    <div className="sticky top-0 z-20 h-screen flex ">
       <aside
-        className={`relative bg-white shadow-lg border-r border-gray-200 py-6 px-4 flex flex-col transition-all duration-300 ease-in-out z-20 ${
+        className={`relative backdrop rounded-lg shadow-lg border-r border-gray-200 py-6 px-4 flex flex-col transition-all duration-300 ease-in-out z-20 ${
           isOpen ? "w-64" : "w-16"
         }`}
       >
@@ -91,7 +91,7 @@ export default function PengelolaSideBarMenu({ children }) {
               isOpen ? "opacity-100" : "opacity-0 hidden"
             }`}
           >
-            <h3 className="text-xl font-bold text-gray-800 text-center">
+            <h3 className="text-xl font-bold text-center text-primary">
               IT Dashboard
             </h3>
           </div>

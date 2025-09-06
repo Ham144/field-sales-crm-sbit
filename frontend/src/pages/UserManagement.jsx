@@ -257,9 +257,7 @@ export default function UserManagement() {
       <div className="flex flex-col gap-4 p-4">
         {/* Header Section */}
         <div className="flex flex-col md:flex-row gap-4 items-start md:items-center justify-between">
-          <h1 className="text-2xl font-bold text-gray-800 dark:text-white">
-            User Management
-          </h1>
+          <h1 className="text-2xl font-bold text-white">User Management</h1>
           <div className=" flex flex-wrap gap-3">
             <button
               onClick={handleOpenDialog}
@@ -288,11 +286,6 @@ export default function UserManagement() {
           </div>
         </div>
 
-        <p className="p-2 font-bold  bg-warning rounded-md ">
-          Untuk AuthMethod == "ldap" : Field field ini akan berubah menyesuikan,
-          jika diganti di Active Directory : "display Name", "email",
-          "physicalDeliveryOfficeName",
-        </p>
         {/* Add/Edit User Dialog */}
         {isOpen && (
           <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 overflow-y-auto">
@@ -574,13 +567,13 @@ export default function UserManagement() {
         )}
 
         {/* User Table Section */}
-        <div className="bg-white dark:bg-gray-800 shadow-xl rounded-lg overflow-hidden">
+        <div className="backdrop dark:bg-gray-800 shadow-xl rounded-lg overflow-hidden">
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 p-4 border-b border-gray-200 dark:border-gray-700">
             <div className="w-full md:w-auto ">
               <input
                 type="text"
                 placeholder="Cari user..."
-                className="input input-bordered w-full rounded-lg md:w-64 font-bold "
+                className="input input-bordered w-full rounded-lg md:w-64 font-bold bg-white text-primary "
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
@@ -596,8 +589,8 @@ export default function UserManagement() {
                 <span className="loading loading-ring loading-lg"></span>
               </div>
             ) : (
-              <table className="table w-full">
-                <thead className="bg-gray-100 dark:bg-gray-700">
+              <table className="table bg-white w-full">
+                <thead className="bg-transparent text-primary">
                   <tr>
                     <th className="px-4 py-3 text-left text-sm font-medium text-gray-700 dark:text-gray-200 rounded-tl-lg">
                       No
@@ -637,11 +630,9 @@ export default function UserManagement() {
                     filteredUsers.map((user, index) => (
                       <tr
                         key={user._id}
-                        className="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors"
+                        className=" transition-colors text-secondary-content dark:hover:bg-gray-700"
                       >
-                        <td className="px-4 py-3 font-medium text-gray-900 dark:text-gray-100">
-                          {index + 1}
-                        </td>
+                        <td className="px-4 py-3 font-medium ">{index + 1}</td>
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-2">
                             {user.username}

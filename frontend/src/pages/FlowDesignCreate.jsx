@@ -52,25 +52,18 @@ export default function FlowDesignCreate() {
 
   return (
     <PengelolaSideBarMenu>
-      <div className="  p-4 md:p-6 lg:p-8 space-y-6 ">
+      <div className=" backdrop  rounded-lg p-4 md:p-6 lg:p-8 space-y-6 ">
         <div className="flex justify-between flex-wrap items-center">
           <div className="flex-col gap-y-3">
-            <h2 className="text-2xl font-bold text-primary">Buat Flow Baru</h2>
-            <div>
+            <h2 className="text-2xl text-white ">Buat Flow Baru</h2>
+            <div className="text-sm text-primary-content">
               Anda bisa pergi kapan saja untuk lanjutkan design, flow telah
               disimpan otomatis
-            </div>
-            <div className="badge bg-blue-400 mt-3 text-white p-5">
-              <MessageCircleWarning />
-              <span className="p-2 rounded-lg">
-                Fitur Logic Routing Belum Sempurna di create flow, gunakan fitur
-                tersebut di saat mengedit. untuk menghindari hal tak terduga
-              </span>
             </div>
           </div>
           <div className="flex flex-wrap gap-3">
             <button
-              className="btn btn-ghost"
+              className="btn btn-ghost text-primary"
               onClick={() => navigate("/management/flow")}
             >
               <StepBack className="w-5 h-5" /> Kembali

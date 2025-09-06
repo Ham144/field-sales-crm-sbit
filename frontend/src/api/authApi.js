@@ -1,14 +1,15 @@
 import axiosInstance from "./axiosInstance";
+import { NODE_ENV } from "./constant";
 
 //login LDAP
 export const loginLdap = async (body) => {
   const response = await axiosInstance.post(`/api/auth/login/ldap`, body);
-  return response?.data;
+  return response; // ✅ Return full response
 };
 
 export const loginApp = async (body) => {
   const response = await axiosInstance.post(`/api/auth/login/app`, body);
-  return response?.data;
+  return response; // ✅ Return full response
 };
 
 export const register = async (body) => {
@@ -71,6 +72,12 @@ export const deleteAppUser = async (id) => {
 };
 
 export const logout = async () => {
+  // Hapus token dari localStorage juga (hanya untuk mode mobile/development)
+  if (NODE_ENV === "mobile" || NODE_ENV === "development") {
+    localStorage.removeItem("authToken");
+    console.log("🗑️ Token dihapus dari localStorage");
+  }
+
   const response = await axiosInstance.delete(`/api/auth/logout`);
   return response.data;
 };

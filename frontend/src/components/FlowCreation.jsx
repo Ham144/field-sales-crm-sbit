@@ -173,12 +173,12 @@ export default function FlowCreation() {
   }, []);
 
   return (
-    <div className="space-y-6 flex flex-col overflow-y-auto h-[95vh]  pr-2 overflow-x-hidden">
-      <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 space-y-5 transition-all duration-300">
+    <div className="space-y-6 flex flex-col overflow-y-auto h-[95vh]  pr-2 overflow-x-hidden w-full">
+      <div className="bg-white  p-6 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 space-y-5 transition-all duration-300">
         {/* Bagian Header / Divider yang Dipercantik */}
-        <div className="flex items-center justify-center gap-3 text-lg font-semibold text-gray-700 dark:text-gray-300 relative">
+        <div className="flex items-center justify-center gap-3 text-lg font-semibold  dark:text-gray-300 relative">
           <span className="absolute left-0 right-0 h-px bg-gray-200 dark:bg-gray-700 z-0"></span>
-          <span className="bg-white dark:bg-gray-800 px-4 z-10 flex items-center gap-2">
+          <span className="bg-white  px-4 z-10 flex items-center gap-2">
             <Info size={20} className="text-blue-500" /> Properti Alur
           </span>
         </div>
@@ -217,9 +217,9 @@ export default function FlowCreation() {
             />
           </div>
 
-          <div className="space-y-6">
+          <div className="space-y-4">
             {/* Mode Selection */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 w-full gap-3">
               <button
                 onClick={() => {
                   setFlow({
@@ -285,7 +285,7 @@ export default function FlowCreation() {
                       <div>
                         <svg
                           xmlns="http://www.w3.org/2000/svg"
-                          className="stroke-current flex-shrink-0 h-6 w-6"
+                          className="stroke-current flex-shrink-0 h-6   w-6"
                           fill="none"
                           viewBox="0 0 24 24"
                         >
@@ -528,19 +528,21 @@ export default function FlowCreation() {
       </div>
       <button
         onClick={addNewInputRequest}
-        className="btn rounded-lg btn-sm mx-auto w-full  my-3"
+        className="btn  bg-primary text-white rounded-lg btn-sm mx-auto w-full  my-3"
       >
         + Tambah Input
       </button>
       <div className="divider">Flow Status</div>
-      <div className="flex flex-col gap-2 p-6 bg-gradient-to-r from-blue-300 to to-blue-500 rounded-lg">
+      <div className="flex flex-col gap-2 p-6 bg-gradient-to-r rounded-lg bg-white">
         {flow.status?.map((stat, i) => (
           <div
             key={stat?._id || i}
             className="border  p-4 mb-4 glass rounded-lg"
           >
             <div className="flex justify-between">
-              <h2 className="font-bold">{stat.title || `Status #${i + 1}`}</h2>
+              <h2 className="font-bold text-primary">
+                {stat.title || `Status #${i + 1}`}
+              </h2>
               <button
                 onClick={() => {
                   const isConfirm = window.confirm(
@@ -554,26 +556,26 @@ export default function FlowCreation() {
                     });
                   }
                 }}
-                className="btn hover:bg-red-400 rounded-lg"
+                className="  text-red-500 hover:text-white p-2 hover:bg-red-400 rounded-lg"
               >
-                <Trash size={30} />
+                <Trash size={20} />
               </button>
             </div>
             <input
-              className="border p-2 w-full mt-2 rounded-lg"
+              className="border text-primary font-semibold p-2 w-full mt-2 rounded-lg"
               placeholder="Nama status"
               value={stat.title}
               onChange={(e) => handleStatusChange(i, "title", e.target.value)}
             />
             <textarea
-              className="border p-2 w-full mt-2 rounded"
+              className="border text-primary font-semibold p-2 w-full mt-2 rounded"
               placeholder="Penjelasan status"
               value={stat.desc}
               onChange={(e) => handleStatusChange(i, "desc", e.target.value)}
             />
 
             {/* Authorized User */}
-            <div className="mt-4 relative">
+            <div className="mt-4 text-primary font-semibold relative">
               <input
                 type="text"
                 placeholder="Siapa yang mengerjakan proses ini?"
@@ -674,7 +676,7 @@ export default function FlowCreation() {
             </div>
 
             <button
-              className="mt-4 bg-green-500 text-white px-3 py-1 rounded"
+              className="mt-4 bg-primary text-white px-3 py-1 rounded"
               onClick={() => handleAddRequirement(i)}
             >
               + Add Requirement
@@ -683,7 +685,7 @@ export default function FlowCreation() {
         ))}
 
         <button
-          className="hover:bg-blue-600 text-white px-4 py-2 rounded"
+          className="bgprimar text-white px-4 py-2 rounded"
           onClick={handleAddStatus}
         >
           + Add Status

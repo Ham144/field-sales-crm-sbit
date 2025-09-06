@@ -149,7 +149,7 @@ export default function ProcessPage() {
       <div className="space-y-6 ">
         <div className="card glass shadow-lg"></div>
         {!filter?.verboseSearch && (
-          <div className="bg-white rounded-lg shadow-md mb-6 overflow-hidden">
+          <div className="backdrop rounded-lg shadow-md mb-6 overflow-hidden">
             {/* Header Expandable */}
             <div
               className="flex items-center justify-between p-4 cursor-pointer  hover:bg-gray-200 transition-colors duration-200"
@@ -337,13 +337,13 @@ export default function ProcessPage() {
           <div className="flex items-center gap-4 p-4 w-full bg-primary-content rounded-lg shadow-sm border border-gray-200">
             {/* Search Input */}
             <div className="relative flex-1 lg:w-96 max-md:w-full">
-              <div className="absolute  inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <Search className="w-4 h-4 text-primary" />
+              <div className="absolute  inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-primary-content">
+                <Search className="w-4 h-4 text-primary-content" />
               </div>
               <input
                 type="text"
                 placeholder="Cari..."
-                className="pl-10 bg-white text-primary pr-4 py-2.5 w-full rounded-lg border-2 border-blue-100 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all duration-300 shadow-sm"
+                className="pl-10 backdrop text-primary-content pr-4 py-2.5 w-full rounded-lg border-2 border-blue-100 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all duration-300 shadow-sm"
                 value={filter?.search}
                 onChange={(e) => {
                   setFilter((prev) => ({

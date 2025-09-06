@@ -21,6 +21,7 @@ export const InputSchema = new mongoose.Schema({
       "multipleCheckbox",
       "textArea",
       "helper",
+      "absensi",
     ],
   },
   sourceData: {
