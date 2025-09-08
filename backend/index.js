@@ -15,6 +15,7 @@ import fileRoutes from "./routes/file.route.js";
 import authorize from "./middlewares/authorize.js";
 import departmentRoutes from "./routes/department.route.js";
 import bulkRoutes from "./routes/bulk.route.js";
+import customerApi from "./routes/customer.route.js";
 import fs from "fs";
 
 const __dirname = path.resolve();
@@ -66,6 +67,7 @@ app.use("/api/org", orgRoutes);
 app.use("/api/file", authenticate, fileRoutes);
 app.use("/api/department", authenticate, departmentRoutes);
 app.use("/api/bulk", authenticate, authorize, bulkRoutes);
+app.use("/api/customer", authenticate, authorize, customerApi);
 
 // Untuk SPA fallback (route selain API, dsb.): letakkan terakhir untuk tidak menangkap /api
 app.get("*", (req, res) => {

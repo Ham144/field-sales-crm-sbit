@@ -4,11 +4,28 @@ import { useResponseCollector } from "@/store";
 import { CameraIcon } from "lucide-react";
 import { IconReload } from "@tabler/icons-react";
 
-const ModalClockIn = ({ input, baseProps }) => {
+const ModalClockIn = ({ input, baseProps, isRequirementInput }) => {
   const { requestData, setRequestData, currentStatusIndex, setRequirement } =
     useResponseCollector();
   const [toggling, setToggling] = useState(false);
   const toggleRefresh = () => setToggling((prev) => !prev);
+
+  const handleClockIn = () => {
+    if (isRequirementInput) {
+      setRequirement(currentStatusIndex, input._id, {
+        ...requestData[input._id],
+        timeClockIn: new Date().toISOString(),
+      });
+    } else {
+      setRequestData(input._id, {
+        ...requestData,
+        [input._id]: {
+          ...requestData[input._id],
+          timeClockIn: new Date().toISOString(),
+        },
+      });
+    }
+  };
 
   return (
     <dialog id="modalClockIn" className="modal modal-middle">

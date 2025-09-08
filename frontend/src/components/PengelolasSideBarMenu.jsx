@@ -11,6 +11,7 @@ import {
   Plus,
   Hotel,
   ShoppingBag,
+  Warehouse,
 } from "lucide-react";
 import { useUserInfo } from "@/store";
 
@@ -28,6 +29,7 @@ export default function PengelolaSideBarMenu({ children }) {
       icon: List,
     },
     { name: "User Manager", path: "/management/user", icon: Users2 },
+    { name: "Customer Manager", path: "/management/customer", icon: Warehouse },
     { name: "Config Manager", path: "/management/config/app", icon: Cog },
     { name: "department", path: "/management/department", icon: Hotel },
     { name: "supertenant", path: "/supertenant/management", icon: Crown },

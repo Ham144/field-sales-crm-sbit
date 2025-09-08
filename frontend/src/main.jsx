@@ -28,6 +28,7 @@ import SuperTenantPage from "./pages/SuperTenantPage";
 import DepartmentManagement from "./pages/DepartmentManagement";
 import LibraryManagement from "./pages/LibraryManagement";
 import DownloadProcessPage from "./pages/DownloadProcessPage";
+import CustomerManagement from "./pages/CustomerManagement";
 // import RegisterPage from "./pages/RegisterPage";
 
 const router = createBrowserRouter(
@@ -71,6 +72,7 @@ const router = createBrowserRouter(
 
         {/* menu IT and admin */}
         <Route path="/management/user" element={<UserManagement />} />
+        <Route path="/management/customer" element={<CustomerManagement />} />
         <Route path="/management/config/app" element={<Config />} />
         <Route path="/management/flow" element={<FlowManagement />} />
         <Route

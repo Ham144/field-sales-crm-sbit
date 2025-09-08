@@ -15,14 +15,18 @@ const authenticate = (req, res, next) => {
     req.headers.Authorization?.split(" ")[1] ||
     null;
 
-  // Debug logging
-  console.log("🔍 Auth Debug:", {
-    url: req.originalUrl,
-    hasCookie: !!req?.cookies?.token,
-    hasAuthHeader: !!req.headers.authorization,
-    hasAuthHeaderUpper: !!req.headers.Authorization,
-    tokenLength: token ? token.length : 0,
-  });
+  // Hanya log untuk debugging jika diperlukan
+  if (
+    process.env.NODE_ENV === "development" &&
+    req.originalUrl.includes("/getUserInfo")
+  ) {
+    console.log("🔍 Auth Debug:", {
+      url: req.originalUrl,
+      hasCookie: !!req?.cookies?.token,
+      hasAuthHeader: !!req.headers.Authorization,
+      tokenLength: token ? token.length : 0,
+    });
+  }
 
   if (!token) {
     console.log("authentication failed : ", req.originalUrl);
@@ -34,7 +38,10 @@ const authenticate = (req, res, next) => {
     // Verify web token
     decoded = jwt.verify(token, process.env.JWT_SECRET);
     req.user = decoded;
-    console.log("authentication success : ", req.originalUrl);
+    // Hanya log success untuk debugging
+    if (process.env.NODE_ENV === "development") {
+      console.log("authentication success : ", req.originalUrl);
+    }
     next();
   } catch (error) {
     console.log("authentication failed : ", req.originalUrl);

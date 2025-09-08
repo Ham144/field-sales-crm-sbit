@@ -96,7 +96,7 @@ const Home = () => {
               <h2 className="text-xl text-start font-semibold text-primary-content">
                 Untuk Anda
               </h2>
-              <p className="text-sm ">
+              <p className="text-sm text-secondary-content">
                 Daftar permintaan yang membutuhkan persetujuan Anda
               </p>
             </div>

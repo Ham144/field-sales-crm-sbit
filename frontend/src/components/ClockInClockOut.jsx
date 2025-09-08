@@ -2,7 +2,15 @@ import React from "react";
 import { renderHelpText } from "./PreviewFlow";
 import { ClockArrowDownIcon, ClockArrowUpIcon } from "lucide-react";
 import ModalClockIn from "./ModalClockIn";
+import { useResponseCollector } from "@/store";
 
+//format menyimpan : {
+//customer
+//coords
+//timeClockIn
+//timeClockOut
+//faceImg
+//}
 const ClockInClockOut = ({
   input,
   baseProps,
@@ -10,6 +18,23 @@ const ClockInClockOut = ({
   inputRefs,
   isOnlyPreview,
 }) => {
+  const {
+    requestData,
+    setRequestData,
+    currentStatusIndex,
+    statuses,
+    setRequirement,
+  } = useResponseCollector();
+
+  const checkIsCustomerSelected = (input) => {
+    if (isRequirementInput) {
+      return statuses[currentStatusIndex]?.requirementsData?.[input._id]
+        ?.customer;
+    } else {
+      return requestData[input._id]?.customer;
+    }
+  };
+
   return (
     <div
       ref={(el) => (inputRefs.current[input._id] = el)}
@@ -26,7 +51,16 @@ const ClockInClockOut = ({
             {...baseProps}
             className="btn btn-primary  text-primary-content gap-2"
             onClick={() => {
-              document.getElementById("modalClockIn").showModal();
+              if (!checkIsCustomerSelected(input)) {
+                //take QR code to get data
+              } else {
+                const confirm = window.confirm(
+                  "Anda telah melakukan clock-in, clock in ulang dengan waktu baru? "
+                );
+                if (confirm) {
+                  document.getElementById("modalClockIn").showModal();
+                }
+              }
             }}
           >
             <ClockArrowUpIcon />
@@ -46,7 +80,12 @@ const ClockInClockOut = ({
           </button>
         </div>
       </div>
-      <ModalClockIn key={"modalClockIn"} baseProps={baseProps} input={input} />
+      <ModalClockIn
+        key={"modalClockIn"}
+        baseProps={baseProps}
+        input={input}
+        isRequirementInput={isRequirementInput}
+      />
     </div>
   );
 };

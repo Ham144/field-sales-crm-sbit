@@ -2,17 +2,25 @@ import mongoose from "mongoose";
 
 const customerWithCoordinatesSchema = new mongoose.Schema(
   {
-    No: String, //penghubung ke api customer midcsi
-    coordinates: {
-      type: "Point",
-      coordinates: [Number, Number], //longtitude, lattitude
+    No: String, // penghubung ke api customer midcsi
+    Name: String,
+    location: {
+      type: {
+        type: String,
+        enum: ["Point"],
+        required: true,
+      },
+      coordinates: {
+        type: [Number], // [longitude, latitude]
+        required: true,
+      },
     },
   },
   { timestamps: true }
 );
 
-customerSchema.index({ No: 1 }, { unique: true });
-db.users.createIndex({ location: "2dsphere" });
+customerWithCoordinatesSchema.index({ No: 1 }, { unique: true });
+customerWithCoordinatesSchema.index({ location: "2dsphere" });
 
 const customerWithCoordinates = mongoose.model(
   "Customer",
