@@ -26,6 +26,19 @@ const flowInstanceSchema = new mongoose.Schema(
       type: Number, // Indeks dari array status di flowTemplate
       default: 0, // Dimulai dari status pertama
     },
+    //absensi :
+    customer: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Customer",
+    },
+    coordsClockIn: String,
+    coordsClockOut: String,
+    timeClockIn: Date,
+    timeClockOut: Date,
+    faceClockIn: String, //url
+    faceClockOut: String, //url
+    noteClockIn: String,
+    noteClockOut: String,
     statuses: [
       {
         statusTitle: {
