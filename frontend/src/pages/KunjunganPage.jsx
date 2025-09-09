@@ -128,7 +128,7 @@ export default function KunjunganPage() {
           flowList?.data?.map((flow) => (
             <div
               key={flow._id}
-              className={`relative backdrop  border border-gray-200 rounded-sm shadow-md hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1 overflow-hidden group cursor-pointer`}
+              className={`relative bg-gray-200  border border-gray-200 rounded-sm shadow-md hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1 overflow-hidden group cursor-pointer`}
             >
               {/* Hover Overlay */}
               <div className="absolute inset-0 bg-blue-50 opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-sm z-0"></div>
@@ -136,12 +136,10 @@ export default function KunjunganPage() {
                 {/* Header */}
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                   <div className="flex-1">
-                    <h2 className="text-lg sm:text-xl font-bold text-gray-800 leading-snug">
+                    <h2 className="text-lg sm:text-xl font-bold text-primary leading-snug">
                       {flow.title}
                     </h2>
-                    <p className="text-sm text-gray-500 mt-1 italic">
-                      {flow.desc}
-                    </p>
+                    <p className="text-sm  mt-1 italic">{flow.desc}</p>
 
                     {/* Department */}
                     <div className="flex flex-wrap mt-2 gap-2">

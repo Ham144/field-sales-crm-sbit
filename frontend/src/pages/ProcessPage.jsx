@@ -358,7 +358,7 @@ export default function ProcessPage() {
 
         {/* --- Area Konten / Hasil --- */}
         <div className="space-y-4 overflow-y-auto pb-20 ">
-          <div className="flex gap-x-4 items-center text-primary-content">
+          <div className="flex gap-x-4 items-center textprimarconte">
             <h3 className="text-lg font-semibold items-center gap-x-3">
               Ditemukan: {totalData ?? 0} Proses
             </h3>
