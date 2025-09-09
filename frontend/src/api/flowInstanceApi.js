@@ -199,6 +199,10 @@ const flowInstanceApi = {
     const res = await axiosInstance.put(`/api/flowInstance/undo/${instanceId}`);
     return res.data;
   },
+  getUnfinishedList: async () => {
+    const res = await axiosInstance.get(`/api/flowInstance/getUnfinishedList`);
+    return res.data;
+  },
 };
 
 export default flowInstanceApi;
