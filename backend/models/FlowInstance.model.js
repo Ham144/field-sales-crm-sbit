@@ -31,8 +31,8 @@ const flowInstanceSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "Customer",
     },
-    coordsClockIn: String,
-    coordsClockOut: String,
+    coordsClockIn: [Number, Number],
+    coordsClockOut: [Number, Number],
     timeClockIn: Date,
     timeClockOut: Date,
     faceClockIn: String, //url
