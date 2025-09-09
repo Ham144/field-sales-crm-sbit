@@ -478,19 +478,6 @@ export default function PreviewFlow({
           />
         );
 
-      case "absensi": {
-        return (
-          <ClockInClockOut
-            key={input._id}
-            input={input}
-            inputRefs={inputRefs}
-            baseProps={baseProps}
-            isOnlyPreview={isOnlyPreview}
-            isRequirementInput={isRequirementInput}
-          />
-        );
-      }
-
       default:
         return (
           <div className="alert alert-warning">
