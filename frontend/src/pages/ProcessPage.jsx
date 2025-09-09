@@ -358,7 +358,7 @@ export default function ProcessPage() {
 
         {/* --- Area Konten / Hasil --- */}
         <div className="space-y-4 overflow-y-auto pb-20 ">
-          <div className="flex gap-x-4 items-center">
+          <div className="flex gap-x-4 items-center text-primary-content">
             <h3 className="text-lg font-semibold items-center gap-x-3">
               Ditemukan: {totalData ?? 0} Proses
             </h3>
@@ -565,14 +565,14 @@ export default function ProcessPage() {
                               .showModal();
                           }}
                           data-tip="awd"
-                          className="bg-transparent hover:bg-gray-50 transition duration-150 ease-in-out cursor-pointer shadow-sm rounded-xl"
+                          className="bg-transparent hover:bg-gray-50 transition duration-150 ease-in-out cursor-pointer shadow-sm rounded-sm"
                         >
                           {/* Data Baris yang Rapi */}
-                          <td className="max-w-[200px] truncate py-4 px-6 font-medium text-gray-900 rounded-l-xl">
+                          <td className="max-w-[200px] truncate py-4 px-6 font-medium text-gray-900 rounded-l-sm">
                             {instance.instanceTitle ||
                               "Judul Request Tidak Terisi"}
                           </td>
-                          <td className="max-w-[200px] truncate py-4 px-6 font-medium text-gray-900 rounded-l-xl">
+                          <td className="max-w-[200px] truncate py-4 px-6 font-medium text-gray-900 rounded-l-sm">
                             {instance?.globalIndex}
                           </td>
                           <td className="text-gray-600 py-4 px-6">
@@ -591,7 +591,7 @@ export default function ProcessPage() {
                               <div className="text-xs text-gray-500 font-semibold mb-1">
                                 {currentIndex}/{statusLength}
                                 <progress
-                                  className="progress progress-primary w-full h-2 rounded-full mb-2"
+                                  className="progress progress-primary w-full h-2 rounded-sm mb-2"
                                   value={progress}
                                   max="100"
                                 ></progress>
@@ -601,7 +601,7 @@ export default function ProcessPage() {
                             <span
                               className={`badge ${getStatusBadge(
                                 instance?.overallStatus
-                              )} text-white font-bold text-xs px-3 py-1 rounded-full shadow-sm w-full`}
+                              )} text-white font-bold text-xs px-3 py-1 rounded-sm shadow-sm w-full`}
                             >
                               {instance?.overallStatus}
                             </span>
@@ -624,7 +624,7 @@ export default function ProcessPage() {
               </div>
             </>
           ) : (
-            <div className="text-center py-20 backdrop  rounded-lg shadow">
+            <div className="text-center py-20 backdrop  rounded-sm shadow">
               <p className="text-xl font-semibold">Data Tidak Ditemukan</p>
               <p className="text-base-content/60 mt-2">
                 Coba ubah kriteria filter Anda atau buat request baru.
@@ -643,7 +643,7 @@ export default function ProcessPage() {
                 page: prev.page > 1 ? prev.page - 1 : prev.page,
               }));
             }}
-            className={`relative overflow-hidden px-6 py-3 rounded-full font-medium text-sm transition-all duration-300 ${
+            className={`relative overflow-hidden px-6 py-3 rounded-sm font-medium text-sm transition-all duration-300 ${
               filter?.page === 1
                 ? "bg-gray-100 text-gray-400 cursor-not-allowed"
                 : "bg-gradient-to-r from-blue-500 to-indigo-600 text-white shadow-lg hover:shadow-xl hover:scale-105 active:scale-95"
@@ -675,7 +675,7 @@ export default function ProcessPage() {
             )}
           </button>
 
-          <div className="flex items-center justify-center px-4 py-2 bg-white/80 backdrop-blur-sm rounded-full border border-gray-200 shadow-sm">
+          <div className="flex items-center justify-center px-4 py-2 bg-white/80 backdrop-blur-sm rounded-sm border border-gray-200 shadow-sm">
             <span className="font-medium text-gray-700">
               Page {filter?.page} of {totalPage}
             </span>
@@ -689,7 +689,7 @@ export default function ProcessPage() {
                 page: prev.page < totalPage ? prev.page + 1 : prev.page,
               }));
             }}
-            className={`relative overflow-hidden px-6 py-3 rounded-full font-medium text-sm transition-all duration-300 ${
+            className={`relative overflow-hidden px-6 py-3 rounded-sm font-medium text-sm transition-all duration-300 ${
               filter?.page >= totalPage
                 ? "bg-gray-100 text-gray-400 cursor-not-allowed"
                 : "bg-gradient-to-r from-indigo-600 to-blue-500 text-white shadow-lg hover:shadow-xl hover:scale-105 active:scale-95"
