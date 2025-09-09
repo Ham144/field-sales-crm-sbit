@@ -27,13 +27,7 @@ import axiosInstance from "@/api/axiosInstance";
 //noteClockIn
 //noteClockOut
 //}
-const ClockInClockOut = ({
-  input,
-  baseProps,
-  isRequirementInput,
-  inputRefs,
-  isOnlyPreview,
-}) => {
+const ClockInClockOut = () => {
   const {
     requestData,
     setRequestData,

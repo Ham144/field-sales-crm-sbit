@@ -83,6 +83,15 @@ export const useResponseCollector = create((set) => ({
 
   setFullRequestData: (newRequestData) => set({ requestData: newRequestData }),
   setStatuses: (statusDataArray) => set({ statuses: statusDataArray }),
+  // absensi
+  coordsClockIn: String,
+  coordsClockOut: String,
+  timeClockIn: Date,
+  timeClockOut: Date,
+  faceClockIn: String, //url
+  faceClockOut: String, //url
+  noteClockIn: String,
+  noteClockOut: String,
 }));
 
 export const useCoordinate = create((set) => ({
