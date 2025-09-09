@@ -112,7 +112,7 @@ const Home = () => {
               <div className="relative group w-full md:w-72">
                 <select
                   onChange={(e) => handleSwitchOrg(e.target.value)}
-                  className="w-full pl-4 pr-10 py-3 border border-gray-300 rounded-xl bg-white/95 backdrop-blur-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-300 shadow-sm hover:shadow-md cursor-pointer font-medium text-gray-700 appearance-none"
+                  className="w-full pl-4 pr-10 py-3 border border-gray-300 rounded-sm bg-white/95 backdrop-blur-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-300 shadow-sm hover:shadow-md cursor-pointer font-medium text-gray-700 appearance-none"
                 >
                   {orgList?.data?.map((org) => (
                     <option
@@ -135,15 +135,15 @@ const Home = () => {
           </div>
 
           {isLoading ? (
-            <div className="grid place-items-center h-48 rounded-xl bg-gray-50">
+            <div className="grid place-items-center h-48 rounded-sm bg-gray-50">
               <div className="flex flex-col items-center gap-3">
-                <div className="animate-spin rounded-full h-10 w-10 border-t-2 border-b-2 border-blue-500"></div>
+                <div className="animate-spin rounded-sm h-10 w-10 border-t-2 border-b-2 border-blue-500"></div>
                 <span className="text-sm text-gray-500">Memuat data...</span>
               </div>
             </div>
           ) : !myTasksQuery?.data?.length ? (
-            <div className="p-8 backdrop rounded-xl border  text-center shadow-sm">
-              <div className="inline-flex items-center justify-center w-16 h-16 bg-green-50 rounded-full mb-4">
+            <div className="p-8 backdrop rounded-sm border  text-center shadow-sm">
+              <div className="inline-flex items-center justify-center w-16 h-16 bg-green-50 rounded-sm mb-4">
                 <CheckCircle className="w-8 h-8 text-green-500" />
               </div>
               <h3 className="font-medium text-primary-content mb-1">
@@ -154,7 +154,7 @@ const Home = () => {
               </p>
             </div>
           ) : (
-            <div className="glass rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+            <div className="glass rounded-sm shadow-sm border border-gray-200 overflow-hidden">
               {/* Table Header */}
               <div className="grid grid-cols-12 bg-gray-50 px-6 py-3 border-b border-gray-200">
                 <div className="col-span-1 text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -212,7 +212,7 @@ const Home = () => {
 
                     {/* Status */}
                     <div className="col-span-2">
-                      <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800 border border-amber-200 ">
+                      <span className="inline-flex items-center px-3 py-1 rounded-sm text-xs font-medium bg-amber-100 text-amber-800 border border-amber-200 ">
                         {task.currentStatusTitle}
                       </span>
                     </div>
@@ -252,10 +252,10 @@ const Home = () => {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             <button
               onClick={() => navigate("/management/flow")}
-              className=" p-5 backdrop rounded-xl border border-gray-200 hover:border-blue-300 transition-all text-left group hover:shadow-md"
+              className=" p-5 backdrop rounded-sm border border-gray-200 hover:border-blue-300 transition-all text-left group hover:shadow-md"
             >
               <div className="flex items-start gap-4">
-                <div className={`p-3 rounded-lg  transition-colors`}>
+                <div className={`p-3 rounded-sm  transition-colors`}>
                   <Crown className="w-5 h-5 text-blue-600" />
                 </div>
                 <div>
@@ -265,7 +265,7 @@ const Home = () => {
                   <p className="text-sm text-primary-content line-clamp-2">
                     {userInfo?.displayName || userInfo?.username}
                   </p>
-                  <span className="inline-block mt-2 text-xs px-2 py-1 bg-blue-50 text-blue-600 rounded-full">
+                  <span className="inline-block mt-2 text-xs px-2 py-1 bg-blue-50 text-blue-600 rounded-sm">
                     IT Only
                   </span>
                 </div>
@@ -276,11 +276,11 @@ const Home = () => {
               <button
                 key={index}
                 onClick={() => navigate(action.path)}
-                className=" p-5 backdrop rounded-xl border border-gray-200 hover:border-blue-300 transition-all text-left group hover:shadow-md"
+                className=" p-5 backdrop rounded-sm border border-gray-200 hover:border-blue-300 transition-all text-left group hover:shadow-md"
               >
                 <div className="flex items-start gap-4">
                   <div
-                    className={`p-3 rounded-lg ${action.color
+                    className={`p-3 rounded-sm ${action.color
                       .replace("bg-", "bg-")
                       .replace(
                         "text-",
