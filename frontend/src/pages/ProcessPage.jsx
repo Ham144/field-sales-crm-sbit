@@ -149,7 +149,7 @@ export default function ProcessPage() {
       <div className="space-y-6 ">
         <div className="card glass shadow-lg"></div>
         {!filter?.verboseSearch && (
-          <div className="backdrop rounded-lg shadow-md mb-6 overflow-hidden">
+          <div className="backdrop rounded-sm shadow-md mb-6 overflow-hidden">
             {/* Header Expandable */}
             <div
               className="flex items-center justify-between p-4 cursor-pointer  hover:bg-gray-200 transition-colors duration-200"
@@ -284,7 +284,7 @@ export default function ProcessPage() {
                   isMyDepartmentOnly: false,
                 }))
               }
-              className={`px-4 disabled:bg-red-200  py-2 rounded-full text-sm font-medium transition-all ${
+              className={`px-4 disabled:bg-red-200  py-2 rounded-sm text-sm font-medium transition-all ${
                 !filter?.isMyRequestOnly && !filter?.isMyDepartmentOnly
                   ? "bg-blue-100 text-blue-700 border border-blue-200 shadow-inner"
                   : "bg-white text-gray-600 border border-gray-200 hover:bg-gray-50"
@@ -301,7 +301,7 @@ export default function ProcessPage() {
                   isMyDepartmentOnly: true,
                 }))
               }
-              className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${
+              className={`px-4 py-2 rounded-sm text-sm font-medium transition-all ${
                 filter?.isMyDepartmentOnly
                   ? "bg-indigo-100 text-indigo-700 border border-indigo-200 shadow-inner"
                   : "bg-white text-gray-600 border border-gray-200 hover:bg-gray-50"
@@ -318,7 +318,7 @@ export default function ProcessPage() {
                   isMyDepartmentOnly: false,
                 }))
               }
-              className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${
+              className={`px-4 py-2 rounded-sm text-sm font-medium transition-all ${
                 filter?.isMyRequestOnly
                   ? "bg-green-100 text-green-700 border border-green-200 shadow-inner"
                   : "bg-white text-gray-600 border border-gray-200 hover:bg-gray-50"
@@ -334,7 +334,7 @@ export default function ProcessPage() {
             </a>
           </div>
 
-          <div className="flex items-center gap-4 p-4 w-full bg-primary-content rounded-lg shadow-sm border border-gray-200">
+          <div className="flex items-center gap-4 p-4 w-full bg-primary-content rounded-sm shadow-sm border border-gray-200">
             {/* Search Input */}
             <div className="relative flex-1 lg:w-96 max-md:w-full">
               <div className="absolute  inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-primary-content">
@@ -343,7 +343,7 @@ export default function ProcessPage() {
               <input
                 type="text"
                 placeholder="Cari..."
-                className="pl-10 backdrop text-primary font-bold pr-4 py-2.5 w-full rounded-lg border-2 border-blue-100 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all duration-300 shadow-sm"
+                className="pl-10 backdrop text-primary font-bold pr-4 py-2.5 w-full rounded-sm border-2 border-blue-100 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all duration-300 shadow-sm"
                 value={filter?.search}
                 onChange={(e) => {
                   setFilter((prev) => ({
@@ -366,7 +366,7 @@ export default function ProcessPage() {
               Menampilkan: {flowInstanceData?.data.length ?? 0} Proses
             </h3>
             <div
-              className="badge-primary badge-sm mx-3 rounded cursor-pointer"
+              className="badge-primary badge-sm mx-3 rounded-sm cursor-pointer"
               onClick={() => resetFilters()}
             >
               Reset Filter
@@ -404,7 +404,7 @@ export default function ProcessPage() {
                             .getElementById("modalprocessaction")
                             .showModal();
                         }}
-                        className="bg-white/80 backdrop-blur-sm p-4 rounded-xl shadow-sm border border-gray-200/70 cursor-pointer transition-all duration-200 hover:shadow-md hover:border-blue-200/70 active:scale-[0.98]"
+                        className="bg-white/80 backdrop-blur-sm p-4 rounded-sm shadow-sm border border-gray-200/70 cursor-pointer transition-all duration-200 hover:shadow-md hover:border-blue-200/70 active:scale-[0.98]"
                       >
                         {/* Card Header */}
                         <p className="w-[60%]">
@@ -413,7 +413,7 @@ export default function ProcessPage() {
                         <div className="flex flex-col sm:flex-row justify-between gap-2 mb-3">
                           <div className="flex-shrink-0 ">
                             <span
-                              className={`px-2.5 py-1 rounded-full text-xs font-semibold capitalize ${
+                              className={`px-2.5 py-1 rounded-sm text-xs font-semibold capitalize ${
                                 instance?.overallStatus === "completed"
                                   ? "bg-emerald-50 text-emerald-700"
                                   : instance?.overallStatus === "rejected"
@@ -486,9 +486,9 @@ export default function ProcessPage() {
                               <span>Progress</span>
                               <span>{progress}%</span>
                             </div>
-                            <div className="h-1.5 w-full bg-gray-100 rounded-full overflow-hidden">
+                            <div className="h-1.5 w-full bg-gray-100 rounded-sm overflow-hidden">
                               <div
-                                className="h-full bg-gradient-to-r from-blue-400 to-blue-500 rounded-full transition-all duration-500"
+                                className="h-full bg-gradient-to-r from-blue-400 to-blue-500 rounded-sm transition-all duration-500"
                                 style={{ width: `${progress}%` }}
                               ></div>
                             </div>
@@ -498,7 +498,7 @@ export default function ProcessPage() {
                         {/* Current Approver */}
                         <div className="flex items-start gap-3 pt-2 border-t border-gray-100/80">
                           <div className="flex-shrink-0 mt-0.5">
-                            <div className="w-7 h-7 rounded-full bg-blue-50 flex items-center justify-center">
+                            <div className="w-7 h-7 rounded-sm bg-blue-50 flex items-center justify-center">
                               <svg
                                 xmlns="http://www.w3.org/2000/svg"
                                 className="h-3.5 w-3.5 text-blue-500"
@@ -532,13 +532,13 @@ export default function ProcessPage() {
                 </div>
               </div>
               {/* tampilan web */}
-              <div className="overflow-x-auto backdrop max-md:hidden shadow-xl rounded-2xl p-6 border border-gray-100">
+              <div className="overflow-x-auto backdrop max-md:hidden shadow-xl rounded-sm p-6 border border-gray-100">
                 <table className="table w-full border-separate border-spacing-y-2">
                   {/* Header Tabel yang Lebih Menarik */}
-                  <thead className="bg-transparent text-gray-700 uppercase tracking-wider text-sm rounded-t-lg">
+                  <thead className="bg-transparent text-gray-700 uppercase tracking-wider text-sm rounded-sm">
                     <tr>
-                      <th className="py-4 px-6 rounded-tl-xl">Judul Request</th>
-                      <th className="py-4 px-6 rounded-tl-xl">Global Index</th>
+                      <th className="py-4 px-6 rounded-sm">Judul Request</th>
+                      <th className="py-4 px-6 rounded-sm">Global Index</th>
                       <th className="py-4 px-6">Jenis Flow</th>
                       <th className="py-4 px-6">Pemohon</th>
                       <th className="py-4 px-6">Tanggal</th>
