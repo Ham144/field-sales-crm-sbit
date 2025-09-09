@@ -2048,4 +2048,17 @@ router.post("/download-detail-table-column", async (req, res) => {
   }
 });
 
+router.get("/getUnfinished", async (req, res) => {
+  try {
+    const flowInstances = await FlowInstance.find({
+      requestedBy: req.user._id,
+      org: req.user.org,
+    });
+    return res.json(flowInstances);
+  } catch (error) {
+    console.log(error);
+    return res.status(500).json({ message: "Internal server error" });
+  }
+});
+
 export default router;
