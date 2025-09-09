@@ -45,3 +45,15 @@ h1 {
 .bg-secondary {
   @apply bg-purple-300;
 }
+
+.rounded-lg {
+  @apply rounded-sm;
+}
+
+.rounded-xl {
+  @apply rounded-sm;
+}
+
+.rounded-md {
+  @apply rounded-sm;
+}
