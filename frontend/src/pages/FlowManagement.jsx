@@ -109,10 +109,10 @@ export default function FlowManagement() {
                         }, 0);
                       }}
                     >
-                      <td className="p-4 sm:p-5 text-gray-900 dark:text-gray-100 font-medium">
+                      <td className="p-4 sm:p-5 text-primary-content font-medium">
                         {flow?.title}
                       </td>
-                      <td className="p-4 sm:p-5 text-gray-700 dark:text-gray-300">
+                      <td className="p-4 sm:p-5 text-primary-content ">
                         {flow?.desc || "-"}{" "}
                         {/* Tambahkan fallback jika desc kosong */}
                       </td>
@@ -136,25 +136,23 @@ export default function FlowManagement() {
                           )}
                         </div>
                       </td>
-                      <td className="p-4 sm:p-5">
-                        <div className="flex flex-wrap gap-2">
+                      <td className="p-4 sm:p-5 text-white">
+                        <div className="flex  flex-wrap gap-2">
                           {flow?.isAllowanceModeRequest ? (
                             flow?.allowedDepartmentToRequest?.map((dep) => (
                               <span
                                 key={dep._id}
-                                className="badge bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-200 border border-blue-200 dark:border-blue-700 px-3 py-1 text-xs rounded-full font-semibold"
-                              >
-                                {dep.name}
-                              </span>
+                                className="badge bg-blue-100 border px-3 py-1 text-xs rounded-full font-semibold"
+                              ></span>
                             ))
                           ) : (
-                            <span className="text-gray-500 dark:text-gray-400 text-sm">
+                            <span className="text-white  text-sm">
                               Tidak ditentukan
                             </span>
                           )}
                         </div>
                       </td>
-                      <td className="p-4 sm:p-5">
+                      <td className="p-4 sm:p-5 text-white">
                         {flow?.mode ? (
                           <div className="flex items-center gap-2">
                             {flow.mode === "public" && (
