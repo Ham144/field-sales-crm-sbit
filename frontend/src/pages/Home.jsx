@@ -59,6 +59,11 @@ const Home = () => {
     queryFn: flowInstanceApi.getMyTasks,
   });
 
+  const { data: unfinishedList, isPending: isPendingUnfinished } = useQuery({
+    queryKey: ["unfinished-request"],
+    queryFn: flowInstanceApi.getUnfinishedList,
+  });
+
   if (switching) {
     return (
       <div className="flex items-center justify-center h-screen">
@@ -245,15 +250,14 @@ const Home = () => {
           )}
 
           {/* Request yang telah dimulai dan belum tuntas  */}
-
-          {isLoading ? (
+          {isPendingUnfinished ? (
             <div className="grid  place-items-center h-48 rounded-sm bg-gray-50">
               <div className="flex flex-col items-center gap-3">
                 <div className="animate-spin rounded-sm h-10 w-10 border-t-2 border-b-2 border-blue-500"></div>
                 <span className="text-sm text-gray-500">Memuat data...</span>
               </div>
             </div>
-          ) : !myTasksQuery?.data?.length ? (
+          ) : !unfinishedList?.data?.length ? (
             <div className="p-8 mt-4 backdrop rounded-sm border  text-center shadow-sm">
               <div className="inline-flex items-center justify-center w-16 h-16 bg-green-50 rounded-sm mb-4">
                 <CheckCircle className="w-8 h-8 text-primary" />
