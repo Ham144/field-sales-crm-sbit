@@ -67,7 +67,7 @@ app.use("/api/org", orgRoutes);
 app.use("/api/file", authenticate, fileRoutes);
 app.use("/api/department", authenticate, departmentRoutes);
 app.use("/api/bulk", authenticate, authorize, bulkRoutes);
-app.use("/api/customer", authenticate, authorize, customerApi);
+app.use("/api/customer", authenticate, customerApi);
 
 // Untuk SPA fallback (route selain API, dsb.): letakkan terakhir untuk tidak menangkap /api
 app.get("*", (req, res) => {

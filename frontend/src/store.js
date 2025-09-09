@@ -41,12 +41,6 @@ export const useResponseCollector = create((set) => ({
   statuses: [], //pilih current dengan [flowInstance.currentStatusIndex]
   currentStatusIndex: null,
   selectedAuthorized: [],
-  // setSelectedAuthorized: (selected) =>
-  //   set((state) => ({
-  //     selectedAuthorized: state.selectedAuthorized.includes(selected)
-  //       ? state.selectedAuthorized.filter((item) => item !== selected)
-  //       : [...state.selectedAuthorized, selected],
-  //   })),
   setSelectedAuthorized: (selected) => set({ selectedAuthorized: selected }),
   setCurrentStatusIndex: (index) => set({ currentStatusIndex: index }),
   // Optional helper jika mau set langsung dari key dan value
@@ -89,4 +83,11 @@ export const useResponseCollector = create((set) => ({
 
   setFullRequestData: (newRequestData) => set({ requestData: newRequestData }),
   setStatuses: (statusDataArray) => set({ statuses: statusDataArray }),
+}));
+
+export const useCoordinate = create((set) => ({
+  status: "Menentukan Lokasi Anda...",
+  setStatus: (status) => set({ status }),
+  isInside: false,
+  setIsInside: (isInside) => set({ isInside }),
 }));

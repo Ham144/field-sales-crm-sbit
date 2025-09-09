@@ -1,5 +1,6 @@
 import axiosInstance from "@/api/axiosInstance";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useCoordinate } from "@/store";
+import {} from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import {
@@ -13,32 +14,13 @@ import {
 
 export default function Koordinat({
   refresh = false, //refresh lokasi
+  officeLat = -6.1385033,
+  officeLng = 106.8264749,
+  radius = 50,
 }) {
   // Lokasi Customer
-  const [officeLat, setOfficeLat] = useState(-6.1385033); //-6.1385033,106.8264749
-  const [officeLng, setOfficeLng] = useState(106.8264749);
-  const [radius] = useState(50); // meter
-
   const [userPos, setUserPos] = useState(null);
-  const [status, setStatus] = useState("Menentukan Lokasi Anda...");
-
-  const [customer, setCustomer] = useState();
-
-  const [scanResult, setScanResult] = useState();
-
-  const { mutateAsync: getCustomerByNo } = useMutation({
-    mutationKey: ["customer"],
-    mutationFn: async () => {
-      try {
-        const res = await axiosInstance.get(`/api/customer/getByNo`, {
-          No: scanResult,
-        });
-        return res.data;
-      } catch (error) {
-        throw error.response?.data || error;
-      }
-    },
-  });
+  const { status, setStatus, isInside, setIsInside } = useCoordinate();
 
   // Ambil lokasi user
   useEffect(() => {
@@ -50,7 +32,7 @@ export default function Koordinat({
           setUserPos([latitude, longitude]);
         },
         (err) => {
-          console.error(err);
+          toast.error(err?.message || "Gagal mendapatkan lokasi");
           setStatus("Gagal mendapatkan lokasi");
         }
       );
@@ -62,6 +44,7 @@ export default function Koordinat({
   useEffect(() => {
     // hitung jarak sederhana (Haversine)
     function getResultHaversine() {
+      const [latitude, longitude] = userPos;
       const R = 6371e3;
       const dLat = ((latitude - officeLat) * Math.PI) / 180;
       const dLon = ((longitude - officeLng) * Math.PI) / 180;
@@ -75,17 +58,20 @@ export default function Koordinat({
       const distance = R * c;
 
       if (distance <= radius) {
-        setStatus("✅ Anda berada di dalam area" + customerCoords?.Name);
+        setStatus("✅ Anda berada di dalam area radius" + radius + "m");
+        setIsInside(true);
       } else {
-        setStatus("❌ Anda berada di luar area" + customerCoords?.Name);
+        setStatus("❌ Anda berada di luar area radius " + radius + "m");
+        setIsInside(false);
       }
     }
-    if (customer) {
+    if (officeLat && officeLng && userPos) {
       getResultHaversine();
     } else {
-      setStatus("Scan QR customer untuk menentukan lokasi koordinat refrensi");
+      setIsInside(false);
+      setStatus("Menunggu lokasi Anda atau koordinat kantor...");
     }
-  }, [customer]);
+  }, [officeLat, officeLng, userPos, radius]);
 
   return (
     <div>

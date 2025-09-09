@@ -1,22 +1,58 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Koordinat from "./Koordinat";
-import { useResponseCollector } from "@/store";
+import { useCoordinate, useResponseCollector } from "@/store";
 import { CameraIcon } from "lucide-react";
 import { IconReload } from "@tabler/icons-react";
+import toast, { Toaster } from "react-hot-toast";
 
 const ModalClockIn = ({ input, baseProps, isRequirementInput }) => {
-  const { requestData, setRequestData, currentStatusIndex, setRequirement } =
-    useResponseCollector();
+  const {
+    requestData,
+    setRequestData,
+    currentStatusIndex,
+    setRequirement,
+    statuses,
+  } = useResponseCollector();
   const [toggling, setToggling] = useState(false);
   const toggleRefresh = () => setToggling((prev) => !prev);
 
-  const handleClockIn = () => {
+  const { status, setStatus, isInside, setIsInside } = useCoordinate();
+
+  const submitClockIn = () => {
+    //verivikasi
     if (isRequirementInput) {
+      if (
+        !isInside &&
+        !statuses[currentStatusIndex]?.requirementsData[input._id]?.noteClockIn
+      ) {
+        return toast.error(
+          "Anda berada diluar radius customer tersebut, Diperlukan note tambahan"
+        );
+      }
+
+      //customer check
+      if (status[currentStatusIndex]?.requirementsData[input._id]?.customer) {
+        return toast?.error("Customer belum ditentukan");
+      }
+      if (
+        status[currentStatusIndex]?.requirementsData[input._id]?.faceClockIn
+      ) {
+        return toast?.error("Anda Belum mengambil foto wajah");
+      }
+
+      if (status[currentStatusIndex]?.requirementsData[input._id]?.customer) {
+        return toast?.error("Customer belum ditentukan");
+      }
+
       setRequirement(currentStatusIndex, input._id, {
         ...requestData[input._id],
         timeClockIn: new Date().toISOString(),
       });
     } else {
+      if (!requestData[input._id]?.customer) {
+        return toast?.error("Customer belum ditentukan");
+      }
+
       setRequestData(input._id, {
         ...requestData,
         [input._id]: {
@@ -29,6 +65,7 @@ const ModalClockIn = ({ input, baseProps, isRequirementInput }) => {
 
   return (
     <dialog id="modalClockIn" className="modal modal-middle">
+      <Toaster />
       <div className="modal-box bg-primary p-0 overflow-hidden shadow-xl">
         {/* Header Modal */}
         <div className="bg-primary-focus p-4 flex justify-between items-center">
@@ -55,7 +92,16 @@ const ModalClockIn = ({ input, baseProps, isRequirementInput }) => {
 
           {/* Komponen Koordinat */}
           <div className="mb-6">
-            <Koordinat key={"clockIn"} refresh={toggling} />
+            <Koordinat
+              key={"clockIn"}
+              refresh={toggling}
+              officeLat={
+                requestData[input?._id]?.customer?.location.coordinates[1]
+              }
+              officeLng={
+                requestData[input?._id]?.customer?.location?.coordinates[0]
+              }
+            />
           </div>
 
           {/* Tombol Aksi */}
@@ -97,13 +143,18 @@ const ModalClockIn = ({ input, baseProps, isRequirementInput }) => {
               />
             </label>
           </div>
+
+          <textarea
+            className="textarea p-2 rounded-md w-full mt-3"
+            placeholder="Note tambahan.. (optional)"
+          ></textarea>
         </div>
 
         {/* Footer Modal */}
         <div className="modal-action p-4 bg-base-200">
           <form method="dialog" className="w-full">
             <button
-              onClick={() => {}}
+              onClick={submitClockIn}
               type="button"
               className="btn btn-primary w-full text-primary-content hover:bg-primary-focus"
             >

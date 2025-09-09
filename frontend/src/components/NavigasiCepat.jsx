@@ -5,7 +5,7 @@ export const NavigasiCepat = ({ flow }) => {
   const [tabNavigation, setTabNavigation] = useState();
 
   return (
-    <div className="w-52 flex-shrink-0 bg-secondary rounded-md ">
+    <div className="w-52 flex-shrink-0 bg-primary rounded-md p-3">
       <div className="text-xs font-semibold text-primary-content uppercase tracking-wider mb-2 px-3 py-1.5 rounded-md  text-center">
         Navigasi Cepat
       </div>

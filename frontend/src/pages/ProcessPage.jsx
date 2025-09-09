@@ -343,7 +343,7 @@ export default function ProcessPage() {
               <input
                 type="text"
                 placeholder="Cari..."
-                className="pl-10 backdrop text-primary-content pr-4 py-2.5 w-full rounded-lg border-2 border-blue-100 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all duration-300 shadow-sm"
+                className="pl-10 backdrop text-primary font-bold pr-4 py-2.5 w-full rounded-lg border-2 border-blue-100 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all duration-300 shadow-sm"
                 value={filter?.search}
                 onChange={(e) => {
                   setFilter((prev) => ({

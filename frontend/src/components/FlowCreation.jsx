@@ -526,12 +526,15 @@ export default function FlowCreation() {
           </div>
         ))}
       </div>
-      <button
-        onClick={addNewInputRequest}
-        className="btn  bg-primary text-white rounded-lg btn-sm mx-auto w-full  my-3"
-      >
-        + Tambah Input
-      </button>
+      <div className="flex w-full bg-white p-2 rounded-md">
+        <button
+          onClick={addNewInputRequest}
+          className="  bg-primary text-white rounded-lg btn-sm mx-auto w-full  my-3"
+        >
+          + Tambah Input
+        </button>
+      </div>
+
       <div className="divider">Flow Status</div>
       <div className="flex flex-col gap-2 p-6 bg-gradient-to-r rounded-lg bg-white">
         {flow.status?.map((stat, i) => (
@@ -685,7 +688,7 @@ export default function FlowCreation() {
         ))}
 
         <button
-          className="bgprimar text-white px-4 py-2 rounded"
+          className="bg-primary text-white px-4 py-2 rounded"
           onClick={handleAddStatus}
         >
           + Add Status
