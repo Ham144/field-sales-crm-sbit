@@ -35,6 +35,11 @@ const userSchema = new mongoose.Schema(
         ref: "Org",
       },
     ],
+    description: {
+      type: String,
+      default: "SNB",
+      enums: ["IT", "SNB"],
+    },
   },
   { timestamps: true }
 );

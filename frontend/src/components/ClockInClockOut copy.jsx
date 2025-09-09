@@ -42,8 +42,6 @@ const ClockInClockOut = ({
     setRequirement,
   } = useResponseCollector();
 
-  console.log(requestData);
-
   const [selectedFile, setSelectedFile] = useState(null);
 
   //filter state

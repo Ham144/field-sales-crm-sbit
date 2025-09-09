@@ -404,6 +404,7 @@ router.post(
         org: OrgDB._id,
         role: userDB.role,
         department: departementDB?._id,
+        description: userDB.description,
       };
 
       const token = await generateTokenJWT(payload);
@@ -547,6 +548,7 @@ router.post(
       org: OrgDB._id,
       role: userDB.role,
       department: myDepartment?._id,
+      description: userDB.description,
     };
 
     const token = await generateTokenJWT(payload);
@@ -953,6 +955,7 @@ router.post("/switchOrg", authenticate, async (req, res) => {
     org: OrgDB._id,
     role: existingUserOtherOrg.role,
     department: departementDB?._id,
+    description: existingUserOtherOrg?.description,
   };
 
   const token = await generateTokenJWT(payload);
