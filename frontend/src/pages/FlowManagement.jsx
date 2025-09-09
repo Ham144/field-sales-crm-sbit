@@ -49,8 +49,8 @@ export default function FlowManagement() {
         </div>
 
         {/* Kontainer Utama untuk Tabel dan Tombol - ini yang akan menyatu */}
-        <div className="backdrop dark:bg-gray-800 rounded-xl shadow-md overflow-hidden border border-gray-200 dark:border-gray-700">
-          <div className="flex  px-4 justify-between items-center bg-primary">
+        <div className="">
+          <div className="flex  px-4 justify-between items-center bg-primary rounded-lg p-3 shadow-lg">
             <div className="relative mt-3 w-96 mb-4">
               <input
                 type="text"
@@ -98,9 +98,8 @@ export default function FlowManagement() {
                           ? "bg-primary dark:bg-gray-800"
                           : "bg-gray-50 dark:bg-gray-700"
                       }
-                      hover:bg-blue-50 dark:hover:bg-gray-600
                       transition-colors duration-200 cursor-pointer
-                      border-b border-gray-200 dark:border-gray-700
+                      hover:bg-primary
                     `}
                       onClick={() => {
                         setSelectedFlow(flow);

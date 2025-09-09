@@ -43,5 +43,5 @@ h1 {
 }
 
 .bg-secondary {
-  @apply bg-purple-600;
+  @apply bg-purple-300;
 }
