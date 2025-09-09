@@ -135,7 +135,6 @@ const Home = () => {
           </div>
 
           {/* tugas yang sedang berada di saya  */}
-
           {isLoading ? (
             <div className="grid place-items-center h-48 rounded-sm bg-gray-50">
               <div className="flex flex-col items-center gap-3">
@@ -152,7 +151,7 @@ const Home = () => {
                 All caught up!
               </h3>
               <p className="text-primary-content text-sm max-w-md mx-auto">
-                Tidak ada tugas yang menunggu persetujuan Anda saat ini
+                Tidak ada kunjungan yang membutuhkan kelanjutan anda
               </p>
             </div>
           ) : (
