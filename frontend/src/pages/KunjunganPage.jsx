@@ -32,7 +32,7 @@ export default function KunjunganPage() {
           placeholder="Cari alur berdasarkan judul atau deskripsi..."
           value={searchKey}
           onChange={(e) => setSearchKey(e.target.value)}
-          className="w-full pl-12 pr-4 py-3 text-primary font-bold  border border-gray-300 rounded-xl shadow-lg focus:outline-none focus:ring-4 focus:ring-indigo-200 focus:border-indigo-500 transition duration-200 "
+          className="w-full pl-12 pr-4 py-3 text-primary font-bold  border border-gray-300 rounded-sm shadow-lg focus:outline-none focus:ring-4 focus:ring-indigo-200 focus:border-indigo-500 transition duration-200 "
         />
         {/* Tambahkan ikon pencarian (misal: dari Heroicons) */}
         <div className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400">
@@ -54,7 +54,7 @@ export default function KunjunganPage() {
       </div>
       {/* Pesan Informatif dengan Gaya Alert */}
       <div
-        className="bg-indigo-50 border-l-4 border-indigo-500 text-indigo-800 p-4 rounded-lg mb-8 shadow-sm"
+        className="bg-indigo-50 border-l-4 border-indigo-500 text-indigo-800 p-4 rounded-sm mb-8 shadow-sm"
         role="alert"
       >
         <p className="font-medium text-sm">Informasi Alur:</p>
@@ -72,7 +72,7 @@ export default function KunjunganPage() {
                 forMe: true,
               }))
             }
-            className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${
+            className={`px-4 py-2 rounded-sm text-sm font-medium transition-all ${
               filter.forMe
                 ? "bg-indigo-100 text-indigo-700 border border-indigo-200 shadow-inner"
                 : "bg-white text-gray-600 border border-gray-200 hover:bg-gray-50"
@@ -82,7 +82,7 @@ export default function KunjunganPage() {
           </button>
         </div>
 
-        <div className="inline-flex p-1 bg-white/10 backdrop-blur-md rounded-xl border border-white/20 shadow-lg">
+        <div className="inline-flex p-1 bg-white/10 backdrop-blur-md rounded-sm border border-white/20 shadow-lg">
           {[1, 2, 3].map((col) => (
             <button
               key={col}
@@ -91,15 +91,15 @@ export default function KunjunganPage() {
                 columns === col
                   ? "text-white bg-gradient-to-r from-blue-500 to-indigo-600 shadow-md"
                   : "text-secondary hover:text-blue-600 hover:bg-white/20"
-              } ${col === 1 ? "rounded-l-lg" : ""} ${
-                col === 3 ? "rounded-r-lg" : ""
+              } ${col === 1 ? "rounded-l-sm" : ""} ${
+                col === 3 ? "rounded-r-sm" : ""
               }`}
             >
               {col} Kolom
               {columns === col && (
                 <>
                   <span className="absolute inset-x-1 -bottom-px h-px bg-gradient-to-r from-transparent via-blue-400 to-transparent" />
-                  <span className="absolute -inset-1 rounded-md bg-blue-400/10 pointer-events-none" />
+                  <span className="absolute -inset-1 rounded-sm bg-blue-400/10 pointer-events-none" />
                 </>
               )}
             </button>
@@ -116,7 +116,7 @@ export default function KunjunganPage() {
         }`}
       >
         {flowList?.data?.length === 0 ? (
-          <div className="col-span-full p-10 rounded-xl shadow-inner border border-gray-200 text-center">
+          <div className="col-span-full p-10 rounded-sm shadow-inner border border-gray-200 text-center">
             <p className="text-xl font-semibold text-gray-500">
               Tidak ada alur yang ditemukan.
             </p>
@@ -128,10 +128,10 @@ export default function KunjunganPage() {
           flowList?.data?.map((flow) => (
             <div
               key={flow._id}
-              className={`relative backdrop  border border-gray-200 rounded-2xl shadow-md hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1 overflow-hidden group cursor-pointer`}
+              className={`relative backdrop  border border-gray-200 rounded-sm shadow-md hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1 overflow-hidden group cursor-pointer`}
             >
               {/* Hover Overlay */}
-              <div className="absolute inset-0 bg-blue-50 opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-2xl z-0"></div>
+              <div className="absolute inset-0 bg-blue-50 opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-sm z-0"></div>
               <div className="relative z-10 p-6 space-y-4">
                 {/* Header */}
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
@@ -149,13 +149,13 @@ export default function KunjunganPage() {
                         flow.allowedDepartmentToRequest?.map((f) => (
                           <span
                             key={f._id}
-                            className="bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full text-xs"
+                            className="bg-blue-100 text-blue-700 px-2 py-0.5 rounded-sm text-xs"
                           >
                             {f.name}
                           </span>
                         ))
                       ) : (
-                        <span className="bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full text-xs">
+                        <span className="bg-blue-100 text-blue-700 px-2 py-0.5 rounded-sm text-xs">
                           All
                         </span>
                       )}
@@ -178,7 +178,7 @@ export default function KunjunganPage() {
                       {flow.status?.length || 0} Langkah
                     </div>
                     <span
-                      className={`px-3 py-1 text-xs font-bold rounded-full shadow-sm ${
+                      className={`px-3 py-1 text-xs font-bold rounded-sm shadow-sm ${
                         flow.isAllowanceModeRequest
                           ? "bg-blue-100 text-blue-700"
                           : "bg-green-100 text-green-700"
@@ -214,7 +214,7 @@ export default function KunjunganPage() {
                         setSelectedFlow(flow);
                         document.getElementById("statusmodal")?.showModal();
                       }}
-                      className="btn rounded-lg btn-md bg-indigo-600 text-white hover:bg-indigo-700 w-full"
+                      className="btn rounded-sm btn-md bg-indigo-600 text-white hover:bg-indigo-700 w-full"
                     >
                       Lihat Alur
                     </button>
@@ -226,7 +226,7 @@ export default function KunjunganPage() {
                           .getElementById("modalactionrequestlist")
                           ?.showModal();
                       }}
-                      className="btn rounded-lg btn-md bg-amber-500 text-white hover:bg-amber-600 w-full"
+                      className="btn rounded-sm btn-md bg-amber-500 text-white hover:bg-amber-600 w-full"
                     >
                       Aksi
                     </button>

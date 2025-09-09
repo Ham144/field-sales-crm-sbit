@@ -97,13 +97,13 @@ export default function ProcessPage() {
   const getStatusBadge = (status) => {
     switch (status) {
       case "completed":
-        return "badge-success rounded-md";
+        return "badge-success rounded-sm";
       case "in-progress":
-        return "badge-info rounded-md";
+        return "badge-info rounded-sm";
       case "rejected":
-        return "badge-error rounded-md";
+        return "badge-error rounded-sm";
       case "draft":
-        return "badge-warning rounded-md";
+        return "badge-warning rounded-sm";
       default:
         return "badge-ghost";
     }
