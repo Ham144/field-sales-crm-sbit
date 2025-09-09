@@ -73,8 +73,8 @@ const Home = () => {
       <div className="max-w-7xl mx-auto max-w-screen overflow-hidden z-10">
         {/* Header with tech badge */}
         <div className="mb-10 text-center">
-          <div className="inline-flex items-center gap-2 mb-3 px-4 py-2 bg-white/80 backdrop-blur-sm rounded-full shadow-sm border border-gray-200">
-            <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+          <div className="inline-flex items-center gap-2 mb-3 px-4 py-2 bg-white/80 backdrop-blur-sm rounded-sm shadow-sm border border-gray-200">
+            <div className="w-2 h-2 bg-green-500 rounded-sm animate-pulse"></div>
             <span className="text-xs font-medium text-gray-600">
               beta 0.0.9
             </span>
@@ -102,8 +102,8 @@ const Home = () => {
             </div>
 
             <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
-              <div className="flex items-center gap-2 bg-blue-50 px-3 py-2 rounded-lg">
-                <div className="w-2 h-2 bg-blue-500 rounded-full animate-pulse"></div>
+              <div className="flex items-center gap-2 bg-blue-50 px-3 py-2 rounded-sm">
+                <div className="w-2 h-2 bg-blue-500 rounded-sm animate-pulse"></div>
                 <span className="text-xs font-medium text-blue-800">
                   {myTasksQuery?.data?.length || 0} Pending
                 </span>

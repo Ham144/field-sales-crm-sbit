@@ -36,7 +36,7 @@ export default function FlowManagement() {
 
   return (
     <PengelolaSideBarMenu>
-      <div className="container mx-auto p-4 sm:p-6 lg:p-8  min-h-screen ">
+      <div className=" mx-auto p-4 sm:p-6 lg:p-8  min-h-screen ">
         {/* Header Halaman */}
         <div className="flex items-center justify-between mb-8">
           <h1 className="text-3xl font-extrabold text-primary-content flex items-center gap-3">
@@ -50,7 +50,7 @@ export default function FlowManagement() {
 
         {/* Kontainer Utama untuk Tabel dan Tombol - ini yang akan menyatu */}
         <div className="">
-          <div className="flex  px-4 justify-between items-center bg-primary rounded-lg p-3 shadow-lg">
+          <div className="flex  px-4 justify-between items-center bg-primary p-3 shadow-lg">
             <div className="relative mt-3 w-96 mb-4">
               <input
                 type="text"
