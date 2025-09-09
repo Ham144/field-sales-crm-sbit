@@ -146,7 +146,7 @@ const Home = () => {
           ) : !myTasksQuery?.data?.length ? (
             <div className="p-8 backdrop rounded-sm border  text-center shadow-sm">
               <div className="inline-flex items-center justify-center w-16 h-16 bg-green-50 rounded-sm mb-4">
-                <CheckCircle className="w-8 h-8 text-green-500" />
+                <CheckCircle className="w-8 h-8 text-primary" />
               </div>
               <h3 className="font-medium text-primary-content mb-1">
                 All caught up!
@@ -257,13 +257,13 @@ const Home = () => {
           ) : !myTasksQuery?.data?.length ? (
             <div className="p-8 mt-4 backdrop rounded-sm border  text-center shadow-sm">
               <div className="inline-flex items-center justify-center w-16 h-16 bg-green-50 rounded-sm mb-4">
-                <CheckCircle className="w-8 h-8 text-green-500" />
+                <CheckCircle className="w-8 h-8 text-primary" />
               </div>
               <h3 className="font-medium text-primary-content mb-1">
                 All caught up!
               </h3>
               <p className="text-primary-content text-sm max-w-md mx-auto">
-                Tidak ada tugas yang sedang menunggu jawaban anda
+                Tidak ada kunjungan anda yang belum tuntas
               </p>
             </div>
           ) : (
