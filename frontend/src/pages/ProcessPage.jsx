@@ -155,8 +155,8 @@ export default function ProcessPage() {
               className="flex items-center justify-between p-4 cursor-pointer  hover:bg-gray-200 transition-colors duration-200"
               onClick={toggleExpand}
             >
-              <h3 className="text-lg font-semibold text-gray-800 flex items-center gap-2">
-                <Sliders className="w-5 h-5 text-blue-600" />
+              <h3 className="text-lg font-semibold text-primary-content flex items-center gap-2">
+                <Sliders className="w-5 h-5 text-primary-content" />
                 Filter Pencarian
               </h3>
               {isExpanded ? (
@@ -189,7 +189,7 @@ export default function ProcessPage() {
                   name="flowTemplateCategory"
                   value={filter?.flowTemplateCategory}
                   onChange={handleFilterChange}
-                  className="select select-bordered select-sm w-full bg-white border-gray-300 text-gray-800 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                  className="select select-bordered select-sm w-full bg-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
                 >
                   <option value="all">Semua Kategori</option>
                   {flowList?.data?.map((flow) => (
@@ -358,7 +358,7 @@ export default function ProcessPage() {
 
         {/* --- Area Konten / Hasil --- */}
         <div className="space-y-4 overflow-y-auto pb-20 ">
-          <div className="flex gap-x-4 items-center textprimarconte">
+          <div className="flex gap-x-4 items-center text-primary-content">
             <h3 className="text-lg font-semibold items-center gap-x-3">
               Ditemukan: {totalData ?? 0} Proses
             </h3>
