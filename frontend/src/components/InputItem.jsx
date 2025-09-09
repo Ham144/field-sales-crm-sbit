@@ -231,7 +231,6 @@ function InputItem({
                 "multipleCheckbox",
                 "textArea",
                 "helper",
-                "absensi",
               ].map((t) => (
                 <option key={t} value={t}>
                   {t.charAt(0).toUpperCase() +
