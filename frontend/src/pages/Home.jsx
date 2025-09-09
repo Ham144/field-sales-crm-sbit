@@ -80,7 +80,7 @@ const Home = () => {
             </span>
           </div>
           <h1 className="text-3xl font-semibold bg-clip-text font-mono text-primary-content">
-            SNB{" "}
+            {APP_NAME}
             {
               orgList?.data?.find((org) => org._id === userInfo.org)
                 ?.organizationName
