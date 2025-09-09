@@ -39,6 +39,7 @@ const flowInstanceSchema = new mongoose.Schema(
     faceClockOut: String, //url
     noteClockIn: String,
     noteClockOut: String,
+    isRequestFinished: Boolean,
     statuses: [
       {
         statusTitle: {

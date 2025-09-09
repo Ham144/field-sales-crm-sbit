@@ -2053,6 +2053,7 @@ router.get("/getUnfinished", async (req, res) => {
     const flowInstances = await FlowInstance.find({
       requestedBy: req.user._id,
       org: req.user.org,
+      isRequestFinished: false,
     });
     return res.json(flowInstances);
   } catch (error) {
