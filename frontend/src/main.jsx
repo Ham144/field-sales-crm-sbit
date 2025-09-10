@@ -29,7 +29,7 @@ import DepartmentManagement from "./pages/DepartmentManagement";
 import LibraryManagement from "./pages/LibraryManagement";
 import DownloadProcessPage from "./pages/DownloadProcessPage";
 import CustomerManagement from "./pages/CustomerManagement";
-import ClockInClockOut from "./components/ClockInClockOut";
+import AbsensiPage from "./pages/AbsensiPage";
 // import RegisterPage from "./pages/RegisterPage";
 
 const router = createBrowserRouter(
@@ -52,7 +52,7 @@ const router = createBrowserRouter(
         />
         <Route
           path="/request/absensi/:id" //templateId
-          element={<ClockInClockOut />}
+          element={<AbsensiPage />}
         />
         <Route
           path="/request/edit/:instanceId" //instanceId

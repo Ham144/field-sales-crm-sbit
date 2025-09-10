@@ -69,6 +69,25 @@ app.use("/api/department", authenticate, departmentRoutes);
 app.use("/api/bulk", authenticate, authorize, bulkRoutes);
 app.use("/api/customer", authenticate, customerApi);
 
+// Izinkan CORS untuk static uploads (jika frontend beda origin/port)
+app.use("/uploads", (req, res, next) => {
+  res.header("Access-Control-Allow-Origin", req.headers.origin || "*");
+  res.header("Access-Control-Allow-Credentials", "true");
+  next();
+});
+
+// Serve folder uploads sebagai static files
+app.use(
+  "/uploads",
+  express.static(uploadPath, {
+    maxAge: "1d",
+    setHeaders: (res) => {
+      // Optional: kalau gambar di-embed dari origin lain
+      res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+    },
+  })
+);
+
 // Untuk SPA fallback (route selain API, dsb.): letakkan terakhir untuk tidak menangkap /api
 app.get("*", (req, res) => {
   res.sendFile(path.join(__dirname, "..", "frontend", "dist", "index.html"));

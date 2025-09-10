@@ -75,8 +75,8 @@ export default function FlowDesignEdit() {
         <div className="flex gap-4">
           {/* Main Content Area */}
           <div className="flex-1">
-            <div className="flex flex-wrap justify-between items-center">
-              <h2 className="text-2xl font-bold text-primary">Editing Flow</h2>
+            <div className="flex flex-wrap justify-between text-primary-content items-center">
+              <h2 className="text-2xl font-bold ">Editing Flow</h2>
               <p>simpan sementara dengan Ctrl + S</p>
               <div className="flex flex-wrap gap-3">
                 <button

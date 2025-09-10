@@ -19,8 +19,8 @@ export default function Koordinat({
   radius = 50,
 }) {
   // Lokasi Customer
-  const [userPos, setUserPos] = useState(null);
-  const { status, setStatus, isInside, setIsInside } = useCoordinate();
+  const { status, setStatus, setIsInside, setUserPos, userPos } =
+    useCoordinate();
 
   // Ambil lokasi user
   useEffect(() => {
@@ -39,12 +39,32 @@ export default function Koordinat({
     } else {
       setStatus("Browser tidak mendukung geolocation");
     }
-  }, [refresh]);
+  }, [refresh, setUserPos, setStatus]);
 
   useEffect(() => {
     // hitung jarak sederhana (Haversine)
     function getResultHaversine() {
+      // Validasi userPos sebelum destructuring
+      if (!userPos || !Array.isArray(userPos) || userPos.length < 2) {
+        setIsInside(false);
+        setStatus("Menunggu lokasi Anda...");
+        return;
+      }
+
       const [latitude, longitude] = userPos;
+
+      // Validasi koordinat yang valid
+      if (
+        typeof latitude !== "number" ||
+        typeof longitude !== "number" ||
+        isNaN(latitude) ||
+        isNaN(longitude)
+      ) {
+        setIsInside(false);
+        setStatus("Koordinat tidak valid");
+        return;
+      }
+
       const R = 6371e3;
       const dLat = ((latitude - officeLat) * Math.PI) / 180;
       const dLon = ((longitude - officeLng) * Math.PI) / 180;
@@ -58,24 +78,41 @@ export default function Koordinat({
       const distance = R * c;
 
       if (distance <= radius) {
-        setStatus("✅ Anda berada di dalam area radius" + radius + "m");
+        setStatus("✅ Anda berada di dalam area radius " + radius + "m");
         setIsInside(true);
       } else {
         setStatus("❌ Anda berada di luar area radius " + radius + "m");
         setIsInside(false);
       }
     }
-    if (officeLat && officeLng && userPos) {
+
+    // Validasi semua parameter sebelum menghitung jarak
+    if (
+      officeLat &&
+      officeLng &&
+      userPos &&
+      Array.isArray(userPos) &&
+      userPos.length >= 2
+    ) {
       getResultHaversine();
     } else {
       setIsInside(false);
-      setStatus("Menunggu lokasi Anda atau koordinat kantor...");
+      setStatus("Menunggu lokasi Anda atau koordinat refrensi...");
     }
-  }, [officeLat, officeLng, userPos, radius]);
+  }, [officeLat, officeLng, userPos, radius, setStatus, setIsInside]);
+
+  // Validasi koordinat office sebelum render map
+  const isValidOfficeCoords =
+    officeLat &&
+    officeLng &&
+    typeof officeLat === "number" &&
+    typeof officeLng === "number" &&
+    !isNaN(officeLat) &&
+    !isNaN(officeLng);
 
   return (
     <div>
-      <div className="badge badge-primary text-center w-full py-3 text-white ">
+      <div className="bg-primary rounded-sm text-center w-full py-3 text-white ">
         {status}
       </div>
       <div
@@ -86,31 +123,37 @@ export default function Koordinat({
           border: "4px solid #4b0082",
         }}
       >
-        <MapContainer
-          center={[officeLat, officeLng]}
-          zoom={18}
-          style={{ height: "100%", width: "100%" }}
-        >
-          <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-
-          {/* Marker Kantor */}
-          <Marker position={[officeLat, officeLng]}>
-            <Popup>Kantor</Popup>
-          </Marker>
-
-          {/* Lingkaran Radius */}
-          <Circle
+        {isValidOfficeCoords ? (
+          <MapContainer
             center={[officeLat, officeLng]}
-            radius={radius}
-            pathOptions={{ color: "blue", fillOpacity: 0.2 }}
-          />
-          {/* Marker User */}
-          {userPos && (
-            <CircleMarker center={userPos} radius={5}>
-              <Popup>Lokasi Anda</Popup>
-            </CircleMarker>
-          )}
-        </MapContainer>
+            zoom={18}
+            style={{ height: "100%", width: "100%" }}
+          >
+            <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+
+            {/* Marker Customer */}
+            <Marker position={[officeLat, officeLng]}>
+              <Popup>Customer Location</Popup>
+            </Marker>
+
+            {/* Lingkaran Radius */}
+            <Circle
+              center={[officeLat, officeLng]}
+              radius={radius}
+              pathOptions={{ color: "blue", fillOpacity: 0.2 }}
+            />
+            {/* Marker User */}
+            {userPos && Array.isArray(userPos) && userPos.length >= 2 && (
+              <CircleMarker center={userPos} radius={5}>
+                <Popup>Lokasi Anda</Popup>
+              </CircleMarker>
+            )}
+          </MapContainer>
+        ) : (
+          <div className="flex items-center justify-center h-full bg-gray-100">
+            <p className="text-gray-500">Koordinat customer tidak valid</p>
+          </div>
+        )}
       </div>
     </div>
   );

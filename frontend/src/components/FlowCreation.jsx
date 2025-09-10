@@ -497,7 +497,7 @@ export default function FlowCreation() {
           </div>
         </div>
       </div>
-      <div className="divider">Flow Request</div>
+      <div className="divider text-primary-content">Flow Request</div>
       {/* REQUEST */}
       <div className="flex flex-col gap-3 ">
         {flow.request?.map((input, requestIdx) => (
@@ -535,7 +535,7 @@ export default function FlowCreation() {
         </button>
       </div>
 
-      <div className="divider">Flow Status</div>
+      <div className="divider text-primary-content">Flow Status</div>
       <div className="flex flex-col gap-2 p-6 bg-gradient-to-r rounded-lg bg-white">
         {flow.status?.map((stat, i) => (
           <div

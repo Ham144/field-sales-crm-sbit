@@ -4,15 +4,15 @@ import Org from "./../models/Organization.model.js";
 const generateGlobalIndex = async (req, sequenceName) => {
   const currentYear = new Date().getFullYear().toString();
 
-  let counter = await Counter.findOne({
-    name: sequenceName,
-    org: req.user.org,
-  });
-
   // Ambil organisasi
   const myOrg = await Org.findById(req.user.org)
     .select("organizationName")
     .lean();
+
+  let counter = await Counter.findOne({
+    name: sequenceName,
+    org: req.user.org,
+  });
 
   const abbreviation = myOrg.organizationName
     .split(" ")

@@ -1,15 +1,28 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useNavigate, useParams } from "react-router-dom";
-import { useResponseCollector } from "@/store";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useCoordinate, useResponseCollector } from "@/store";
 import flowInstanceApi from "@/api/flowInstanceApi";
 import flowApi from "@/api/flowApi";
 import PreviewFlow from "@/components/PreviewFlow";
 import toast from "react-hot-toast";
-import { CheckCircle, Save, Trash } from "lucide-react";
+import {
+  CheckCircle,
+  Save,
+  Trash,
+  ChevronDown,
+  ChevronUp,
+  Clock2,
+} from "lucide-react";
 import { useEffect, useState } from "react";
+import ZoomableImage from "@/components/ZoomableImage";
+import ClockOut from "@/components/ClockOut";
+import FileApi from "@/api/fileApi";
 
 export default function RequestStartCreatePage() {
   const { id } = useParams();
+
+  const { isInside, userPos } = useCoordinate();
+
   const {
     instanceTitle,
     requestData,
@@ -19,9 +32,13 @@ export default function RequestStartCreatePage() {
     setOveralStatus,
     selectedAuthorized,
     setSelectedAuthorized,
+    setFullRequestData,
+    setInstanceTitle,
   } = useResponseCollector();
 
-  // Fetch flow data
+  const [openSystemInfo, setOpenSystemInfo] = useState(false);
+
+  // TEMPLATE
   const {
     data: flowData,
     isLoading: isFlowLoading,
@@ -32,23 +49,80 @@ export default function RequestStartCreatePage() {
     enabled: !!id,
   });
 
+  //new: untuk continue pengisian form
+  const [searchParams] = useSearchParams();
+  const isContinue = searchParams.get("continue");
+  const instanceId = searchParams.get("instance");
+  const [clockOutData, setClockOutData] = useState({
+    timeClockOut: null, //done
+    faceClockOut: "", //
+    noteClockOut: "", //done
+    coordsClockOut: null, //done
+    isInside: false, //done
+  });
+
+  //instance: jika continue
+  const { data: flowInstanceData, isPending: isPendingFlowInstanceData } =
+    useQuery({
+      queryKey: ["instance", instanceId],
+      queryFn: async () => {
+        const res = await flowInstanceApi.getFlowInstanceById(instanceId);
+
+        if (res.status == 200) {
+          toast.success(res?.response?.data?.message);
+        }
+        return res;
+      },
+      enabled: !!instanceId,
+    });
+
   const [authorizedOptionBlinking, setAuthorizedOptionBlinking] =
     useState(false);
   const navigate = useNavigate();
 
-  //flow Data instance untuk memulai flow instance baru
-  const { mutateAsync: handleSubmitNewRequest, isPending: sendingEmail } =
+  //main
+  const { mutateAsync: handleSubmitContinueRequest, isPending: sendingEmail } =
     useMutation({
       mutationKey: ["flowInstance", id],
-      mutationFn: async () =>
-        await flowInstanceApi.requestNewFlowInstance({
+      mutationFn: async () => {
+        let uploadRes;
+        try {
+          // Upload foto wajah clock out
+          const formData = new FormData();
+          formData.append("file", clockOutData.faceClockOut);
+          formData.append("tipe", "faceClockOut");
+
+          uploadRes = await FileApi.uploadImage(formData);
+        } catch (error) {
+          const { faceClockOut, coordsClockOut, timeClockOut } = clockOutData;
+          if (faceClockOut && coordsClockOut && timeClockOut) {
+            return toast.error(
+              "Data absensi tidak cukup untuk menyelesaikan request"
+            );
+          }
+          //jika clockOutData tidak ada maka skip saja
+        }
+
+        //masukkan data clockout terbaru ke clouckout
+        clockOutData.coordsClockOut = {
+          type: "Point",
+          coordinates: userPos, //jangan lupa inverse di  BE
+        };
+        clockOutData.faceClockOut = uploadRes?.url;
+        clockOutData.isInside = isInside;
+        clockOutData.timeClockOut = new Date().toISOString();
+
+        const res = await flowInstanceApi.editRequestFlowInstance({
+          instanceId,
           instanceTitle,
-          flowTemplateId: id,
           overallStatus,
           requestData,
-          selectedAuthorized,
-        }),
+          clockOutData,
+        });
+        return res;
+      },
       onSuccess: (res) => {
+        console.log(res);
         toast.success(res?.message);
         //kembali instance Id
         setTimeout(() => {
@@ -62,6 +136,16 @@ export default function RequestStartCreatePage() {
         toast.error(err?.response?.data?.message);
       },
     });
+
+  useEffect(() => {
+    const d = flowInstanceData;
+    const req = d?.requestData || d?.data?.requestData;
+    const title = d?.instanceTitle || d?.data?.instanceTitle || "";
+    if (req) {
+      setFullRequestData(req);
+    }
+    setInstanceTitle(title);
+  }, [flowInstanceData, setFullRequestData, setInstanceTitle]);
 
   useEffect(() => {
     if (authorizedOptionBlinking) {
@@ -91,26 +175,22 @@ export default function RequestStartCreatePage() {
         <button
           disabled={sendingEmail}
           onClick={async () => {
-            if (selectedAuthorized?.length) {
-              await handleSubmitNewRequest();
-            } else {
-              toast.error(
-                "Anda belum memilih next approval yang ditujukan langsung"
-              );
-              setAuthorizedOptionBlinking(true);
-            }
+            await handleSubmitContinueRequest();
           }}
-          className="
-          flex-1 min-w-[150px] disabled:bg-red-100 sm:min-w-[180px] px-6 py-3
-          bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg
+          className="rounded-sm flex-1 min-w-[150px] sm:min-w-[180px] px-6 py-3
+          bg-indigo-500 hover:bg-indigo-600 text-white font-semibold 
           shadow-md transition-all duration-300 ease-in-out
           flex items-center justify-center gap-2
-          focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800
+          focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:ring-offset-2 dark:focus:ring-offset-gray-800
         "
           aria-label="Save or Update Request"
         >
-          <Save className="w-5 h-5" />
-          {sendingEmail ? "Mengirim Email.." : "Mulai"}
+          {sendingEmail ? (
+            <span className="loading loading-ring loading-lg"></span>
+          ) : (
+            <Save className="w-5 h-5" />
+          )}
+          {sendingEmail ? "Sedang Memeriksa.." : "Selesai"}
         </button>
         {/* Clear Input Button */}
         <button
@@ -210,13 +290,136 @@ export default function RequestStartCreatePage() {
           })}
         </div>
       </div>
-      <PreviewFlow
-        isOnlyPreview={false}
-        onChange={setRequestData}
-        jsonFlow={flowData?.data}
-        isForRequest={true}
-        key={"request-form"}
-      />
+
+      <div className="flex-1  overflow-y-auto px-2 pb-36 pt-2 custom-scrollbar">
+        {" "}
+        {/* Added custom-scrollbar class */}
+        <div className="mx-auto max-w-4xl space-y-4">
+          {/* Informasi Sistem */}
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
+            <button
+              onClick={() => setOpenSystemInfo(!openSystemInfo)}
+              className="w-full flex items-center justify-between px-4 py-3 text-left text-gray-800 dark:text-gray-200 font-semibold text-base hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-200"
+            >
+              Informasi Sistem (klik untuk melihat lebih banyak)
+              {openSystemInfo ? (
+                <ChevronUp size={18} />
+              ) : (
+                <ChevronDown size={18} />
+              )}
+            </button>
+
+            {openSystemInfo && (
+              <div className="px-4 pb-4 text-sm text-gray-700 dark:text-gray-300 grid grid-cols-2 gap-y-3 gap-x-4">
+                {/* Basic Info */}
+                <p className="font-medium">Requested By:</p>
+                <p>{flowInstanceData.data?.requestedBy?.username || "-"}</p>
+
+                <p className="font-medium">Customer:</p>
+                <p>{flowInstanceData?.data?.customer?.Name || "-"}</p>
+
+                <p className="font-medium">Overall Status:</p>
+                <p>{flowInstanceData?.data?.overallStatus || "-"}</p>
+
+                <p className="font-medium">Status Length:</p>
+                <p>{flowData?.data?.status?.length || "-"}</p>
+
+                <p className="font-medium">isRequestFinished:</p>
+                <p>{String(flowInstanceData.data?.isRequestFinished) || "-"}</p>
+
+                {/* Divider */}
+                <div className="divider col-span-2 text-primary">
+                  <Clock2 className="w-7 h-7" /> Absensi Clock-In
+                </div>
+
+                {/* Clock In */}
+                <p className="font-medium">Waktu Clock-In:</p>
+                <p>
+                  {flowInstanceData.data?.timeClockIn
+                    ? new Date(
+                        flowInstanceData.data.timeClockIn
+                      ).toLocaleString()
+                    : "-"}
+                </p>
+
+                <p className="font-medium">Koordinat Clock-In:</p>
+                <p>
+                  {flowInstanceData.data?.coordsClockIn?.coordinates?.length ===
+                  2
+                    ? `${flowInstanceData.data.coordsClockIn.coordinates[0]}, ${flowInstanceData.data.coordsClockIn.coordinates[1]} (lng, lat)`
+                    : "-"}
+                </p>
+
+                <p className="font-medium">Status Clock-In:</p>
+                <p>{flowInstanceData.data?.statusClockIn || "-"}</p>
+
+                <p className="font-medium">Catatan Clock-In:</p>
+                <p>{flowInstanceData.data?.noteClockIn || "-"}</p>
+
+                <p className="font-medium">Foto Clock-In:</p>
+                <ZoomableImage
+                  src={flowInstanceData.data?.faceClockIn}
+                  className="max-h-20"
+                />
+
+                {/* Divider */}
+                <div className="divider col-span-2 text-red-400">
+                  <Clock2 className="w-7 h-7" /> Absensi Clock-Out
+                </div>
+
+                {/* Clock Out */}
+                <p className="font-medium">Waktu Clock-Out:</p>
+                <p>
+                  {flowInstanceData.data?.timeClockOut
+                    ? new Date(
+                        flowInstanceData.data.timeClockOut
+                      ).toLocaleString()
+                    : "-"}
+                </p>
+
+                <p className="font-medium">Koordinat Clock-Out:</p>
+                <p>
+                  {flowInstanceData.data?.coordsClockOut?.coordinates
+                    ?.length === 2
+                    ? `${flowInstanceData.data.coordsClockOut.coordinates[0]}, ${flowInstanceData.data.coordsClockOut.coordinates[1]} (lng, lat)`
+                    : "-"}
+                </p>
+
+                <p className="font-medium">Status Clock-Out:</p>
+                <p>{flowInstanceData.data?.statusClockOut || "-"}</p>
+
+                <p className="font-medium">Catatan Clock-Out:</p>
+                <p>{flowInstanceData.data?.noteClockOut || "-"}</p>
+
+                <p className="font-medium">Foto Clock-Out:</p>
+                <ZoomableImage
+                  src={flowInstanceData.data?.faceClockOut}
+                  className="max-h-20"
+                />
+              </div>
+            )}
+          </div>
+
+          {/* PreviewFlow Component */}
+
+          <PreviewFlow
+            isOnlyPreview={false}
+            onChange={setRequestData}
+            jsonFlow={flowData?.data}
+            isForRequest={true}
+            key={"request-form"}
+          />
+          <div className="divider divide-white bg-white text-primary rounded-sm ">
+            Isi Clock-Out
+          </div>
+
+          <ClockOut
+            selectedCustomer={flowInstanceData?.data?.customer}
+            setClockOutData={setClockOutData}
+            clockOutData={clockOutData}
+          />
+        </div>
+      </div>
     </div>
   );
 }

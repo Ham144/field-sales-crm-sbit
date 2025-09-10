@@ -57,7 +57,6 @@ export default function StatusFullfillmentPage() {
     data: flowInstanceData,
     isLoading: isIsntanceAndTempalteLoading,
     isError: isFlowError,
-    refetch: resetCurrentStatusIndex,
   } = useQuery({
     queryKey: ["instance", instanceId],
     queryFn: async () => {

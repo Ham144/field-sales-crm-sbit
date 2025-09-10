@@ -16,7 +16,6 @@ import {
   FormInputIcon,
 } from "lucide-react";
 import FileApi from "@/api/fileApi";
-import ClockInClockOut from "./ClockInClockOut";
 
 export const renderHelpText = (input) => (
   <div className="mb-1 flex items-center gap-2">
@@ -49,6 +48,7 @@ export default function PreviewFlow({
     statuses,
     currentStatusIndex,
     setRequirement,
+    setFullRequestData,
   } = useResponseCollector();
 
   const flatInputs = jsonFlow
@@ -490,8 +490,6 @@ export default function PreviewFlow({
   if (!jsonFlow)
     return <div className="loading loading-spinner loading-lg"></div>;
 
-  if (!jsonFlow) return <span></span>;
-
   const HeaderEditor = () => {
     return (
       <div className="flex justify-between items-center bg-white  rounded-lg shadow-sm ">
@@ -534,9 +532,9 @@ export default function PreviewFlow({
     );
   } else {
     return (
-      <div className="space-y-6 w-full max-md:pb-20">
+      <div className="space-y-6 w-full ">
         {!isForApproval && !isForRequest && <HeaderEditor />}
-        <div className="space-y-6 flex flex-col overflow-y-auto max-h-[90vh] pr-2  pb-20">
+        <div className="space-y-6 flex flex-col overflow-y-auto max-h-[90vh] pr-2 ">
           <div className="bg-white p-6 rounded-lg shadow-sm">
             <h1 className="text-2xl font-bold text-gray-800">
               {jsonFlow?.title}

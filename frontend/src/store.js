@@ -84,24 +84,6 @@ export const useResponseCollector = create((set) => ({
   setFullRequestData: (newRequestData) => set({ requestData: newRequestData }),
   setStatuses: (statusDataArray) => set({ statuses: statusDataArray }),
   // absensi
-  customer: {},
-  coordsClockIn: [],
-  coordsClockOut: [],
-  timeClockIn: null,
-  timeClockOut: null,
-  faceClockIn: String, //url
-  faceClockOut: String, //url
-  noteClockIn: String,
-  noteClockOut: String,
-  setCustomer: (customer) => set({ customer }),
-  setCoordsClockIn: (coords) => set({ coordsClockIn: coords }),
-  setCoordsClockOut: (coords) => set({ coordsClockOut: coords }),
-  setTimeClockIn: (time) => set({ timeClockIn: time }),
-  setTimeClockOut: (time) => set({ timeClockOut: time }),
-  setFaceClockIn: (face) => set({ faceClockIn: face }),
-  setFaceClockOut: (face) => set({ faceClockOut: face }),
-  setNoteClockIn: (note) => set({ noteClockIn: note }),
-  setNoteClockOut: (note) => set({ noteClockOut: note }),
 }));
 
 export const useCoordinate = create((set) => ({
@@ -109,4 +91,7 @@ export const useCoordinate = create((set) => ({
   setStatus: (status) => set({ status }),
   isInside: false,
   setIsInside: (isInside) => set({ isInside }),
+  userPos: [],
+  setUserPos: (coords) => set({ userPos: coords }),
+  //absensi end
 }));

@@ -17,6 +17,7 @@ const flowInstanceApi = {
     overallStatus,
     requestData,
     selectedAuthorized,
+    clockOutData,
   }) => {
     const res = await axiosInstance.post(`/api/flowInstance/request/new`, {
       instanceTitle,
@@ -24,6 +25,7 @@ const flowInstanceApi = {
       overallStatus,
       requestData,
       selectedAuthorized,
+      clockOutData,
     });
     return res.data;
   },
@@ -43,6 +45,7 @@ const flowInstanceApi = {
     instanceTitle,
     overallStatus,
     requestData,
+    clockOutData,
   }) => {
     const res = await axiosInstance.put(
       `/api/flowInstance/edit/${instanceId}`,
@@ -50,6 +53,7 @@ const flowInstanceApi = {
         instanceTitle,
         overallStatus,
         requestData,
+        clockOutData,
       }
     );
     return res.data;
@@ -201,6 +205,14 @@ const flowInstanceApi = {
   },
   getUnfinishedList: async () => {
     const res = await axiosInstance.get(`/api/flowInstance/getUnfinishedList`);
+    return res.data;
+  },
+  // Function untuk membuat absensi SNB
+  createAbsensi: async (absensiData) => {
+    const res = await axiosInstance.post(
+      `/api/flowInstance/create-absensi`,
+      absensiData
+    );
     return res.data;
   },
 };

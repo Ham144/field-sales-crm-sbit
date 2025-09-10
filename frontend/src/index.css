@@ -35,11 +35,11 @@ h1 {
 }
 
 .text-primary {
-  @apply text-indigo-500;
+  @apply text-indigo-700;
 }
 
 .bg-primary {
-  @apply bg-indigo-500;
+  @apply bg-indigo-700 text-white;
 }
 
 .bg-secondary {

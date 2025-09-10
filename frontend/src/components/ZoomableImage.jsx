@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-const ZoomableImage = ({ src }) => {
+const ZoomableImage = ({ src, className }) => {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
@@ -8,7 +8,7 @@ const ZoomableImage = ({ src }) => {
       <img
         src={src}
         alt="Preview"
-        className="object-contain rounded-md mx-auto p-2 max-h-60 mt-4 cursor-pointer hover:scale-105 transition"
+        className={`${className} object-contain rounded-md mx-auto p-2 max-h-60 mt-4 cursor-pointer hover:scale-105 transition`}
         onClick={() => setIsOpen(true)}
       />
       {isOpen && (

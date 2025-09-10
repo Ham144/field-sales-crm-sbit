@@ -31,8 +31,26 @@ const flowInstanceSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "Customer",
     },
-    coordsClockIn: [Number, Number],
-    coordsClockOut: [Number, Number],
+    coordsClockIn: {
+      type: {
+        type: String,
+        enum: ["Point"],
+        required: true,
+      },
+      coordinates: {
+        type: [Number], // [lng, lat]
+        required: true,
+      },
+    },
+    coordsClockOut: {
+      type: {
+        type: String,
+        enum: ["Point"],
+      },
+      coordinates: {
+        type: [Number], // [lng, lat]
+      },
+    },
     timeClockIn: Date,
     timeClockOut: Date,
     faceClockIn: String, //url
@@ -40,6 +58,15 @@ const flowInstanceSchema = new mongoose.Schema(
     noteClockIn: String,
     noteClockOut: String,
     isRequestFinished: Boolean,
+    statusClockIn: {
+      type: String,
+      enums: ["out-of-range", "in-range"],
+    },
+    statusClockOut: {
+      type: String,
+      enums: ["out-of-range", "in-range"],
+    },
+    // absensi end
     statuses: [
       {
         statusTitle: {
@@ -102,6 +129,9 @@ const flowInstanceSchema = new mongoose.Schema(
   },
   { timestamps: true } // createdAt dan updatedAt untuk setiap permintaan
 );
+
+flowInstanceSchema.index({ coordsClockIn: "2dsphere" });
+flowInstanceSchema.index({ coordsClockOut: "2dsphere" });
 
 const FlowInstance = mongoose.model("FlowInstance", flowInstanceSchema);
 export default FlowInstance;

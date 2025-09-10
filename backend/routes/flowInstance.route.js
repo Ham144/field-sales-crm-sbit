@@ -10,6 +10,7 @@ import generateExcelFile from "../utils/generateExcelFile.js";
 import UserRefrensi from "../models/User.model.js";
 import checkOperator from "../utils/checkingOperator.js";
 import ExcelJS from "exceljs";
+import Customer from "../models/Customer.model.js";
 
 const router = Router();
 
@@ -25,7 +26,7 @@ export async function checkDuplidateGlobalIndex(globalIndex) {
   }
 }
 
-//flow instance untuk start flow baru dengan template yang dipilih
+//ini tidak dipakai lagi /edit/:instanceId sebagaigantinya dan jadi fungsi utama
 router.post("/request/new", async (req, res) => {
   const {
     instanceTitle,
@@ -190,21 +191,149 @@ router.post("/request/new", async (req, res) => {
 
 //untuk edit flow yg telah dibuat
 router.put("/edit/:instanceId", async (req, res) => {
-  const { instanceId } = req.params;
-  const { instanceTitle, overallStatus, requestData } = req.body;
-
   try {
-    const flowInstance = await FlowInstance.findOneAndUpdate(
-      { _id: instanceId, org: req.user.org },
-      {
-        instanceTitle,
-        overallStatus,
-        requestData,
+    const { instanceId } = req.params;
+    const { instanceTitle, overallStatus, requestData, clockOutData } =
+      req.body;
+
+    // Validasi instanceId
+    if (!instanceId) {
+      return res.status(400).json({
+        message: "Instance ID diperlukan",
+      });
+    }
+
+    // Cari flow instance yang ada
+    const flowInstance = await FlowInstance.findOne({
+      _id: instanceId,
+      org: req.user.org,
+    });
+
+    if (!flowInstance) {
+      return res.status(404).json({
+        message: "Flow instance tidak ditemukan",
+      });
+    }
+
+    // Extract clockOutData jika ada
+    let timeClockOut, faceClockOut, noteClockOut, coordsClockOut, isInside;
+    if (clockOutData) {
+      ({ timeClockOut, faceClockOut, noteClockOut, coordsClockOut, isInside } =
+        clockOutData);
+
+      // Normalisasi format koordinat clock out
+      if (coordsClockOut) {
+        if (
+          coordsClockOut.type === "Point" &&
+          Array.isArray(coordsClockOut.coordinates)
+        ) {
+          // Format GeoJSON sudah benar, langsung gunakan
+          flowInstance.coordsClockOut = coordsClockOut;
+        } else if (Array.isArray(coordsClockOut)) {
+          // Format array sederhana [lat, lng], konversi ke GeoJSON [lng, lat]
+          flowInstance.coordsClockOut = {
+            type: "Point",
+            coordinates: [coordsClockOut[1], coordsClockOut[0]], // [lat, lng] -> [lng, lat]
+          };
+        }
       }
-    );
+    }
+
+    // Tentukan apakah sudah selesai atau hanya ingin mengupdate
+    // Jika ada data clock out lengkap, maka request sudah selesai
+    if (timeClockOut && faceClockOut && coordsClockOut) {
+      flowInstance.isRequestFinished = true;
+    }
+
+    // Update data yang dikirim
+    const updatedData = {
+      instanceTitle,
+      overallStatus,
+      requestData,
+      timeClockOut,
+      faceClockOut,
+      noteClockOut,
+      isInside,
+    };
+
+    // Update hanya field yang tidak undefined
+    Object.keys(updatedData).forEach((key) => {
+      if (updatedData[key] !== undefined) {
+        flowInstance[key] = updatedData[key];
+      }
+    });
+
+    // Jika request sudah selesai, lakukan validasi lengkap
+    if (flowInstance.isRequestFinished) {
+      // Ambil template untuk validasi
+      const template = await FlowAndPoint.findOne({
+        org: req.user.org,
+        _id: flowInstance.flowTemplate, // gunakan flowTemplate dari instance yang sudah ada
+      }).populate("request");
+
+      if (!template) {
+        return res.status(404).json({ message: "Flow template not found" });
+      }
+
+      // Validasi required fields
+      for (const inputField of template.request) {
+        if (!inputField.isNullable) {
+          const value = requestData[inputField._id.toString()];
+          if (value === undefined || value === null || value === "") {
+            return res.status(400).json({
+              message: `Input '${
+                inputField.title || inputField._id
+              }' wajib diisi.`,
+            });
+          }
+        }
+      }
+
+      // Update statuses jika belum ada
+      if (!flowInstance.statuses || flowInstance.statuses.length === 0) {
+        const statusesFromTemplate = (template.status || []).map((s) => ({
+          statusTitle: s.title,
+          statusDesc: s.desc,
+          requirementsData: {},
+          completed: false,
+          verdict: "pending",
+          isPrivateAuthorized: template.isPrivateRequest,
+        }));
+        flowInstance.statuses = statusesFromTemplate;
+        flowInstance.currentStatusIndex = 0;
+      }
+
+      // --- Email Notification ---
+      try {
+        if (flowInstance.overallStatus === "in-progress") {
+          // Ambil authorized users dari status pertama
+          const firstStatus = template.status[0];
+          if (firstStatus && firstStatus.authorized) {
+            const nextApprovers = await UserRefrensi.find({
+              _id: { $in: firstStatus.authorized },
+            });
+
+            if (nextApprovers.length > 0) {
+              await sendApprovalRequestEmail(
+                nextApprovers,
+                flowInstance,
+                req?.user?.username || "System (Updated Request)"
+              );
+            }
+          }
+        }
+      } catch (err) {
+        console.error("Failed to send approval email:", err);
+      }
+    }
+
+    // Simpan perubahan
+    await flowInstance.save();
 
     return res.json({
-      message: "Flow instance berhasil diupdate",
+      message: flowInstance.isRequestFinished
+        ? "Request berhasil diselesaikan dan dikirim untuk approval"
+        : "Request berhasil diupdate",
       data: flowInstance,
     });
   } catch (error) {
@@ -329,7 +458,7 @@ router.get("/getFlowInstanceList/:instanceId?", async (req, res) => {
 
     // Build initial query berdasarkan tab
     // Tab precedence: isMyRequest -> isMyDept -> all
-    let finalQuery = { org: req.user.org };
+    let finalQuery = { org: req.user.org, isRequestFinished: true };
 
     if (instanceId) {
       finalQuery._id = new mongoose.Types.ObjectId(instanceId);
@@ -501,7 +630,8 @@ router.get("/flowInstanceById/:id", async (req, res) => {
         ],
       })
       .populate("statuses.completedBy", "username")
-      .populate("requestedBy", "username");
+      .populate("requestedBy", "username")
+      .populate("customer", "Name No location");
 
     //jika currentStatusIndex saat ini memliki logic jumpTo maka merge authorized dengan status.authorized dengan target status jumpTo
     const currentLogicIdx = flowInstance.flowTemplate.logics.findIndex(
@@ -1066,6 +1196,7 @@ router.get("/my-tasks", async (req, res) => {
         $match: {
           overallStatus: "in-progress",
           org: new mongoose.Types.ObjectId(orgId),
+          isRequestFinished: true,
         },
       },
       // Stage 2: Lookup to join with the flowandpoints collection to get template details
@@ -2055,8 +2186,18 @@ router.get("/getUnfinishedList", async (req, res) => {
       org: req.user.org,
       isRequestFinished: false,
     })
-      .select("instanceTitle requestedBy requestDate globalIndex")
-      .populate("customer", "Customer");
+      .select(
+        "instanceTitle  requestDate globalIndex statusClockIn globalIndex flowTemplate"
+      )
+      .populate({
+        path: "customer",
+        model: "Customer",
+      })
+      .populate({
+        path: "requestedBy",
+        model: "UserRefrensi",
+        select: "username",
+      });
 
     return res.json({
       data: flowInstances,
@@ -2065,6 +2206,168 @@ router.get("/getUnfinishedList", async (req, res) => {
   } catch (error) {
     console.log(error);
     return res.status(500).json({ message: "Internal server error" });
+  }
+});
+
+// Endpoint untuk clock-in
+router.post("/create-absensi", async (req, res) => {
+  try {
+    const {
+      flowTemplateId,
+      customer,
+      coordsClockIn,
+      timeClockIn,
+      faceClockIn,
+      noteClockIn,
+      isInside,
+    } = req.body;
+
+    // Validasi data yang diperlukan
+    if (
+      !flowTemplateId ||
+      !customer ||
+      !coordsClockIn ||
+      !timeClockIn ||
+      !faceClockIn
+    ) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "Data absensi tidak lengkap. Pastikan customer, koordinat, waktu, dan foto wajah sudah diisi.",
+      });
+    }
+
+    // Cek apakah flow template ada
+    const template = await FlowAndPoint.findById(flowTemplateId).populate([
+      { path: "request" }, // Populate dokumen Input di dalam array request
+    ]);
+    if (!template) {
+      return res.status(404).json({
+        success: false,
+        message: "Flow template tidak ditemukan.",
+      });
+    }
+
+    const userId = req.user._id;
+
+    //cek apakah ada yang belum selesai
+    const flowInstance = await FlowInstance.find({
+      requestedBy: userId,
+      org: req.user.org,
+      isRequestFinished: false,
+    });
+    if (flowInstance) {
+      return res.status(400).json({
+        message:
+          "tidak bisa memulai baru, masih ada yang belum selesai pergi ke HOME",
+      });
+    }
+
+    // Generate global index
+    const globalIndex = await generateGlobalIndex(req, "globalIndex");
+
+    const customerDB = await Customer.findById(customer);
+
+    let coordsClockInFormated = {};
+    if (!Array.isArray(coordsClockIn)) {
+      return res.status(400).json({
+        message: "format Koordinat clock in salah",
+      });
+    } else {
+      coordsClockInFormated = {
+        type: "Point",
+        coordinates: [coordsClockIn[1], coordsClockIn[0]], // Frontend: [lat, lng] -> GeoJSON: [lng, lat]
+      };
+    }
+
+    //cek note
+    if (!isInside && !noteClockIn) {
+      return res.status(400).json({
+        message: "Anda berada di luar radius. Harap tambahkan catatan",
+      });
+    }
+
+    //validasi rule
+    //cari department saya
+    const myDepartment = await Department.findOne({
+      org: req.user.org,
+      members: { $in: [userId] },
+    });
+
+    const isDeparmentInclude = await FlowAndPoint.findOne({
+      _id: flowTemplateId,
+      org: req.user.org,
+      allowedDepartmentToRequest: { $in: [myDepartment._id] },
+    }).lean();
+
+    const isUserPrivateInclude = await FlowAndPoint.findOne({
+      _id: flowTemplateId,
+      org: req.user.org,
+      allowedSpecificUserToRequest: { $in: [userId] },
+    });
+
+    if (!template) {
+      return res.status(400).json({ message: "Flow template tidak ditemukan" });
+    }
+    //validasi apakah si user boleh untuk buat request
+    if (template.isAllowanceModeRequest) {
+      if (template.mode === "private") {
+        if (!isUserPrivateInclude) {
+          return res.status(400).json({
+            message:
+              "Flow template ini private dan anda tidak memiliki autorisasi untuk melakukan request ini",
+          });
+        }
+      }
+      if (template.mode == "department") {
+        if (!isDeparmentInclude) {
+          return res.status(400).json({
+            message:
+              "Departmement anda tidak terdaftar untuk melakukan request ini",
+          });
+        }
+      }
+    }
+
+    // Buat flow instance untuk absensi
+    const absensiInstance = new FlowInstance({
+      instanceTitle: `Absensi Kunjungan - ${new Date().toLocaleDateString(
+        "id-ID"
+      )} - ${customerDB.Name}`,
+      flowTemplate: flowTemplateId,
+      requestedBy: req.user._id,
+      requestData: {}, // Kosong karena ini hanya untuk absensi
+      currentStatusIndex: 0,
+      //absensi start --
+      customer: customer,
+      coordsClockIn: coordsClockInFormated,
+      timeClockIn: timeClockIn,
+      faceClockIn: faceClockIn,
+      noteClockIn: noteClockIn,
+      isRequestFinished: false,
+      statusClockIn: isInside ? "in-range" : "out-of-range",
+      org: req.user.org,
+      globalIndex: globalIndex,
+      statuses: [], // Kosong karena ini hanya untuk absensi
+    });
+
+    await absensiInstance.save();
+
+    return res.json({
+      success: true,
+      message: "Absensi berhasil disimpan.",
+      data: {
+        instanceId: absensiInstance._id,
+        globalIndex: globalIndex,
+      },
+    });
+  } catch (error) {
+    console.error("Error creating absensi:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Terjadi kesalahan saat menyimpan absensi.",
+      error: error.message,
+    });
   }
 });
 
