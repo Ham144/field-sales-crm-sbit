@@ -10,6 +10,7 @@ import axios from "axios";
 import Department from "../models/Department.model.js";
 import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
+import {sendWa} from "../utils/whatsappUtil.js"
 
 const router = Router();
 
@@ -454,30 +455,32 @@ router.post(
       });
     }
 
-    try {
-      const result = await axios.post(
-        "https://challenges.cloudflare.com/turnstile/v0/siteverify",
-        new URLSearchParams({
-          secret: process.env.TURNSTILE_SECRET_KEY,
-          response: captchaToken,
-        }),
-        {
-          headers: {
-            "Content-Type": "application/x-www-form-urlencoded",
-          },
-        }
-      );
+    if (process.env.NODE_ENV == "production") {
+      try {
+        const result = await axios.post(
+          "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+          new URLSearchParams({
+            secret: process.env.TURNSTILE_SECRET_KEY,
+            response: captchaToken,
+          }),
+          {
+            headers: {
+              "Content-Type": "application/x-www-form-urlencoded",
+            },
+          }
+        );
 
-      if (!result.data.success) {
+        if (!result.data.success) {
+          return res
+            .status(403)
+            .json({ success: false, message: "Verifikasi CAPTCHA gagal." });
+        }
+      } catch (error) {
+        console.error("Turnstile error:", error.message);
         return res
-          .status(403)
-          .json({ success: false, message: "Verifikasi CAPTCHA gagal." });
+          .status(500)
+          .json({ success: false, message: "Gagal memverifikasi CAPTCHA." });
       }
-    } catch (error) {
-      console.error("Turnstile error:", error.message);
-      return res
-        .status(500)
-        .json({ success: false, message: "Gagal memverifikasi CAPTCHA." });
     }
 
     const OrgDB = await Org.findById(selectedOrg);
@@ -542,35 +545,78 @@ router.post(
       console.log("User baru, tidak terdaftar di department manapun");
     }
 
-    const payload = {
-      _id: userDB._id,
-      username: userDB.username,
-      org: OrgDB._id,
-      role: userDB.role,
-      department: myDepartment?._id,
-      description: userDB.description,
-    };
+    //buat otp dan hashed, buat otpExpired
+    const generatedOtp = Math.floor(100000 + Math.random() * 900000).toString();
+    const otpExpired = new Date(Date.now() + 120000).toISOString(); // 2 menit
 
-    const token = await generateTokenJWT(payload);
+    if (!generatedOtp) {
+      return res.status(400).json({ errors: "Math.random otp gagal" });
+    }
 
-    res.cookie("token", token, {
-      httpOnly: true,
-      secure: false,
-      sameSite: "Lax",
-      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 hari
-    });
-
-    // Hilangkan password sebelum kirim response
-    const { password: _pw, ...userWithoutPassword } = userDB.toObject();
+    //kirim ke email yg raw
+    const isSuccess = await sendWa(
+      userDB.phone,
+      `Berikut OTP SNB APP dari CSI: *${generatedOtp}*, Jangan berikan pada siapapun`
+    );
+    if (!isSuccess) {
+      return res.status(400).json({
+        errors:
+          "Akun Pengirim OTP tidak terkonfigurasi baik atau backend belum berjalan",
+      });
+    } else {
+      userDB.otpExpired = otpExpired;
+      userDB.otpExpired = otpExpired;
+      await userDB.save();
+    }
 
     return res.json({
       success: true,
-      message: "Selamat datang.",
-      data: userWithoutPassword,
-      token: token, // ✅ Kirim token juga di response untuk localStorage fallback
+      message: "Perlu verifikasi otp, buka aplikasi WHATSAP anda.",
     });
   })
 );
+
+router.post("/verify/whatsapp", async (req, res) => {
+  const { otp } = req.body;
+  const userDB = await User.findOne({ hashedOtp: otp });
+
+  if (!userDB) {
+    return res.status(400).json({
+      success: false,
+      errors: "gagal login, akun tidak ditemukan di db",
+    });
+  }
+
+  try {
+    //compare juga waktu nya
+    if (Date.now() > userDB.otpExpired) {
+      return res
+        .status(401)
+        .json({ success: false, errors: "Otp Telah Kadaluwarsa" });
+    }
+
+    const token = createToken(res, userDB?._id, userDB.username);
+
+    if (!token)
+      return res
+        .status(401)
+        .json({ success: false, errors: "gagal login, token gagal generate" });
+
+    const userInfo = {
+      username: userDB.username,
+      _id: userDB?._id,
+    };
+    return res.status(201).json({
+      success: true,
+      message: "Anda berhasil login",
+      data: userInfo,
+      token: token,
+    });
+  } catch (error) {
+    console.log(error.message);
+    return res.status(400).json({ success: false, errors: error.message });
+  }
+});
 
 //update user ✅
 router.put(
@@ -759,7 +805,7 @@ router.get(
 
 //ini untuk membuat user yang tidak terikat dengan LDAP
 router.post("/createAppUser", authenticate, async (req, res) => {
-  const { username, email, password, role, department } = req.body;
+  const { username, email, password, role, department, phone } = req.body;
 
   // Validasi input awal
   if (!username || !email || !password) {
@@ -809,15 +855,29 @@ router.post("/createAppUser", authenticate, async (req, res) => {
     // Hash password
     const hashedPassword = await bcrypt.hash(password, 10);
 
+    let phoneFormated;
+    if (phone?.trim() != "") {
+      if (phone.startsWith("+62")) {
+        phoneFormated = phone;
+      } else if (phone.startsWith("0")) {
+        phoneFormated = `+62${phone.slice(1)}`;
+      }
+    } else {
+      return res.status(400).json({
+        message: "Phone field diperlukan untuk mengirim login",
+      });
+    }
+
     // Buat user baru
     await UserRefrensi.create({
       username,
-      email,
+      email: email,
       password: hashedPassword,
       role: role || "member",
       authMethod: "app",
       org: req.user.org,
       department,
+      phone: phoneFormated,
     });
 
     return res.status(201).json({

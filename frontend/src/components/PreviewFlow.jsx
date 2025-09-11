@@ -48,7 +48,6 @@ export default function PreviewFlow({
     statuses,
     currentStatusIndex,
     setRequirement,
-    setFullRequestData,
   } = useResponseCollector();
 
   const flatInputs = jsonFlow
@@ -492,7 +491,7 @@ export default function PreviewFlow({
 
   const HeaderEditor = () => {
     return (
-      <div className="flex justify-between items-center bg-white  rounded-lg shadow-sm ">
+      <div className="flex  justify-between items-center bg-white  rounded-lg shadow-sm ">
         <div className="flex gap-2 px-3  py-2">
           <button
             className={`btn ${isJsonMode ? "btn-primary" : "btn-ghost"}`}

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useUserInfo, useCoordinate } from "@/store";
@@ -6,6 +6,7 @@ import axiosInstance from "@/api/axiosInstance";
 import FileApi from "@/api/fileApi";
 import flowInstanceApi from "@/api/flowInstanceApi";
 import toast from "react-hot-toast";
+import CustomerApi from "@/api/CustomerApi";
 import {
   ClockArrowUpIcon,
   Search,
@@ -30,6 +31,24 @@ const AbsensiPage = () => {
   const [facePhoto, setFacePhoto] = useState(null);
   const [note, setNote] = useState("");
   const [refreshLocation, setRefreshLocation] = useState(false);
+  const [isScanning, setIsScanning] = useState(false);
+  const videoRef = useRef(null);
+
+  const stopStream = () => {
+    const vid = videoRef.current;
+    const stream = vid?.srcObject;
+    if (stream && typeof stream.getTracks === "function") {
+      stream.getTracks().forEach((t) => t.stop());
+    }
+    if (vid) vid.srcObject = null;
+  };
+
+  useEffect(() => {
+    return () => {
+      setIsScanning(false);
+      stopStream();
+    };
+  }, []);
 
   // Query untuk customer list
   const { data: customerList, isPending: isPendingCustomerList } = useQuery({
@@ -149,12 +168,102 @@ const AbsensiPage = () => {
                     Pilih Customer
                   </h2>
                 </div>
-                <button className="btn bg-primary">
+                <button
+                  className="btn bg-primary"
+                  onClick={async () => {
+                    try {
+                      const hasDetector = "BarcodeDetector" in window;
+                      if (
+                        hasDetector &&
+                        navigator?.mediaDevices?.getUserMedia
+                      ) {
+                        const detector = new window.BarcodeDetector({
+                          formats: ["qr_code"],
+                        });
+                        setIsScanning(true);
+                        const stream =
+                          await navigator.mediaDevices.getUserMedia({
+                            video: { facingMode: "environment" },
+                            audio: false,
+                          });
+                        if (videoRef.current) {
+                          videoRef.current.srcObject = stream;
+                          await videoRef.current.play();
+                        }
+                        const scanLoop = async () => {
+                          if (!isScanning) return;
+                          try {
+                            const results = await detector.detect(
+                              videoRef.current
+                            );
+                            const code = results?.[0]?.rawValue;
+                            if (code) {
+                              setIsScanning(false);
+                              stopStream();
+                              const res = await CustomerApi.scanQr(code);
+                              if (res?.data?._id) {
+                                setSelectedCustomer(res.data);
+                                setSearchKey("");
+                                toast.success("Customer dipilih dari QR");
+                                return;
+                              }
+                              toast.error("QR tidak valid");
+                              return;
+                            }
+                          } catch {}
+                          requestAnimationFrame(scanLoop);
+                        };
+                        requestAnimationFrame(scanLoop);
+                        return;
+                      }
+                      // Fallback: paste payload
+                      const payload = window.prompt("Paste QR payload:");
+                      if (!payload) return;
+                      const res = await CustomerApi.scanQr(payload);
+                      if (res?.data?._id) {
+                        setSelectedCustomer(res.data);
+                        setSearchKey("");
+                        toast.success("Customer dipilih dari QR");
+                      } else {
+                        toast.error("QR tidak valid");
+                      }
+                    } catch (e) {
+                      const msg =
+                        e?.response?.data?.message ||
+                        e?.message ||
+                        "Gagal memproses QR";
+                      toast.error(msg);
+                      setIsScanning(false);
+                      stopStream();
+                    }
+                  }}
+                >
                   <label className="flex items-center">
                     <QrCodeIcon className="mr-2" />
                     Scan QR
                   </label>
                 </button>
+                {isScanning && (
+                  <div className="mt-3">
+                    <video
+                      ref={videoRef}
+                      className="w-full rounded-lg border"
+                      muted
+                      playsInline
+                    ></video>
+                    <div className="flex gap-2 mt-2">
+                      <button
+                        className="btn btn-outline btn-sm"
+                        onClick={() => {
+                          setIsScanning(false);
+                          stopStream();
+                        }}
+                      >
+                        Berhenti
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div className="relative mb-4">

@@ -163,7 +163,7 @@ const Home = () => {
             <div className="glass rounded-sm shadow-sm border border-gray-200 overflow-hidden">
               {myTasksQuery?.data?.length > 0 && (
                 <h3 className="text-xl py-2 border-b w-96 mx-auto text-white font-light text-center">
-                  Your Turn Approval
+                  Menunggu Kelanjutan Anda
                 </h3>
               )}
               {/* Table Header */}
@@ -183,7 +183,7 @@ const Home = () => {
                 <div className="col-span-2 text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Global Index
                 </div>
-                <div className="col-span-3 text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <div className="col-span-1 text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Template
                 </div>
               </div>
@@ -256,85 +256,100 @@ const Home = () => {
 
           {/* kunjungan yang belum selesai sepenuhnya */}
           <div className="backdrop mt-5 rounded-sm shadow-sm border border-gray-200 overflow-hidden">
-            {unfinishedList?.data?.length > 0 && (
-              <h3 className="text-xl py-2 border-b w-96 mx-auto text-white font-light text-center">
-                Your Unfinished Request
-              </h3>
-            )}
-            {/* Table Header */}
-            <div className="grid grid-cols-12 bg-gray-50 px-6 py-3 border-b border-gray-200">
-              <div className="col-span-2 text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Tanggal
-              </div>
-              <div className="col-span-3 text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Customer
-              </div>
-              <div className="col-span-3 text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Title
-              </div>
-              <div className="col-span-2 text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Requestor
-              </div>
-              <div className="col-span-2 text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Global Index
-              </div>
-            </div>
+            {unfinishedList?.data?.length > 0 ? (
+              <>
+                <h3 className="text-xl py-2 border-b w-96 mx-auto text-white font-light text-center">
+                  Kunjungan Belum Selesai
+                </h3>
 
-            {/* Table Rows */}
-            <div className="divide-y backdrop  divide-gray-100">
-              {unfinishedList?.data?.map((unfinished) => (
-                <div
-                  key={unfinished._id}
-                  onClick={() =>
-                    navigate(
-                      `/request/create/${unfinished.flowTemplate}?continue=true&instance=${unfinished._id}`
-                    )
-                  }
-                  className="grid grid-cols-12 px-6 py-4 items-center hover:bg-white transition-colors cursor-pointer group"
-                >
-                  {/* Tanggal (pakai createdAt dari customer) */}
-                  <div className="col-span-2">
-                    <p className="text-xs text-gray-500">
-                      {new Date(
-                        unfinished.customer?.createdAt
-                      ).toLocaleDateString("id-ID", {
-                        day: "numeric",
-                        month: "short",
-                        year: "numeric",
-                      })}
-                    </p>
+                {/* Table Header */}
+                <div className="grid grid-cols-12 bg-gray-50 px-6 py-3 border-b border-gray-200">
+                  <div className="col-span-2 text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Tanggal
                   </div>
-
-                  {/* Customer */}
-                  <div className="col-span-3">
-                    <p className="font-medium text-gray-900 truncate">
-                      {unfinished.customer?.Name}
-                    </p>
+                  <div className="col-span-3 text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Customer
                   </div>
-
-                  {/* Permintaan */}
-                  <div className="col-span-3">
-                    <p className="text-sm text-gray-700 truncate">
-                      {unfinished.instanceTitle || "Untitled"}
-                    </p>
+                  <div className="col-span-3 text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Title
                   </div>
-
-                  {/* Requestor */}
-                  <div className="col-span-2">
-                    <p className="text-sm text-gray-700 truncate">
-                      {unfinished.requestedBy.username}
-                    </p>
+                  <div className="col-span-2 text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Requestor
                   </div>
-
-                  {/* Global Index */}
-                  <div className="col-span-2">
-                    <p className="text-sm text-gray-700">
-                      {unfinished.globalIndex}
-                    </p>
+                  <div className="col-span-2 text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Global Index
                   </div>
                 </div>
-              ))}
-            </div>
+
+                {/* Table Rows */}
+                <div className="divide-y backdrop  divide-gray-100">
+                  {unfinishedList?.data?.map((unfinished) => (
+                    <div
+                      key={unfinished._id}
+                      onClick={() =>
+                        navigate(
+                          `/request/create/${unfinished.flowTemplate}?continue=true&instance=${unfinished._id}`
+                        )
+                      }
+                      className="grid grid-cols-12 px-6 py-4 items-center hover:bg-white transition-colors cursor-pointer group"
+                    >
+                      {/* Tanggal (pakai createdAt dari customer) */}
+                      <div className="col-span-2">
+                        <p className="text-xs text-gray-500">
+                          {new Date(
+                            unfinished.customer?.createdAt
+                          ).toLocaleDateString("id-ID", {
+                            day: "numeric",
+                            month: "short",
+                            year: "numeric",
+                          })}
+                        </p>
+                      </div>
+
+                      {/* Customer */}
+                      <div className="col-span-3">
+                        <p className="font-medium text-gray-900 truncate">
+                          {unfinished.customer?.Name}
+                        </p>
+                      </div>
+
+                      {/* Permintaan */}
+                      <div className="col-span-3">
+                        <p className="text-sm text-gray-700 truncate">
+                          {unfinished.instanceTitle || "Untitled"}
+                        </p>
+                      </div>
+
+                      {/* Requestor */}
+                      <div className="col-span-2">
+                        <p className="text-sm text-gray-700 truncate">
+                          {unfinished.requestedBy.username}
+                        </p>
+                      </div>
+
+                      {/* Global Index */}
+                      <div className="col-span-2">
+                        <p className="text-sm text-gray-700">
+                          {unfinished.globalIndex}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <div className="p-8  rounded-sm border text-center shadow-sm">
+                <div className="inline-flex items-center justify-center w-16 h-16 rounded-sm mb-4">
+                  <CheckCircle className="w-8 h-8 text-primary" />
+                </div>
+                <h3 className="font-medium text-primary-content mb-1">
+                  All caught up!
+                </h3>
+                <p className="text-primary-content text-sm max-w-md mx-auto">
+                  Tidak ada kunjungan anda yang belum selesai
+                </p>
+              </div>
+            )}
           </div>
         </div>
 

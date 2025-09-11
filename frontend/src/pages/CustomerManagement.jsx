@@ -1,10 +1,11 @@
 import axiosInstance from "@/api/axiosInstance";
 import PengelolaSideBarMenu from "@/components/PengelolasSideBarMenu";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Search } from "lucide-react";
+import { ScanQrCode, Search } from "lucide-react";
 import React, { useState } from "react";
 import toast, { Toaster } from "react-hot-toast";
 import Pagination from "../components/Pagination";
+import CustomerApi from "@/api/CustomerApi";
 
 //setup coordinate
 const CustomerManagement = () => {
@@ -24,6 +25,22 @@ const CustomerManagement = () => {
   const [limit, setLimit] = useState(10);
   const [page, setPage] = useState(1);
   let skip = (page - 1) * limit;
+
+  const [selectedCustomer, setSelectedCustomer] = useState();
+  const { data: qrData } = useQuery({
+    queryKey: ["customerQR", selectedCustomer?._id],
+    queryFn: async () => {
+      if (!selectedCustomer?.No) return null;
+      return await CustomerApi.getCustomerQR(selectedCustomer.No);
+    },
+    enabled: !!selectedCustomer?.No,
+  });
+
+  //get qrcode
+  const { data: selectedCustomerQr } = useQuery({
+    queryKey: ["user", selectedCustomer],
+    queryFn: async () => {},
+  });
 
   const { data: customerList, isPending: isPendingCustomerList } = useQuery({
     queryKey: ["customers", searchKey, page, limit],
@@ -135,7 +152,14 @@ const CustomerManagement = () => {
                   )
                 )}
                 {customerList?.data.map((item, index) => (
-                  <tr key={item._id}>
+                  <tr
+                    onClick={() => {
+                      document.getElementById("modal_show_qr").showModal();
+                      setSelectedCustomer(item);
+                    }}
+                    key={item._id}
+                    className="hover:bg-primary-content cursor-pointer hover:text-primary"
+                  >
                     <th>{item.No}</th>
                     <td>{item.Name}</td>
                     <td>{item.location.coordinates[0]}</td>
@@ -264,6 +288,47 @@ const CustomerManagement = () => {
           </div>
         </dialog>
       </div>
+      <dialog id="modal_show_qr" className="modal">
+        <div className="modal-box">
+          {/* header */}
+          <div className=" flex items-center justify-between px-2">
+            <h3 className="font-bold text-lg">Here is your QR</h3>
+            <ScanQrCode />
+
+            {/* main content */}
+          </div>
+          <div className="py-4">
+            {qrData?.data?.qrImageUrl ? (
+              <img
+                src={qrData.data.qrImageUrl}
+                alt="Customer QR"
+                className="mx-auto"
+              />
+            ) : (
+              <div className="text-center text-sm opacity-70">
+                Generating QR...
+              </div>
+            )}
+            <div className="text-center mt-2 text-xs break-all">
+              {qrData?.data?.payload}
+            </div>
+          </div>
+
+          <div className="modal-action">
+            <form method="dialog">
+              <button
+                onClick={() => {
+                  setSelectedCustomer(null);
+                  document.getElementById("modal_show_qr").close();
+                }}
+                className="btn"
+              >
+                Close
+              </button>
+            </form>
+          </div>
+        </div>
+      </dialog>
     </PengelolaSideBarMenu>
   );
 };

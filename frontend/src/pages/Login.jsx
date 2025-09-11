@@ -18,7 +18,7 @@ export default function Login({ className, ...props }) {
     _id: "687f046738e38024ff0751fc",
   });
   const [search, setSearch] = useState("*");
-  const [authMethod, setAuthMethod] = useState("ldap");
+  const [authMethod, setAuthMethod] = useState("app"); //ldap
   const [captchaToken, setCaptchaToken] = useState("");
 
   const navigate = useNavigate();

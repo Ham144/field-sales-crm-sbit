@@ -49,8 +49,8 @@ export default function FlowManagement() {
         </div>
 
         {/* Kontainer Utama untuk Tabel dan Tombol - ini yang akan menyatu */}
-        <div className="">
-          <div className="flex  px-4 justify-between items-center bg-primary p-3 shadow-lg">
+        <div className="backdrop">
+          <div className="flex  px-4 justify-between items-center  p-3 ">
             <div className="relative mt-3 w-96 mb-4">
               <input
                 type="text"
@@ -75,9 +75,9 @@ export default function FlowManagement() {
           </div>
 
           <div className="overflow-x-auto">
-            <table className="table w-full text-left">
+            <table className="table w-full  text-left">
               <thead>
-                <tr className="bg-primary  text-white text-base font-semibold">
+                <tr className="  text-white text-base font-semibold">
                   <th className="p-4 sm:p-5 whitespace-nowrap">Judul Flow</th>
                   <th className="p-4 sm:p-5">Deskripsi</th>
                   <th className="p-4 sm:p-5 whitespace-nowrap">
@@ -93,12 +93,7 @@ export default function FlowManagement() {
                     <tr
                       key={flow._id || index}
                       className={`
-                      ${
-                        index % 2 === 0
-                          ? "bg-primary dark:bg-gray-800"
-                          : "bg-gray-50 dark:bg-gray-700"
-                      }
-                      transition-colors duration-200 cursor-pointer
+                      transition-colors  duration-200 cursor-pointer
                       hover:bg-primary
                     `}
                       onClick={() => {

@@ -196,6 +196,8 @@ router.put("/edit/:instanceId", async (req, res) => {
     const { instanceTitle, overallStatus, requestData, clockOutData } =
       req.body;
 
+    console.log(clockOutData.isInside, "aaaa");
+
     // Validasi instanceId
     if (!instanceId) {
       return res.status(400).json({
@@ -262,6 +264,11 @@ router.put("/edit/:instanceId", async (req, res) => {
         flowInstance[key] = updatedData[key];
       }
     });
+
+    // Derive statusClockOut from isInside when provided
+    if (typeof isInside !== "undefined") {
+      flowInstance.statusClockOut = isInside ? "in-range" : "out-of-range";
+    }
 
     // Jika request sudah selesai, lakukan validasi lengkap
     if (flowInstance.isRequestFinished) {
@@ -2256,7 +2263,7 @@ router.post("/create-absensi", async (req, res) => {
       org: req.user.org,
       isRequestFinished: false,
     });
-    if (flowInstance) {
+    if (flowInstance.length > 0) {
       return res.status(400).json({
         message:
           "tidak bisa memulai baru, masih ada yang belum selesai pergi ke HOME",

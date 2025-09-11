@@ -40,7 +40,7 @@ export default function ProcessPage() {
   const flowTemplateCategoryquery = searchParams.get("flowTemplateCategory");
   const isMyRequestOnlyQuery = searchParams.get("isMyRequestOnlyQuery");
 
-  const [isExpanded, setIsExpanded] = useState(true);
+  const [isExpanded, setIsExpanded] = useState(false);
 
   const toggleExpand = () => {
     setIsExpanded(!isExpanded);
@@ -155,9 +155,9 @@ export default function ProcessPage() {
               className="flex items-center justify-between p-4 cursor-pointer  hover:bg-gray-200 transition-colors duration-200"
               onClick={toggleExpand}
             >
-              <h3 className="text-lg font-semibold text-primary-content flex items-center gap-2">
-                <Sliders className="w-5 h-5 text-primary-content" />
-                Filter Pencarian
+              <h3 className="text-lg font-semibold  text-primary-content flex items-center gap-2">
+                <Sliders className="w-5 h-5 " />
+                Filter Pencarian (klik ini untuk filter lanjut)
               </h3>
               {isExpanded ? (
                 <ChevronUp className="w-5 h-5 text-gray-600" />
@@ -179,9 +179,9 @@ export default function ProcessPage() {
         `}
             >
               {/* Kategori Request */}
-              <div className="form-control w-full">
+              <div className="form-control  w-full">
                 <label className="label py-1">
-                  <span className="label-text text-sm font-medium text-gray-700">
+                  <span className="label-text text-sm font-medium text-primary-content">
                     Kategori Request
                   </span>
                 </label>
@@ -203,7 +203,7 @@ export default function ProcessPage() {
               {/* Status */}
               <div className="form-control w-full">
                 <label className="label py-1">
-                  <span className="label-text text-sm font-medium text-gray-700">
+                  <span className="label-text text-sm font-medium text-primary-content">
                     Status
                   </span>
                 </label>
@@ -224,7 +224,7 @@ export default function ProcessPage() {
               {/* Pemohon */}
               <div className="form-control w-full">
                 <label className="label py-1">
-                  <span className="label-text text-sm font-medium text-gray-700">
+                  <span className="label-text text-sm font-medium text-primary-content">
                     Pemohon
                   </span>
                 </label>
@@ -246,7 +246,7 @@ export default function ProcessPage() {
               {/* Tanggal Request */}
               <div className="form-control w-full">
                 <label className="label py-1">
-                  <span className="label-text text-sm font-medium text-gray-700">
+                  <span className="label-text text-sm font-medium text-primary-content">
                     Tanggal Request
                   </span>
                 </label>
@@ -263,7 +263,7 @@ export default function ProcessPage() {
               <div className="md:col-span-2 flex gap-3 justify-end pt-2">
                 <button
                   onClick={resetFilters}
-                  className="btn btn-ghost btn-sm text-gray-600 hover:bg-gray-200 transition-colors duration-200 flex items-center gap-1"
+                  className="btn btn-ghost btn-sm text-primary-content hover:bg-gray-200 transition-colors duration-200 flex items-center gap-1"
                 >
                   <XCircle className="w-4 h-4" />
                   Reset
@@ -535,7 +535,7 @@ export default function ProcessPage() {
               <div className="overflow-x-auto backdrop max-md:hidden shadow-xl rounded-sm p-6 border border-gray-100">
                 <table className="table w-full border-separate border-spacing-y-2">
                   {/* Header Tabel yang Lebih Menarik */}
-                  <thead className="bg-transparent text-gray-700 uppercase tracking-wider text-sm rounded-sm">
+                  <thead className="bg-transparent text-primary-content uppercase tracking-wider text-sm rounded-sm">
                     <tr>
                       <th className="py-4 px-6 rounded-sm">Judul Request</th>
                       <th className="py-4 px-6 rounded-sm">Global Index</th>
@@ -564,24 +564,23 @@ export default function ProcessPage() {
                               .getElementById("modalprocessaction")
                               .showModal();
                           }}
-                          data-tip="awd"
-                          className="bg-transparent hover:bg-gray-50 transition duration-150 ease-in-out cursor-pointer shadow-sm rounded-sm"
+                          className="hover:bg-gray-50 cursor-pointer  text-primary-content hover:text-gray-900"
                         >
                           {/* Data Baris yang Rapi */}
-                          <td className="max-w-[200px] truncate py-4 px-6 font-medium text-gray-900 rounded-l-sm">
+                          <td className="max-w-[200px] truncate py-4 px-6 font-medium  rounded-l-sm">
                             {instance.instanceTitle ||
                               "Judul Request Tidak Terisi"}
                           </td>
-                          <td className="max-w-[200px] truncate py-4 px-6 font-medium text-gray-900 rounded-l-sm">
+                          <td className="max-w-[200px] truncate py-4 px-6 font-medium  rounded-l-sm">
                             {instance?.globalIndex}
                           </td>
-                          <td className="text-gray-600 py-4 px-6">
+                          <td className=" py-4 px-6">
                             {instance?.flowTemplate?.title || "-"}
                           </td>
-                          <td className="text-gray-600 py-4 px-6">
+                          <td className=" py-4 px-6">
                             {instance?.requestedBy?.username || "-"}
                           </td>
-                          <td className="text-gray-600 py-4 px-6">
+                          <td className=" py-4 px-6">
                             {new Date(instance.createdAt).toLocaleDateString()}
                           </td>
 
@@ -624,9 +623,9 @@ export default function ProcessPage() {
               </div>
             </>
           ) : (
-            <div className="text-center py-20 backdrop  rounded-sm shadow">
+            <div className="text-center py-20 backdrop  rounded-sm shadow text-primary-content">
               <p className="text-xl font-semibold">Data Tidak Ditemukan</p>
-              <p className="text-base-content/60 mt-2">
+              <p className=" mt-2">
                 Coba ubah kriteria filter Anda atau buat request baru.
               </p>
             </div>

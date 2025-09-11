@@ -129,11 +129,11 @@ const DepartmentManagement = () => {
           </div>
 
           {/* Table Section */}
-          <div className="bg-primary rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+          <div className="backdrop rounded-xl border border-gray-200 shadow-sm overflow-hidden">
             <div className="overflow-x-auto">
               <table className="min-w-full divide-y divide-gray-200">
                 {/* Table Head */}
-                <thead className="bg-gray-50">
+                <thead className="">
                   <tr>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                       Department Name
@@ -148,7 +148,7 @@ const DepartmentManagement = () => {
                 </thead>
 
                 {/* Table Body */}
-                <tbody className="bg-white divide-y divide-gray-200">
+                <tbody className="backdrop divide-y divide-gray-200">
                   {departments?.data?.map((department) => (
                     <tr
                       key={department._id}

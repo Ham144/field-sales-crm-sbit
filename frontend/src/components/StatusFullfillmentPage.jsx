@@ -7,6 +7,7 @@ import { useResponseCollector, useUserInfo } from "@/store";
 import flowInstanceApi from "@/api/flowInstanceApi";
 import toast from "react-hot-toast";
 import ApprovalButton from "./ApprovalButton";
+import InformasiSistem from "./InformasiSistem";
 
 export default function StatusFullfillmentPage() {
   const navigate = useNavigate();
@@ -158,53 +159,12 @@ export default function StatusFullfillmentPage() {
         {" "}
         {/* Added custom-scrollbar class */}
         <div className="mx-auto max-w-4xl space-y-4">
-          {/* Informasi Sistem */}
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
-            <button
-              onClick={() => setOpenSystemInfo(!openSystemInfo)}
-              className="w-full flex items-center justify-between px-4 py-3 text-left text-gray-800 dark:text-gray-200 font-semibold text-base hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-200"
-            >
-              Informasi Sistem
-              {openSystemInfo ? (
-                <ChevronUp size={18} />
-              ) : (
-                <ChevronDown size={18} />
-              )}
-            </button>
-
-            {openSystemInfo && (
-              <div className="px-4 pb-4 text-sm text-gray-700 dark:text-gray-300 grid grid-cols-1 sm:grid-cols-2 gap-y-2 gap-x-4">
-                <p className="font-medium">Requested By:</p>
-                <p className="break-all">
-                  {flowInstanceData.data.requestedBy?.username}
-                </p>
-
-                <p className="font-medium">Overall Status:</p>
-                <p>{flowInstanceData.data.overallStatus}</p>
-
-                <p className="font-medium">Current Due:</p>
-                <p>
-                  {flowTemplate?.status[
-                    flowInstanceData.data.currentStatusIndex
-                  ]?.authorized
-                    ?.map((user) => user.username)
-                    .join("/")}
-                </p>
-
-                <p className="font-medium">Private:</p>
-                <p>{flowInstanceData?.data.isPrivateRequest ? "Yes" : "No"}</p>
-
-                <p className="font-medium">Status Length:</p>
-                <p>{flowTemplate.status.length || "-"}</p>
-
-                <p className="font-medium">Current Index:</p>
-                <p>
-                  {flowInstanceData?.data?.currentStatusIndex} (note: urutan
-                  dimulai dari 0)
-                </p>
-              </div>
-            )}
-          </div>
+          {/* Informasi SIstem */}
+          <InformasiSistem
+            flowInstanceData={flowInstanceData}
+            key={"statusFullfilmentPage"}
+            flowData={flowTemplate}
+          />
 
           {/* PreviewFlow Component */}
           <div className="">

@@ -165,7 +165,7 @@ const Profile = () => {
   ];
 
   return (
-    <div className="min-h-screen relative pb flex flex-col  dark:bg-gray-900 text-gray-900 dark:text-gray-100">
+    <div className="min-h-screen relative pb-20 flex flex-col  dark:bg-gray-900 text-gray-900 dark:text-gray-100">
       {/* Header with Tab Navigation */}
       <div className="sticky top-0 z-20  dark:bg-gray-800 shadow-md py-3 px-4 sm:px-6 ">
         <div className="max-w-6xl  mx-auto flex flex-wrap justify-center items-center gap-5 ">

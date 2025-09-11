@@ -32,11 +32,7 @@ export default function ModalOption({ selectedFlow }) {
                 return;
               }
               resetRequestData();
-              if (userInfo?.description == "SNB") {
-                navigate(`/request/absensi/${selectedFlow?._id}`);
-              } else {
-                toast.error("Anda tidak memiliki description SNB");
-              }
+              navigate(`/request/absensi/${selectedFlow?._id}`);
             }}
             className="w-full flex items-center gap-2 px-4 py-2 bg-indigo-100 hover:bg-indigo-200 rounded text-indigo-700 font-medium"
           >

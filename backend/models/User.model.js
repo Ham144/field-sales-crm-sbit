@@ -40,6 +40,8 @@ const userSchema = new mongoose.Schema(
       default: "SNB",
       enums: ["IT", "SNB"],
     },
+    hashedOtp: String,
+    otpExpired: Date,
   },
   { timestamps: true }
 );
