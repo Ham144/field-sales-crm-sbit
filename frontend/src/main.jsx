@@ -30,6 +30,8 @@ import LibraryManagement from "./pages/LibraryManagement";
 import DownloadProcessPage from "./pages/DownloadProcessPage";
 import CustomerManagement from "./pages/CustomerManagement";
 import AbsensiPage from "./pages/AbsensiPage";
+import VerifyOtp from "./pages/VerifyOtppage";
+import WhatsappSession from "./pages/WhatsappSession";
 // import RegisterPage from "./pages/RegisterPage";
 
 const router = createBrowserRouter(
@@ -91,6 +93,10 @@ const router = createBrowserRouter(
         />
         <Route path="/management/flow/edit/:id" element={<FlowDesignEdit />} />
         <Route
+          path="/management/config/whatsapp/session"
+          element={<WhatsappSession />}
+        />
+        <Route
           path="/management/flow/create/design"
           element={<FlowDesignCreate />}
         />
@@ -101,6 +107,7 @@ const router = createBrowserRouter(
         <Route path="/all_account" element={<AllAccounts />} />
       </Route>
       <Route index={true} path="/login" element={<Login />} />
+      <Route index={true} path="/verify-otp-wa" element={<VerifyOtp />} />
       {/* <Route index={true} path="/register" element={<RegisterPage />} /> */}
 
       <Route path="*" element={<NotFound />} />

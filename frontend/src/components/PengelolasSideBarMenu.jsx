@@ -14,6 +14,7 @@ import {
   Warehouse,
 } from "lucide-react";
 import { useUserInfo } from "@/store";
+import { IconBrandWhatsappFilled } from "@tabler/icons-react";
 
 export default function PengelolaSideBarMenu({ children }) {
   const menuItems = [
@@ -31,6 +32,11 @@ export default function PengelolaSideBarMenu({ children }) {
     { name: "User Manager", path: "/management/user", icon: Users2 },
     { name: "Customer Manager", path: "/management/customer", icon: Warehouse },
     { name: "Config Manager", path: "/management/config/app", icon: Cog },
+    {
+      name: "Whatsapp Session",
+      path: "/management/config/whatsapp/session",
+      icon: IconBrandWhatsappFilled,
+    },
     { name: "department", path: "/management/department", icon: Hotel },
     { name: "supertenant", path: "/supertenant/management", icon: Crown },
   ];

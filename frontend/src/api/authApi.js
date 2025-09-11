@@ -71,6 +71,19 @@ export const deleteAppUser = async (id) => {
   return response.data;
 };
 
+export const verifyOTPwhatsapp = async (body) => {
+  const response = await axiosInstance.post(`/api/auth/verify/whatsapp`, body);
+  return response.data;
+};
+
+export const resendOtpWhatsapp = async (body) => {
+  const response = await axiosInstance.post(
+    "/api/auth/resendOtpWhatsapp",
+    body
+  );
+  return response.data;
+};
+
 export const logout = async () => {
   // Hapus token dari localStorage juga (hanya untuk mode mobile/development)
   if (NODE_ENV === "mobile" || NODE_ENV === "development") {

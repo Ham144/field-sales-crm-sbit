@@ -10,7 +10,7 @@ import axios from "axios";
 import Department from "../models/Department.model.js";
 import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
-import {sendWa} from "../utils/whatsappUtil.js"
+import sendWa from "../utils/whatsappUtil.js";
 
 const router = Router();
 
@@ -207,7 +207,6 @@ const asyncHandler = (fn) => (req, res, next) => {
 // );
 
 //login LDAP ✅
-
 router.post(
   "/login/ldap",
   asyncHandler(async (req, res) => {
@@ -448,10 +447,18 @@ router.post(
   asyncHandler(async (req, res) => {
     const { username, password, selectedOrg, captchaToken } = req.body;
 
-    if (!username || !password || !selectedOrg) {
+    if (!username || !selectedOrg) {
       return res.status(400).json({
         success: false,
-        message: "Perlu melengkapi semua credentials",
+        message: "Masukkan username atau phone terkait akun anda",
+      });
+    }
+
+    if (!password || !selectedOrg) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "Perlu melengkapi semua credentials termasuk password dan organization",
       });
     }
 
@@ -499,15 +506,16 @@ router.post(
     }
 
     // Ambil user dengan password (jangan .select dulu!)
+
     let userDB;
     if (username == "SUPERTENANT") {
       userDB = await UserRefrensi.findOne({
-        username,
+        $or: [{ username }, { phone: username }],
       });
     } else {
       userDB = await UserRefrensi.findOne({
-        username,
-        org: selectedOrg,
+        $or: [{ username }, { phone: username }],
+        org: selectedOrg._id,
       });
     }
 
@@ -535,55 +543,50 @@ router.post(
       console.log("org terhubung ke supertenant telah berganti");
     }
 
-    //cari departmentnya nya
-    const myDepartment = await Department.findOne({
-      org: OrgDB._id,
-      members: { $in: [userDB._id] },
-    });
-
-    if (!myDepartment) {
-      console.log("User baru, tidak terdaftar di department manapun");
-    }
-
     //buat otp dan hashed, buat otpExpired
     const generatedOtp = Math.floor(100000 + Math.random() * 900000).toString();
     const otpExpired = new Date(Date.now() + 120000).toISOString(); // 2 menit
 
-    if (!generatedOtp) {
-      return res.status(400).json({ errors: "Math.random otp gagal" });
+    if (!userDB?.phone) {
+      return res.status(400).json({
+        message: "No. Phone diperlukan untuk menerima OTP",
+      });
     }
 
     //kirim ke email yg raw
-    const isSuccess = await sendWa(
-      userDB.phone,
-      `Berikut OTP SNB APP dari CSI: *${generatedOtp}*, Jangan berikan pada siapapun`
-    );
+    const isSuccess = await sendWa({
+      phone: userDB.phone,
+      message: `ada permintaan login di aplikasi SNB anda.\n\nOTP anda adalah:\n\`\`\`${generatedOtp}\`\`\`\n\nOTP berlaku 2 menit`,
+    });
+
     if (!isSuccess) {
       return res.status(400).json({
-        errors:
-          "Akun Pengirim OTP tidak terkonfigurasi baik atau backend belum berjalan",
+        errors: "Session Pengirim OTP tidak terkonfigurasi baik",
       });
     } else {
-      userDB.otpExpired = otpExpired;
+      userDB.otp = generatedOtp;
       userDB.otpExpired = otpExpired;
       await userDB.save();
     }
 
     return res.json({
       success: true,
-      message: "Perlu verifikasi otp, buka aplikasi WHATSAP anda.",
+      message: "Perlu verifikasi otp, buka aplikasi Whatsapp anda.",
+      data: {
+        selectedOrg: selectedOrg._id,
+      },
     });
   })
 );
 
 router.post("/verify/whatsapp", async (req, res) => {
-  const { otp } = req.body;
-  const userDB = await User.findOne({ hashedOtp: otp });
+  const { otp, selectedOrg } = req.body;
+  const userDB = await UserRefrensi.findOne({ otp });
 
   if (!userDB) {
     return res.status(400).json({
       success: false,
-      errors: "gagal login, akun tidak ditemukan di db",
+      message: "OTP salah.",
     });
   }
 
@@ -595,26 +598,86 @@ router.post("/verify/whatsapp", async (req, res) => {
         .json({ success: false, errors: "Otp Telah Kadaluwarsa" });
     }
 
-    const token = createToken(res, userDB?._id, userDB.username);
+    const OrgDB = await Org.findById(selectedOrg);
 
-    if (!token)
-      return res
-        .status(401)
-        .json({ success: false, errors: "gagal login, token gagal generate" });
-
-    const userInfo = {
+    const payload = {
+      _id: userDB._id,
       username: userDB.username,
-      _id: userDB?._id,
+      org: OrgDB._id,
+      role: userDB.role,
+      description: userDB.description,
     };
-    return res.status(201).json({
+
+    const token = await generateTokenJWT(payload);
+
+    res.cookie("token", token, {
+      httpOnly: true, // ✅ Aman
+      secure: false, // ✅ karena http
+      sameSite: "Lax", // ✅ Untuk same-site
+      maxAge: 7 * 24 * 60 * 60 * 1000,
+    });
+
+    userDB.otp = "";
+    userDB.otpTried = 0; //reset lagi jika berhasil masuk
+    await userDB.save();
+
+    return res.json({
       success: true,
-      message: "Anda berhasil login",
-      data: userInfo,
-      token: token,
+      message: "Selamat datang kembali.",
+      data: payload,
+      token: token, // ✅ Kirim token juga di response untuk localStorage fallback
     });
   } catch (error) {
     console.log(error.message);
-    return res.status(400).json({ success: false, errors: error.message });
+    return res.status(400).json({ success: false, message: error.message });
+  }
+});
+
+router.post("/resendOtpWhatsapp", async (req, res) => {
+  const { otp, selectedOrg } = req.body;
+
+  if (!otp || !selectedOrg) {
+    return res.status(400).json({
+      message: "OTP dan organization diperlukan",
+    });
+  }
+  try {
+    const userDB = await UserRefrensi.findOne({ otp });
+
+    if (!userDB) {
+      return res.status(404).json({
+        message: "OTP Salah",
+      });
+    }
+    //cek trial mask 5 kali
+    if (userDB.otpTried + 1 > 4) {
+      return res.status(400).json({
+        message:
+          "Anda telah mencoba terlalu banyak, Kami memutuskan bahwa ini bukan akun anda",
+      });
+    }
+
+    const isSuccess = await sendWa({
+      phone: userDB.phone,
+      message:
+        `ada permintaan login di aplikasi SNB anda.\n\nOTP anda adalah:\n\`\`\`${otp}\`\`\`\n\nOTP berlaku 2 menit` +
+        `tersisa ${userDB.otpTried + 1}/5 percobaan`,
+    });
+    if (!isSuccess) {
+      return res.status(400).json({
+        message: "Session Pengirim OTP tidak terkonfigurasi baik",
+      });
+    } else {
+      return res.status(200).message({
+        message:
+          "Berhasil mengirim kembali OTP, harap buka WA dan input disini",
+      });
+    }
+  } catch (error) {
+    console.log(error.message);
+    return res.status(500).json({
+      message: error.message,
+    });
   }
 });
 
@@ -725,11 +788,6 @@ router.get(
       });
     }
 
-    const myDepartment = await Department.findOne({
-      org: req.user.org,
-      members: { $in: [req.user._id] },
-    }).select("name _id");
-
     let userDB = await UserRefrensi.findOne({
       _id: req.user._id,
       org: req.user.org,
@@ -746,7 +804,6 @@ router.get(
 
     userDB = {
       ...userDB,
-      department: myDepartment,
     };
 
     return res.json({
@@ -857,10 +914,14 @@ router.post("/createAppUser", authenticate, async (req, res) => {
 
     let phoneFormated;
     if (phone?.trim() != "") {
-      if (phone.startsWith("+62")) {
-        phoneFormated = phone;
+      if (phone.startsWith("+62") || phone.startsWith("62")) {
+        if (phone.startsWith("+")) {
+          phoneFormated = phone.slice(1);
+        } else {
+          phoneFormated = phone;
+        }
       } else if (phone.startsWith("0")) {
-        phoneFormated = `+62${phone.slice(1)}`;
+        phoneFormated = `62${phone.slice(1)}`;
       }
     } else {
       return res.status(400).json({

@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 
+//depracated, departement tidak diperlukan lagi
 const departmentSchema = new mongoose.Schema({
   name: {
     type: String,

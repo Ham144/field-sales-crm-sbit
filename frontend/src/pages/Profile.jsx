@@ -257,18 +257,6 @@ const Profile = () => {
                     {userInfo?.role || "N/A"}
                   </p>
                 </div>
-                {/* department Card */}
-                <div className=" backdrop rounded-lg p-5 shadow-sm border border-gray-200 dark:border-gray-700">
-                  <div className="flex items-center gap-3 mb-2">
-                    <Hotel className="w-6 h-6 text-balance-500" />
-                    <h4 className="text-lg font-semibold text-primary-content dark:text-gray-300">
-                      Department
-                    </h4>
-                  </div>
-                  <p className="text-xl font-bold text-secondary-content text-start dark:text-gray-100 capitalize">
-                    {userInfo?.department?.name || "N/A"}
-                  </p>
-                </div>
                 {/* description Card */}
                 <div className=" backdrop rounded-lg p-5 shadow-sm border border-gray-200 dark:border-gray-700">
                   <div className="flex items-center gap-3 mb-2">

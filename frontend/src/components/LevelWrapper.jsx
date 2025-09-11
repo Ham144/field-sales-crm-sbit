@@ -13,7 +13,7 @@ const LevelWrapper = () => {
   const navigate = useNavigate();
   const hasFetchedUserInfoOnMount = useRef(false); // Flag untuk melacak fetch awal
 
-  const publicPaths = ["/login", "/about"];
+  const publicPaths = ["/login", "/about", "/verify-otp-wa"];
   const adminOnlyPaths = [
     "/management/flow",
     "/management/users",

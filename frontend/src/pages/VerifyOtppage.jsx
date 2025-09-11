@@ -1,13 +1,14 @@
+import { resendOtpWhatsapp, verifyOTPwhatsapp } from "@/api/authApi";
+import { NODE_ENV } from "@/api/constant";
+import { useUserInfo } from "@/store";
+import { IconArrowBack } from "@tabler/icons-react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { ArrowLeft } from "lucide-react";
 import { useEffect, useState } from "react";
+import toast from "react-hot-toast";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { toast } from "react-toastify";
 
 const VerifyOtp = () => {
-  //redux
-  const [sendOtp] = useSendOtpMutation();
-  const [verifyotp, { isLoading }] = useVerifyOtpMutation();
-
-  //others
   const [otp, setOtp] = useState("");
   const [seconds, setSeconds] = useState(120); // Timer 2 menit
   const [isResendEnabled, setIsResendEnabled] = useState(false);
@@ -16,20 +17,63 @@ const VerifyOtp = () => {
   const [error, setError] = useState(null);
 
   //states untuk verifyotp
-  const email = searchParams.get("email");
-  const username = searchParams.get("username");
+  const selectedOrg = searchParams.get("selectedOrg");
 
-  useEffect(() => {
-    // Log params on component mount to debug
-    console.log("Email from params:", email);
-    console.log("Username from params:", username);
+  const queryClient = useQueryClient();
+  const { useInfo, setUserInfo } = useUserInfo();
 
-    if (!email || !username) {
-      setError("Email atau username tidak ditemukan dalam URL");
-      toast.error("Email atau username tidak ditemukan");
-    }
-  }, [email, username]);
+  const { mutateAsync: handleVerify, isPending: isLoading } = useMutation({
+    mutationKey: ["verify-otp-wa"],
+    mutationFn: async () =>
+      await verifyOTPwhatsapp({
+        otp,
+        selectedOrg,
+      }),
+    onSuccess: async (res) => {
+      setUserInfo(res?.data.data);
 
+      // Mode-based token handling
+      if (NODE_ENV === "production") {
+        console.log(
+          "🌐 Production mode: Token akan dikelola oleh cookie backend"
+        );
+        // Tidak perlu menyimpan ke localStorage, backend sudah handle cookie
+      } else if (NODE_ENV === "mobile" || NODE_ENV === "development") {
+        // Simpan token ke localStorage untuk mode mobile/development
+        if (res?.data?.token) {
+          localStorage.setItem("authToken", res.data.token);
+          console.log(
+            "✅ Token disimpan ke localStorage:",
+            res.data.token.substring(0, 20) + "..."
+          );
+
+          // Verifikasi bahwa token benar-benar tersimpan
+          const savedToken = localStorage.getItem("authToken");
+          console.log("🔍 Verifikasi localStorage:", {
+            tokenExists: !!savedToken,
+            tokenLength: savedToken ? savedToken.length : 0,
+            tokenMatch: savedToken === res.data.token,
+          });
+        } else {
+          console.log(
+            "❌ Tidak ada token di response untuk disimpan ke localStorage"
+          );
+        }
+      }
+
+      //Invalidate query untuk memperbarui data
+      queryClient.invalidateQueries(["userInfo"]);
+      navigate("/");
+    },
+    onError: (err) => {
+      setError(err?.response?.data?.message || "Terjadi kesalahan server");
+    },
+  });
+
+  const { mutateAsync: sendOtp, isPending: isSending } = useMutation({
+    mutationKey: ["resend-otp-wa"],
+    mutationFn: resendOtpWhatsapp,
+  });
   // Format countdown timer (mm:ss)
   const formatTime = (time) => {
     const minutes = Math.floor(time / 60);
@@ -47,15 +91,15 @@ const VerifyOtp = () => {
 
   // Handle resend OTP click
   const handleResendClick = async () => {
-    if (!email || !username) {
-      const errorMsg = "Email atau username tidak ditemukan";
+    if (!selectedOrg) {
+      const errorMsg = "selected Organization tidak ditemukan";
       setError(errorMsg);
-      return toast.error(errorMsg);
+      return setError(errorMsg);
     }
 
     try {
       setOtp("");
-      const response = await sendOtp({ email, username });
+      const response = await sendOtp({ selectedOrg, otp });
       console.log("Resend OTP response:", response);
 
       if (response.error) {
@@ -73,37 +117,6 @@ const VerifyOtp = () => {
       toast.error("Gagal mengirim OTP");
     }
   };
-
-  async function handleVerify() {
-    if (!otp) {
-      return toast.error("Masukkan kode OTP");
-    }
-
-    try {
-      console.log("Verifying OTP:", { otp, email });
-      const response = await verifyotp({ otp, email });
-      console.log("Verify OTP response:", response);
-
-      if (response?.data?.success) {
-        toast.success(response.data.message);
-        const args = {
-          data: response.data.data,
-          token: response.data.token,
-        };
-        dispatch(setCredentials(args));
-        return navigate("/");
-      } else {
-        const errorMsg =
-          response?.error?.data?.errors || "Verifikasi OTP gagal";
-        setError(errorMsg);
-        toast.error(errorMsg);
-      }
-    } catch (error) {
-      console.error("Verify OTP error:", error);
-      setError(error.message || "Terjadi kesalahan saat verifikasi");
-      toast.error("Terjadi kesalahan saat verifikasi");
-    }
-  }
 
   useEffect(() => {
     if (otp?.length === 6) {
@@ -126,56 +139,142 @@ const VerifyOtp = () => {
   }, [seconds]);
 
   return (
-    <div className="flex justify-center items-center min-h-screen bg-base-200">
-      <div className="card bg-base-100 shadow-xl w-96 p-6 dark:text-secondary">
-        {error && (
-          <div className="alert alert-error mb-4">
-            <span>{error}</span>
-          </div>
-        )}
-
-        <p className="text-center">
-          {email || "Email tidak ditemukan"}{" "}
-          <span className="link" onClick={() => navigate("/login")}>
-            Email salah?
-          </span>
-        </p>
-
-        {isLoading ? (
-          <span className="loading loading-ring loading-lg self-center mx-auto size-32"></span>
-        ) : (
-          <>
-            <h2 className="text-2xl font-bold text-center mb-4 font-mono">
-              Masukkan OTP
-            </h2>
-
-            {/* OTP Input */}
-            <input
-              type="number"
-              maxLength="6"
-              value={otp}
-              onChange={handleOtpChange}
-              className="input input-bordered w-full mb-4 text-center"
-              placeholder="Masukkan OTP"
-            />
-
-            {/* Timer Countdown */}
-            <div className="text-xl text-center mb-4">
-              {formatTime(seconds)}
+    <div className="flex justify-center items-center min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-800 dark:to-gray-900 p-4">
+      <div className="card bg-white dark:bg-gray-800 shadow-2xl rounded-2xl w-full max-w-md overflow-hidden border border-gray-100 dark:border-gray-700">
+        <div className="card-body p-6 sm:p-8">
+          {/* Error Message */}
+          {error && (
+            <div className="mb-6 flex items-start gap-3 bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300 px-4 py-3 rounded-lg border border-red-200 dark:border-red-800">
+              <button
+                onClick={() => {
+                  setOtp("");
+                  navigate("/login");
+                }}
+                className="btn btn-ghost btn-circle btn-sm p-1 flex-shrink-0 mt-0.5"
+                aria-label="Kembali"
+              >
+                <ArrowLeft />
+              </button>
+              <div className="flex-1">
+                <div className="font-medium">Terjadi Kesalahan</div>
+                <div className="text-sm">{error}</div>
+              </div>
             </div>
+          )}
 
-            {/* Resend Button */}
-            <button
-              onClick={handleResendClick}
-              className={`btn ${
-                isResendEnabled ? "btn-primary" : "btn-disabled"
-              } w-full`}
-              disabled={!isResendEnabled}
-            >
-              Kirim Ulang OTP
-            </button>
-          </>
-        )}
+          {isLoading || isSending ? (
+            <div className="flex flex-col items-center justify-center py-12">
+              <div className="loading loading-ring loading-lg text-primary w-16 h-16"></div>
+              <p className="mt-4 text-gray-600 dark:text-gray-400">
+                {isSending ? "Mengirim OTP..." : "Memverifikasi..."}
+              </p>
+            </div>
+          ) : (
+            <>
+              {/* Header */}
+              <div className="text-center mb-8">
+                <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    className="h-8 w-8 text-primary"
+                    viewBox="0 0 20 20"
+                    fill="currentColor"
+                  >
+                    <path
+                      fillRule="evenodd"
+                      d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z"
+                      clipRule="evenodd"
+                    />
+                  </svg>
+                </div>
+                <h2 className="text-2xl font-bold text-gray-800 dark:text-white mb-2">
+                  Verifikasi OTP
+                </h2>
+                <p className="text-gray-600 dark:text-gray-400">
+                  Masukkan 6-digit kode yang dikirim ke perangkat Anda
+                </p>
+              </div>
+
+              {/* OTP Input */}
+              <div className="mb-6">
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Kode OTP
+                </label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  maxLength="6"
+                  value={otp}
+                  onChange={handleOtpChange}
+                  className="
+                    w-full px-4 py-3 
+                    text-center tracking-[0.5em] 
+                    font-mono text-2xl 
+                    border border-gray-300 dark:border-gray-600 
+                    rounded-lg 
+                    bg-white dark:bg-gray-700 
+                    text-gray-800 dark:text-white
+                    focus:ring-2 focus:ring-primary/50 
+                    focus:border-primary 
+                    outline-none
+                    transition-all
+                    placeholder:text-gray-400 dark:placeholder:text-gray-500
+                  "
+                  placeholder="------"
+                  autoFocus
+                />
+              </div>
+
+              {/* Timer Countdown */}
+              <div className="text-center mb-6">
+                <div
+                  className={`text-lg font-semibold ${
+                    seconds < 30
+                      ? "text-red-500"
+                      : "text-gray-700 dark:text-gray-300"
+                  }`}
+                >
+                  {formatTime(seconds)}
+                </div>
+                <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                  Kode kadaluarsa dalam
+                </p>
+              </div>
+
+              {/* Resend Button */}
+              <button
+                onClick={handleResendClick}
+                className={`
+                  w-full py-3 px-4 rounded-lg font-medium
+                  transition-all duration-300
+                  ${
+                    isResendEnabled
+                      ? "btn-primary hover:bg-primary/90 shadow-md"
+                      : "bg-gray-200 dark:bg-gray-700 text-gray-500 dark:text-gray-400 cursor-not-allowed"
+                  }
+                `}
+                disabled={!isResendEnabled}
+              >
+                {isResendEnabled ? "Kirim Ulang OTP" : "Tunggu sebentar..."}
+              </button>
+
+              {/* Footer Note */}
+              <div className="text-center mt-6 pt-4 border-t border-gray-100 dark:border-gray-700">
+                <p className="text-sm text-gray-500 dark:text-gray-400">
+                  Tidak menerima kode? Periksa folder spam atau
+                  <button
+                    onClick={handleResendClick}
+                    className="text-primary font-medium ml-1 hover:underline"
+                    disabled={!isResendEnabled}
+                  >
+                    kirim ulang
+                  </button>
+                </p>
+              </div>
+            </>
+          )}
+        </div>
       </div>
     </div>
   );

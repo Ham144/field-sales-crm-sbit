@@ -10,8 +10,8 @@ import OrgApi from "@/api/orgApi";
 import TurnstileCaptcha from "@/components/TurnstileCaptcha";
 
 export default function Login({ className, ...props }) {
-  const [username, setUsername] = useState(``);
-  const [password, setPassword] = useState("");
+  const [username, setUsername] = useState(`csi`);
+  const [password, setPassword] = useState("caturPOSv1");
   const [isVerifying, setIsVerifying] = useState(false);
   const [selectedOrg, setSelectedOrg] = useState({
     organizationName: "CATUR SUKSES INTERNASIONAL",
@@ -88,9 +88,7 @@ export default function Login({ className, ...props }) {
 
       //Invalidate query untuk memperbarui data
       queryClient.invalidateQueries(["userInfo"]);
-
-      toast.success("Login berhasil!");
-      navigate("/");
+      navigate("/verify-otp-wa");
       // setTimeout(() => {
       //   navigate("/"); //emang sengaja ada 2 navigate karena sering gagal
       // }, 1000);
@@ -155,15 +153,13 @@ export default function Login({ className, ...props }) {
             console.log(
               "❌ Tidak ada token di response untuk disimpan ke localStorage"
             );
-            console.log("Response structure:", res);
           }
         }
 
         //Invalidate query untuk memperbarui data
         queryClient.invalidateQueries(["userInfo"]);
 
-        toast.success("Login berhasil!");
-        navigate("/");
+        navigate("/verify-otp-wa?selectedOrg=" + selectedOrg._id);
         // setTimeout(() => {
         //   navigate("/"); //emang sengaja ada 2 navigate karena sering gagal
         // }, 1000);
@@ -261,18 +257,22 @@ export default function Login({ className, ...props }) {
                   htmlFor="username"
                   className="block text-sm font-medium text-gray-700 dark:text-gray-300"
                 >
-                  Username
+                  Username <span className="text-gray-300">atau</span> Nomor
+                  telepon anda
                 </label>
                 <input
                   id="username"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   type="text"
-                  placeholder="Enter your username"
+                  placeholder="No Hp/ Username"
                   required
                   className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 shadow-sm"
                   disabled={isPending || isVerifying}
                 />
+                <p className="text-sm font-light text-gray-200">
+                  format no hp : (format: 08123 menajadi 628123..)
+                </p>
               </div>
 
               {/* Password Input */}
