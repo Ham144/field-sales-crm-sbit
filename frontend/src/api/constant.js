@@ -1,4 +1,4 @@
-const DEV_URL = "http://192.168.169.12:1990";
+const DEV_URL = "";
 let PROD_URL = "production belum ada";
 
 // Set NODE_ENV berdasarkan kondisi
@@ -11,8 +11,8 @@ export const NODE_ENV = "development"; //nyimpan token di localStorage
 export const BASE_URL = NODE_ENV === "production" ? PROD_URL : DEV_URL;
 export let siteKeyCloudflare = "0x4AAAAAABm0ajGlobtbdIIR";
 
-export const APP_NAME = "E-Form SNB";
-export const APP_DESC = "Sistem Workflow tracking status SNB";
+export const APP_NAME = "SMD Web-app";
+export const APP_DESC = "Sistem Workflow Distribusi builder & SMD logs";
 export const NAMAPERUSAHAAN = "PT. Catur Sukses Internasional";
 
 export const initialTempSourceData = {
@@ -20,3 +20,33 @@ export const initialTempSourceData = {
   desc: "",
   keys: [],
 };
+
+export const tipeInputs = [
+  "text",
+  "number",
+  "date",
+  "signature",
+  "image",
+  "pdf",
+  "table",
+  "select",
+  "multipleCheckbox",
+  "textArea",
+  "helper",
+  "put order",
+];
+
+export const bulan = [
+  "jan",
+  "feb",
+  "mar",
+  "apr",
+  "may",
+  "jun",
+  "jul",
+  "aug",
+  "sep",
+  "oct",
+  "nov",
+  "dec",
+];

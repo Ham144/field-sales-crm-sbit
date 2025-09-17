@@ -3,6 +3,7 @@ import {
   ArrowUpFromLine,
   Link,
   MessageSquareText,
+  ShoppingCart,
 } from "lucide-react";
 import ModalShowTips from "./ModalShowTips";
 import React, { useState } from "react";
@@ -30,6 +31,7 @@ import {
 import ModalCreateSourceData from "./ModalCreateSourceData";
 import LogicModal from "./LogicModal";
 import { useEditor } from "@/store";
+import { tipeInputs } from "@/api/constant";
 
 function InputItem({
   input,
@@ -95,6 +97,8 @@ function InputItem({
         return <List size={18} />;
       case "multipleCheckbox":
         return <CheckSquare size={18} />;
+      case "put order":
+        return <ShoppingCart size={18} />;
       default:
         return <FileText size={18} />;
     }
@@ -219,19 +223,7 @@ function InputItem({
               }}
               className="select select-bordered w-full pl-10 bg-gray-50 dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors duration-200"
             >
-              {[
-                "text",
-                "number",
-                "date",
-                "signature",
-                "image",
-                "pdf",
-                "table",
-                "select",
-                "multipleCheckbox",
-                "textArea",
-                "helper",
-              ].map((t) => (
+              {tipeInputs.map((t) => (
                 <option key={t} value={t}>
                   {t.charAt(0).toUpperCase() +
                     t.slice(1).replace(/([A-Z])/g, " $1")}

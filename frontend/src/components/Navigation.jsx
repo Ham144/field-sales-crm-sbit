@@ -18,7 +18,7 @@ const SideDrawer = ({ children }) => {
       path: "/kunjungan",
     },
     {
-      name: "Order List",
+      name: "Hasil Kunjungan",
       icon: <TextSearch className="w-6 h-6" />,
       path: "/process",
     },

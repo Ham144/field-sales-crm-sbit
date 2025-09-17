@@ -95,3 +95,14 @@ export const useCoordinate = create((set) => ({
   setUserPos: (coords) => set({ userPos: coords }),
   //absensi end
 }));
+
+export const useUnfinishedList = create((set) => ({
+  unfinished: [],
+  isLoading: false,
+  lastUpdated: null,
+  isOpen: false,
+  setIsOpen: (bool) => set({ isOpen: bool }),
+  setUnfinished: (unfinished) => set({ unfinished, lastUpdated: new Date() }),
+  setIsLoading: (isLoading) => set({ isLoading }),
+  clearUnfinished: () => set({ unfinished: [], lastUpdated: null }),
+}));

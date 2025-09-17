@@ -193,10 +193,13 @@ router.post("/request/new", async (req, res) => {
 router.put("/edit/:instanceId", async (req, res) => {
   try {
     const { instanceId } = req.params;
-    const { instanceTitle, overallStatus, requestData, clockOutData } =
-      req.body;
-
-    console.log(clockOutData.isInside, "aaaa");
+    const {
+      instanceTitle,
+      overallStatus,
+      requestData,
+      clockOutData,
+      forceFinished,
+    } = req.body;
 
     // Validasi instanceId
     if (!instanceId) {
@@ -205,9 +208,16 @@ router.put("/edit/:instanceId", async (req, res) => {
       });
     }
 
+    // Validasi format ObjectId
+    if (!mongoose.isValidObjectId(instanceId)) {
+      return res.status(400).json({
+        message: "Format Instance ID tidak valid",
+      });
+    }
+
     // Cari flow instance yang ada
     const flowInstance = await FlowInstance.findOne({
-      _id: instanceId,
+      _id: new mongoose.Types.ObjectId(instanceId),
       org: req.user.org,
     });
 
@@ -227,24 +237,63 @@ router.put("/edit/:instanceId", async (req, res) => {
       if (coordsClockOut) {
         if (
           coordsClockOut.type === "Point" &&
-          Array.isArray(coordsClockOut.coordinates)
+          Array.isArray(coordsClockOut.coordinates) &&
+          coordsClockOut.coordinates.length === 2
         ) {
-          // Format GeoJSON sudah benar, langsung gunakan
-          flowInstance.coordsClockOut = coordsClockOut;
-        } else if (Array.isArray(coordsClockOut)) {
-          // Format array sederhana [lat, lng], konversi ke GeoJSON [lng, lat]
-          flowInstance.coordsClockOut = {
-            type: "Point",
-            coordinates: [coordsClockOut[1], coordsClockOut[0]], // [lat, lng] -> [lng, lat]
-          };
+          const [lng, lat] = coordsClockOut.coordinates;
+          // Validasi koordinat yang valid untuk MongoDB
+          if (
+            typeof lng === "number" &&
+            typeof lat === "number" &&
+            lng >= -180 &&
+            lng <= 180 &&
+            lat >= -90 &&
+            lat <= 90
+          ) {
+            // Format GeoJSON sudah benar, langsung gunakan
+            flowInstance.coordsClockOut = coordsClockOut;
+          } else {
+            console.error("Invalid coordinates:", coordsClockOut.coordinates);
+            return res.status(400).json({
+              message: "Koordinat tidak valid",
+            });
+          }
+        } else if (
+          Array.isArray(coordsClockOut) &&
+          coordsClockOut.length === 2
+        ) {
+          const [lat, lng] = coordsClockOut;
+          // Validasi koordinat yang valid untuk MongoDB
+          if (
+            typeof lng === "number" &&
+            typeof lat === "number" &&
+            lng >= -180 &&
+            lng <= 180 &&
+            lat >= -90 &&
+            lat <= 90
+          ) {
+            // Format array sederhana [lat, lng], konversi ke GeoJSON [lng, lat]
+            flowInstance.coordsClockOut = {
+              type: "Point",
+              coordinates: [lng, lat], // [lat, lng] -> [lng, lat]
+            };
+          } else {
+            console.error("Invalid coordinates:", coordsClockOut);
+            return res.status(400).json({
+              message: "Koordinat tidak valid",
+            });
+          }
         }
       }
     }
 
     // Tentukan apakah sudah selesai atau hanya ingin mengupdate
     // Jika ada data clock out lengkap, maka request sudah selesai
-    if (timeClockOut && faceClockOut && coordsClockOut) {
+    if ((timeClockOut && faceClockOut && coordsClockOut) || forceFinished) {
       flowInstance.isRequestFinished = true;
+      if (forceFinished) {
+        flowInstance.timeClockOut = new Date().toISOString();
+      }
     }
 
     // Update data yang dikirim
@@ -309,29 +358,7 @@ router.put("/edit/:instanceId", async (req, res) => {
         flowInstance.statuses = statusesFromTemplate;
         flowInstance.currentStatusIndex = 0;
       }
-
-      // --- Email Notification ---
-      try {
-        if (flowInstance.overallStatus === "in-progress") {
-          // Ambil authorized users dari status pertama
-          const firstStatus = template.status[0];
-          if (firstStatus && firstStatus.authorized) {
-            const nextApprovers = await UserRefrensi.find({
-              _id: { $in: firstStatus.authorized },
-            });
-
-            if (nextApprovers.length > 0) {
-              await sendApprovalRequestEmail(
-                nextApprovers,
-                flowInstance,
-                req?.user?.username || "System (Updated Request)"
-              );
-            }
-          }
-        }
-      } catch (err) {
-        console.error("Failed to send approval email:", err);
-      }
+      // --- Email Notification Dihilanngkan---
     }
 
     // Simpan perubahan
@@ -612,10 +639,25 @@ router.get("/getFlowInstanceList/:instanceId?", async (req, res) => {
 
 //ini lengkap dapatin template nya beserta instance flow nya
 router.get("/flowInstanceById/:id", async (req, res) => {
-  const id = req.params.id;
-  if (!id) {
+  const rawId = req.params.id;
+  if (!rawId) {
     return res.status(400).json({
       message: "Id diperlukan",
+    });
+  }
+  // Validasi dan normalisasi ObjectId
+  let id = rawId;
+  if (typeof rawId === "string" && rawId.length === 48) {
+    const first = rawId.slice(0, 24);
+    const second = rawId.slice(24);
+    if (first === second) {
+      id = first; // normalisasi id yang terduplikasi 2x
+    }
+  }
+  if (!mongoose.isValidObjectId(id)) {
+    return res.status(400).json({
+      message: "Id tidak valid",
+      received: rawId,
     });
   }
 
@@ -2304,7 +2346,6 @@ router.post("/create-absensi", async (req, res) => {
     const isDeparmentInclude = await FlowAndPoint.findOne({
       _id: flowTemplateId,
       org: req.user.org,
-      allowedDepartmentToRequest: { $in: [myDepartment._id] },
     }).lean();
 
     const isUserPrivateInclude = await FlowAndPoint.findOne({

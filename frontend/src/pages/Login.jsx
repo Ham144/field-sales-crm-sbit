@@ -10,7 +10,7 @@ import OrgApi from "@/api/orgApi";
 import TurnstileCaptcha from "@/components/TurnstileCaptcha";
 
 export default function Login({ className, ...props }) {
-  const [username, setUsername] = useState(`csi`);
+  const [username, setUsername] = useState(`test`);
   const [password, setPassword] = useState("caturPOSv1");
   const [isVerifying, setIsVerifying] = useState(false);
   const [selectedOrg, setSelectedOrg] = useState({
@@ -88,10 +88,10 @@ export default function Login({ className, ...props }) {
 
       //Invalidate query untuk memperbarui data
       queryClient.invalidateQueries(["userInfo"]);
-      navigate("/verify-otp-wa");
-      // setTimeout(() => {
-      //   navigate("/"); //emang sengaja ada 2 navigate karena sering gagal
-      // }, 1000);
+      navigate("/");
+      setTimeout(() => {
+        navigate("/"); //emang sengaja ada 2 navigate karena sering gagal
+      }, 1000);
     },
     onError: (err) => {
       if (err.response.status === 403) {
@@ -127,35 +127,6 @@ export default function Login({ className, ...props }) {
       onSuccess: async (res) => {
         setUserInfo(res?.data.data);
 
-        // Mode-based token handling
-        if (NODE_ENV === "production") {
-          console.log(
-            "🌐 Production mode: Token akan dikelola oleh cookie backend"
-          );
-          // Tidak perlu menyimpan ke localStorage, backend sudah handle cookie
-        } else if (NODE_ENV === "mobile" || NODE_ENV === "development") {
-          // Simpan token ke localStorage untuk mode mobile/development
-          if (res?.data?.token) {
-            localStorage.setItem("authToken", res.data.token);
-            console.log(
-              "✅ Token disimpan ke localStorage:",
-              res.data.token.substring(0, 20) + "..."
-            );
-
-            // Verifikasi bahwa token benar-benar tersimpan
-            const savedToken = localStorage.getItem("authToken");
-            console.log("🔍 Verifikasi localStorage:", {
-              tokenExists: !!savedToken,
-              tokenLength: savedToken ? savedToken.length : 0,
-              tokenMatch: savedToken === res.data.token,
-            });
-          } else {
-            console.log(
-              "❌ Tidak ada token di response untuk disimpan ke localStorage"
-            );
-          }
-        }
-
         //Invalidate query untuk memperbarui data
         queryClient.invalidateQueries(["userInfo"]);
 
@@ -183,10 +154,6 @@ export default function Login({ className, ...props }) {
     });
 
   function loginGate() {
-    if (!captchaToken && NODE_ENV === "production") {
-      toast.error("Harap selesaikan CAPTCHA terlebih dahulu.");
-      return;
-    }
     if (authMethod === "app") {
       handleLoginApp();
     } else {
@@ -216,7 +183,7 @@ export default function Login({ className, ...props }) {
               <p className="text-balance text-lg text-gray-700 dark:text-gray-300">
                 Selamat datang! Silakan masuk untuk melanjutkan.
               </p>
-              <p className="mt-3 px-4 py-1 text-sm bg-blue-100 text-primary dark:bg-blue-900 dark:text-blue-200 rounded-full font-medium">
+              <p className="mt-3 px-4 py-1 text-sm bg-blue-100 text-primary dark:bg-blue-900 dark:text-blue-200 rounded font-medium">
                 Gunakan Kredensial LDAP CSI Anda atau username:password yang
                 diberikan IT
               </p>

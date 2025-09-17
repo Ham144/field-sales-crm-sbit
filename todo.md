@@ -4,7 +4,34 @@
 [x] add: clock in
 [x] add: clock out
 [x] add: fitur pencarian customer dengan qrcode
-[x] add: bisa progress berkala sebelum clock-out [x] add: melanjutkan kunjungan dari HOME(unfinished request) dan mencegah kunjungan baru jika masih ada belum clockout (unfinished request)
+[x] add: bisa progress berkala sebelum clock-out[x] add: melanjutkan kunjungan dari HOME(unfinished request) dan mencegah kunjungan baru jika masih ada belum clockout (unfinished request)
 [x] add: masuk dengan otp whatsapp
 [x] add: konfigurasi whatsapp otp
-[] add: fitur merge template status yang telah disiapkan
+
+#fitur dari bizom
+[x] tampilkan customer di area sekitar
+[x] rekoordinat titik jika salah
+
+//15-09-25
+[x] kompress tiap upload image jadi 70%
+[x] pilihan complete tanpa clock-out (simpan & selesai)
+[x] customer detail
+[x] setup PROD .25
+
+#fitur dari bizom
+[x] highlight status kunjungan 5 bulan terakhir
+
+[] modify : lengkapi customer-detail untuk menunjukan histori kunjungan, barang yang yang telah ada ditoko dan qty, brand2 apa saja di customer tersebut.
+
+#16-09-25
+[x] add: percantik print QR code dan sudah bisa di print thermal
+
+#yuli
+[x] add: fitur agenda untuk ngarahin SMD [customer,product tawaran, product wajib, todo, note, attachments] (bisa di assign multi-SMD)
+[x] add: target jumlah kunjungan hari ini ((agenda.tanggal == today).length)
+[] add: buat tipe sales order untuk membuat SO dan perlu konfirmasi
+[] add: fitur approve masal untuk hasil kunjungan dan jadi SO
+[] add: tidak bisa mendatangi customer yang sama pada satu hari oleh SMD lain
+[x] add: ganti catatan tambahan clockin menjadi planning (wajib)
+[] add: notif WA untuk rangkuman target kunjungan tiap SMD, yang berisikan [DurationStamp satu hari, data clock-in, jumlah kunjungan tercapai dan target kunjungan, produk yang SO qty jika ada]
+[] di flowInstance tampilin field [hasil kunjungan]

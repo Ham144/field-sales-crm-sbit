@@ -6,6 +6,9 @@ import React, { useState } from "react";
 import toast, { Toaster } from "react-hot-toast";
 import Pagination from "../components/Pagination";
 import CustomerApi from "@/api/CustomerApi";
+import ModalConfirmation from "@/components/ModalConfirmation";
+import { useNavigate } from "react-router";
+import PrinterDialog from "@/components/PrinterDialog";
 
 //setup coordinate
 const CustomerManagement = () => {
@@ -36,11 +39,7 @@ const CustomerManagement = () => {
     enabled: !!selectedCustomer?.No,
   });
 
-  //get qrcode
-  const { data: selectedCustomerQr } = useQuery({
-    queryKey: ["user", selectedCustomer],
-    queryFn: async () => {},
-  });
+  const navigate = useNavigate();
 
   const { data: customerList, isPending: isPendingCustomerList } = useQuery({
     queryKey: ["customers", searchKey, page, limit],
@@ -154,7 +153,9 @@ const CustomerManagement = () => {
                 {customerList?.data.map((item, index) => (
                   <tr
                     onClick={() => {
-                      document.getElementById("modal_show_qr").showModal();
+                      document
+                        .getElementById("Customer-Option-Menus")
+                        .showModal();
                       setSelectedCustomer(item);
                     }}
                     key={item._id}
@@ -190,7 +191,7 @@ const CustomerManagement = () => {
 
               <div className="modal-action">
                 <form method="dialog " className="flex gap-4">
-                  <button className="btn">Close</button>
+                  <button className="btn">Close Customer Paste</button>
                   <button
                     disabled={isPendingAddingCustomer}
                     onClick={handleAddCustomer}
@@ -292,7 +293,7 @@ const CustomerManagement = () => {
         <div className="modal-box">
           {/* header */}
           <div className=" flex items-center justify-between px-2">
-            <h3 className="font-bold text-lg">Here is your QR</h3>
+            <h3 className="font-bold text-lg">Berikut QR customer terkait</h3>
             <ScanQrCode />
 
             {/* main content */}
@@ -323,12 +324,80 @@ const CustomerManagement = () => {
                 }}
                 className="btn"
               >
-                Close
+                Tutup QR show
               </button>
             </form>
           </div>
         </div>
       </dialog>
+      <dialog id="Customer-Option-Menus" className="modal">
+        <div className="modal-box">
+          <h3 className="font-bold text-lg">Customer Option Menus</h3>
+          <div className="flex flex-col gap-2">
+            <button
+              className="btn w-full"
+              onClick={() =>
+                navigate(`/customer-detail/${selectedCustomer?.No}`)
+              }
+            >
+              Lihat Customer Detail
+            </button>
+            <button
+              className="btn w-full"
+              onClick={() => {
+                document.getElementById("modal_show_qr").showModal();
+              }}
+            >
+              Tampilkan Customer QR
+            </button>
+            <button
+              onClick={() => {
+                document.getElementById("printer_dialog").showModal();
+              }}
+              className="btn"
+            >
+              Print Customer QR
+            </button>{" "}
+            <button
+              className="btn w-full"
+              onClick={() => {
+                document.getElementById("modal_customer_paste").showModal();
+              }}
+            >
+              Edit Customer
+            </button>
+            <button
+              className="btn w-full"
+              onClick={() => {
+                document.getElementById("modal_confirmation").showModal();
+              }}
+            >
+              Hapus Customer
+            </button>
+          </div>
+          <div className="modal-action">
+            <form method="dialog">
+              <button className="btn">Tutup Customer Option</button>
+            </form>
+          </div>
+        </div>
+      </dialog>
+      <ModalConfirmation
+        message="Apakah anda yakin untuk menghapus customer ini?"
+        onCancel={() => {
+          document.getElementById("Customer-Option-Menus").close();
+          document.getElementById("modal_confirmation").close();
+        }}
+        onConfirm={() => {
+          toast.error("Fitur belum tersedia");
+        }}
+        title="Hapus Customer"
+        key="modal_confirmation"
+      />
+      <PrinterDialog
+        key={"printer_dialog"}
+        selectedCustomer={selectedCustomer}
+      />
     </PengelolaSideBarMenu>
   );
 };

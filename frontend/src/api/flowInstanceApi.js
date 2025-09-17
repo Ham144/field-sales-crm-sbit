@@ -46,6 +46,7 @@ const flowInstanceApi = {
     overallStatus,
     requestData,
     clockOutData,
+    forceFinished,
   }) => {
     const res = await axiosInstance.put(
       `/api/flowInstance/edit/${instanceId}`,
@@ -54,6 +55,7 @@ const flowInstanceApi = {
         overallStatus,
         requestData,
         clockOutData,
+        forceFinished,
       }
     );
     return res.data;
@@ -207,7 +209,7 @@ const flowInstanceApi = {
     const res = await axiosInstance.get(`/api/flowInstance/getUnfinishedList`);
     return res.data;
   },
-  // Function untuk membuat absensi SNB
+  // Function untuk membuat absensi SMD
   createAbsensi: async (absensiData) => {
     const res = await axiosInstance.post(
       `/api/flowInstance/create-absensi`,

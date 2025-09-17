@@ -30,7 +30,12 @@ const VerifyOtp = () => {
         selectedOrg,
       }),
     onSuccess: async (res) => {
-      setUserInfo(res?.data.data);
+      console.log("🔍 Full response structure:", res);
+      console.log("🔍 NODE_ENV:", NODE_ENV);
+      console.log("🔍 res.data:", res?.data);
+      console.log("🔍 res.data.token:", res?.data?.token);
+
+      setUserInfo(res?.data?.data);
 
       // Mode-based token handling
       if (NODE_ENV === "production") {
@@ -39,31 +44,56 @@ const VerifyOtp = () => {
         );
         // Tidak perlu menyimpan ke localStorage, backend sudah handle cookie
       } else if (NODE_ENV === "mobile" || NODE_ENV === "development") {
-        // Simpan token ke localStorage untuk mode mobile/development
-        if (res?.data?.token) {
-          localStorage.setItem("authToken", res.data.token);
-          console.log(
-            "✅ Token disimpan ke localStorage:",
-            res.data.token.substring(0, 20) + "..."
-          );
+        console.log(
+          "🔧 Development/Mobile mode: Menyimpan token ke localStorage"
+        );
 
-          // Verifikasi bahwa token benar-benar tersimpan
-          const savedToken = localStorage.getItem("authToken");
-          console.log("🔍 Verifikasi localStorage:", {
-            tokenExists: !!savedToken,
-            tokenLength: savedToken ? savedToken.length : 0,
-            tokenMatch: savedToken === res.data.token,
-          });
+        // Simpan token ke localStorage untuk mode mobile/development
+        if (res?.token) {
+          try {
+            // Cek apakah localStorage tersedia
+            if (typeof Storage !== "undefined") {
+              localStorage.setItem("authToken", res.token);
+              console.log(
+                "✅ Token disimpan ke localStorage:",
+                res.token.substring(0, 20) + "..."
+              );
+
+              // Verifikasi bahwa token benar-benar tersimpan
+              const savedToken = localStorage.getItem("authToken");
+              console.log("🔍 Verifikasi localStorage:", {
+                tokenExists: !!savedToken,
+                tokenLength: savedToken ? savedToken.length : 0,
+                tokenMatch: savedToken === res.token,
+              });
+            } else {
+              console.error("❌ localStorage tidak tersedia di browser ini");
+            }
+          } catch (error) {
+            console.error("❌ Error menyimpan ke localStorage:", error);
+            console.error("Error details:", {
+              name: error.name,
+              message: error.message,
+              stack: error.stack,
+            });
+          }
         } else {
           console.log(
             "❌ Tidak ada token di response untuk disimpan ke localStorage"
           );
+          console.log("Response structure:", res);
+          console.log("Available keys in res:", Object.keys(res));
         }
+      } else {
+        console.log("❓ NODE_ENV tidak dikenali:", NODE_ENV);
       }
 
       //Invalidate query untuk memperbarui data
       queryClient.invalidateQueries(["userInfo"]);
       navigate("/");
+      setTimeout(() => {
+        navigate("/");
+      }, 1000);
     },
     onError: (err) => {
       setError(err?.response?.data?.message || "Terjadi kesalahan server");

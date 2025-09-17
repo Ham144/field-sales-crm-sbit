@@ -1,4 +1,5 @@
 import { Router } from "express";
+import phoneFormating from "../utils/phoneFormating.js";
 import generateTokenJWT from "../utils/generateTokenJWT.js";
 import UserRefrensi from "../models/User.model.js";
 import bcrypt from "bcryptjs";
@@ -8,8 +9,6 @@ import Org from "../models/Organization.model.js";
 import authorize from "../middlewares/authorize.js";
 import axios from "axios";
 import Department from "../models/Department.model.js";
-import jwt from "jsonwebtoken";
-import mongoose from "mongoose";
 import sendWa from "../utils/whatsappUtil.js";
 
 const router = Router();
@@ -348,13 +347,6 @@ router.post(
 
         await Org.findByIdAndUpdate(selectedOrg, updateData);
       }
-      if (!departementDB) {
-        departementDB = new Department({
-          name: userLDAP["physicalDeliveryOfficeName"],
-          org: selectedOrg,
-          members: [userDB._id],
-        });
-      }
 
       //jika user ada cek apakah email dan physicalDeliveryOfficeName diubah di AD maka update
       if (userDB.email !== userLDAP["mail"]) {
@@ -433,7 +425,7 @@ router.post(
           message: "User dengan phone tersebut sudah ada.",
         });
       }
-      return res.status(400).json({
+      return res.status(500).json({
         success: false,
         message: error.message,
       });
@@ -556,7 +548,7 @@ router.post(
     //kirim ke email yg raw
     const isSuccess = await sendWa({
       phone: userDB.phone,
-      message: `ada permintaan login di aplikasi SNB anda.\n\nOTP anda adalah:\n\`\`\`${generatedOtp}\`\`\`\n\nOTP berlaku 2 menit`,
+      message: String(generatedOtp),
     });
 
     if (!isSuccess) {
@@ -660,7 +652,7 @@ router.post("/resendOtpWhatsapp", async (req, res) => {
     const isSuccess = await sendWa({
       phone: userDB.phone,
       message:
-        `ada permintaan login di aplikasi SNB anda.\n\nOTP anda adalah:\n\`\`\`${otp}\`\`\`\n\nOTP berlaku 2 menit` +
+        `ada permintaan login di aplikasi SMD anda.\n\nOTP anda adalah:\n\`\`\`${otp}\`\`\`\n\nOTP berlaku 2 menit` +
         `tersisa ${userDB.otpTried + 1}/5 percobaan`,
     });
     if (!isSuccess) {
@@ -850,7 +842,7 @@ router.get(
     console.log(req.user.org);
     const userDBs = await UserRefrensi.find({
       org: req.user.org,
-    }).select("-password");
+    }).select("-password -otp -otpExpired -otpTried -createdAt -updatedAt");
 
     return res.json({
       success: true,
@@ -914,15 +906,7 @@ router.post("/createAppUser", authenticate, async (req, res) => {
 
     let phoneFormated;
     if (phone?.trim() != "") {
-      if (phone.startsWith("+62") || phone.startsWith("62")) {
-        if (phone.startsWith("+")) {
-          phoneFormated = phone.slice(1);
-        } else {
-          phoneFormated = phone;
-        }
-      } else if (phone.startsWith("0")) {
-        phoneFormated = `62${phone.slice(1)}`;
-      }
+      phoneFormated = phoneFormating(phone);
     } else {
       return res.status(400).json({
         message: "Phone field diperlukan untuk mengirim login",

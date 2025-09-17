@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useUserInfo, useCoordinate } from "@/store";
 import axiosInstance from "@/api/axiosInstance";
@@ -24,6 +24,9 @@ const AbsensiPage = () => {
   const { id: flowTemplateId } = useParams();
   const navigate = useNavigate();
   const { isInside, userPos } = useCoordinate();
+  //bawaan dari home
+  const [searchParams] = useSearchParams();
+  const customer = searchParams.get("customer");
 
   // State untuk absensi
   const [selectedCustomer, setSelectedCustomer] = useState(null);
@@ -42,13 +45,6 @@ const AbsensiPage = () => {
     }
     if (vid) vid.srcObject = null;
   };
-
-  useEffect(() => {
-    return () => {
-      setIsScanning(false);
-      stopStream();
-    };
-  }, []);
 
   // Query untuk customer list
   const { data: customerList, isPending: isPendingCustomerList } = useQuery({
@@ -96,9 +92,8 @@ const AbsensiPage = () => {
       return;
     }
 
-    if (!isInside && !note.trim()) {
-      toast.error("Anda berada di luar radius. Harap tambahkan catatan");
-      return;
+    if (!noteClockIn) {
+      return toast.error("Clock-in tidak boleh kosong");
     }
 
     if (!facePhoto) {
@@ -136,6 +131,33 @@ const AbsensiPage = () => {
       setFacePhoto(file);
     }
   };
+
+  useEffect(() => {
+    return () => {
+      setIsScanning(false);
+      stopStream();
+    };
+  }, []);
+
+  const getCustomerFromHome = async () => {
+    if (customer) {
+      try {
+        const res = await axiosInstance.post("/api/customer/getByNo", {
+          No: customer,
+        });
+        setSelectedCustomer(res?.data?.data);
+      } catch (error) {
+        console.error("Error getting customer:", error);
+        toast.error(
+          error?.response?.data?.message || "Gagal mengambil data customer"
+        );
+      }
+    }
+  };
+
+  useEffect(() => {
+    getCustomerFromHome();
+  }, [customer]);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-4 pb-20">
@@ -200,17 +222,36 @@ const AbsensiPage = () => {
                             if (code) {
                               setIsScanning(false);
                               stopStream();
-                              const res = await CustomerApi.scanQr(code);
-                              if (res?.data?._id) {
-                                setSelectedCustomer(res.data);
-                                setSearchKey("");
-                                toast.success("Customer dipilih dari QR");
+                              try {
+                                toast.loading("Memproses QR code...", {
+                                  id: "qr-processing",
+                                });
+                                const res = await CustomerApi.scanQr(code);
+                                toast.dismiss("qr-processing");
+
+                                if (res?.data?._id) {
+                                  setSelectedCustomer(res.data);
+                                  setSearchKey("");
+                                  toast.success("Customer dipilih dari QR");
+                                  return;
+                                }
+                                toast.error(
+                                  "QR tidak valid - data tidak ditemukan"
+                                );
+                                return;
+                              } catch (qrError) {
+                                toast.dismiss("qr-processing");
+                                const errorMsg =
+                                  qrError?.response?.data?.message ||
+                                  qrError?.message ||
+                                  "Gagal memproses QR";
+                                toast.error(errorMsg);
                                 return;
                               }
-                              toast.error("QR tidak valid");
-                              return;
                             }
-                          } catch {}
+                          } catch (detectError) {
+                            // Error dalam deteksi QR, lanjutkan scanning
+                          }
                           requestAnimationFrame(scanLoop);
                         };
                         requestAnimationFrame(scanLoop);
@@ -219,13 +260,27 @@ const AbsensiPage = () => {
                       // Fallback: paste payload
                       const payload = window.prompt("Paste QR payload:");
                       if (!payload) return;
-                      const res = await CustomerApi.scanQr(payload);
-                      if (res?.data?._id) {
-                        setSelectedCustomer(res.data);
-                        setSearchKey("");
-                        toast.success("Customer dipilih dari QR");
-                      } else {
-                        toast.error("QR tidak valid");
+                      try {
+                        toast.loading("Memproses QR code...", {
+                          id: "qr-processing-fallback",
+                        });
+                        const res = await CustomerApi.scanQr(payload);
+                        toast.dismiss("qr-processing-fallback");
+
+                        if (res?.data?._id) {
+                          setSelectedCustomer(res.data);
+                          setSearchKey("");
+                          toast.success("Customer dipilih dari QR");
+                        } else {
+                          toast.error("QR tidak valid - data tidak ditemukan");
+                        }
+                      } catch (qrError) {
+                        toast.dismiss("qr-processing-fallback");
+                        const errorMsg =
+                          qrError?.response?.data?.message ||
+                          qrError?.message ||
+                          "Gagal memproses QR";
+                        toast.error(errorMsg);
                       }
                     } catch (e) {
                       const msg =
@@ -243,27 +298,6 @@ const AbsensiPage = () => {
                     Scan QR
                   </label>
                 </button>
-                {isScanning && (
-                  <div className="mt-3">
-                    <video
-                      ref={videoRef}
-                      className="w-full rounded-lg border"
-                      muted
-                      playsInline
-                    ></video>
-                    <div className="flex gap-2 mt-2">
-                      <button
-                        className="btn btn-outline btn-sm"
-                        onClick={() => {
-                          setIsScanning(false);
-                          stopStream();
-                        }}
-                      >
-                        Berhenti
-                      </button>
-                    </div>
-                  </div>
-                )}
               </div>
 
               <div className="relative mb-4">
@@ -336,7 +370,63 @@ const AbsensiPage = () => {
                   </div>
                 )}
               </div>
+              {isScanning && (
+                <div className="mt-3">
+                  <video
+                    ref={videoRef}
+                    className="mx-auto h-96 w-96 rounded-lg border"
+                    muted
+                    playsInline
+                  ></video>
+                  <div className="flex gap-2 mt-2">
+                    <button
+                      className="btn w-full btn-outline btn-sm"
+                      onClick={() => {
+                        setIsScanning(false);
+                        stopStream();
+                      }}
+                    >
+                      Berhenti
+                    </button>
+                  </div>
+                </div>
+              )}
+              {/* Selected Customer Preview */}
+              {selectedCustomer && (
+                <div className="bg-gradient-to-r from-green-50 to-blue-50 p-5 rounded-xl shadow-md border border-green-200">
+                  <div className="flex items-center gap-3 mb-4">
+                    <div className="p-2 bg-green-100 rounded-lg">
+                      <WarehouseIcon className="text-green-600" size={20} />
+                    </div>
+                    <h3 className="text-lg font-semibold text-gray-800">
+                      Customer Terpilih
+                    </h3>
+                  </div>
+                  <div className="grid grid-cols-1 gap-4">
+                    <div className="bg-white p-4 rounded-lg border border-gray-200">
+                      <p className="text-sm font-medium text-gray-500 mb-1">
+                        Nama
+                      </p>
+                      <p className="text-lg font-semibold text-gray-900">
+                        {selectedCustomer.Name}
+                      </p>
+                    </div>
+                    <div className="bg-white p-4 rounded-lg border border-gray-200">
+                      <p className="text-sm font-medium text-gray-500 mb-1">
+                        Nomor
+                      </p>
+                      <p className="text-lg font-semibold text-gray-900">
+                        {selectedCustomer.No}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
+          </div>
+
+          {/* Right Column - Map and Location */}
+          <div className="space-y-6">
             {/* Photo Capture */}
             {selectedCustomer && (
               <div className="bg-white rounded-xl shadow-lg p-6">
@@ -382,7 +472,7 @@ const AbsensiPage = () => {
                     <AlertCircle className="text-yellow-600" size={24} />
                   </div>
                   <h2 className="text-xl font-semibold text-gray-800">
-                    Catatan Tambahan (opsional)
+                    Planning / Note
                   </h2>
                 </div>
                 <textarea
@@ -393,42 +483,6 @@ const AbsensiPage = () => {
                 />
               </div>
             )}
-          </div>
-
-          {/* Right Column - Map and Location */}
-          <div className="space-y-6">
-            {/* Selected Customer Preview */}
-            {selectedCustomer && (
-              <div className="bg-gradient-to-r from-green-50 to-blue-50 p-5 rounded-xl shadow-md border border-green-200">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="p-2 bg-green-100 rounded-lg">
-                    <WarehouseIcon className="text-green-600" size={20} />
-                  </div>
-                  <h3 className="text-lg font-semibold text-gray-800">
-                    Customer Terpilih
-                  </h3>
-                </div>
-                <div className="grid grid-cols-1 gap-4">
-                  <div className="bg-white p-4 rounded-lg border border-gray-200">
-                    <p className="text-sm font-medium text-gray-500 mb-1">
-                      Nama
-                    </p>
-                    <p className="text-lg font-semibold text-gray-900">
-                      {selectedCustomer.Name}
-                    </p>
-                  </div>
-                  <div className="bg-white p-4 rounded-lg border border-gray-200">
-                    <p className="text-sm font-medium text-gray-500 mb-1">
-                      Nomor
-                    </p>
-                    <p className="text-lg font-semibold text-gray-900">
-                      {selectedCustomer.No}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            )}
-
             {/* Location Map */}
             {selectedCustomer &&
               selectedCustomer.location &&
@@ -445,13 +499,29 @@ const AbsensiPage = () => {
                         Status Lokasi
                       </h2>
                     </div>
-                    <button
-                      onClick={handleRefreshLocation}
-                      className="btn btn-outline btn-sm gap-2"
-                    >
-                      <RefreshCw className="w-4 h-4" />
-                      Refresh
-                    </button>
+                    <div className="flex flex-col gap-y-3 ">
+                      <button
+                        onClick={handleRefreshLocation}
+                        className="btn btn-outline btn-sm gap-2"
+                      >
+                        <RefreshCw className="w-4 h-4" />
+                        Refresh
+                      </button>
+                      <button
+                        onClick={() => {
+                          const confirm = window.confirm(
+                            "Konfirmasi untuk memperbarui toko ini sesuai lokasi anda? (akan ada persetujuan admin)"
+                          );
+                          if (confirm) {
+                            toast.error("fitur belum tersedia");
+                          }
+                        }}
+                        className="flex underline  btn-sm gap-2"
+                      >
+                        <MapPinIcon className="w-4 h-4" />
+                        Lokasi salah?
+                      </button>
+                    </div>
                   </div>
 
                   <Koordinat

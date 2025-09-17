@@ -13,12 +13,8 @@ const CustomerApi = {
     }
   },
   getAllCustomer: async () => {
-    try {
-      const res = await axiosInstance.get(`/api/customer/getAllCustomer`);
-      return res.data;
-    } catch (error) {
-      throw error.response?.data || error;
-    }
+    const res = await axiosInstance.get(`/api/customer/list`);
+    return res.data;
   },
   getCustomerQR: async (No) => {
     try {
@@ -37,6 +33,10 @@ const CustomerApi = {
     } catch (error) {
       throw error.response?.data || error;
     }
+  },
+  PostCustomerDetailByNo: async (No) => {
+    const res = await axiosInstance.post("/api/customer/getByNo", { No });
+    return res.data;
   },
 };
 

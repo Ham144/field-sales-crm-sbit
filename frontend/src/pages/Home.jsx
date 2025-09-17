@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   Package,
   History,
@@ -7,7 +7,7 @@ import {
   ChevronDown,
   Rocket,
 } from "lucide-react";
-import { APP_DESC, APP_NAME } from "@/api/constant";
+import { APP_DESC, APP_NAME, bulan } from "@/api/constant";
 import { useNavigate } from "react-router-dom";
 import { useUserInfo } from "@/store";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -15,10 +15,13 @@ import flowInstanceApi from "@/api/flowInstanceApi";
 import OrgApi from "@/api/orgApi";
 import { switchOrg } from "@/api/authApi";
 import toast from "react-hot-toast";
+import axiosInstance from "@/api/axiosInstance";
 
 const Home = () => {
   const navigate = useNavigate();
   const { userInfo } = useUserInfo();
+
+  const [selectedCustomer, setSelectedCustomer] = useState("");
 
   const { data: orgList } = useQuery({
     queryKey: ["orgList"],
@@ -37,6 +40,37 @@ const Home = () => {
     },
   });
 
+  const {
+    data: customerAround,
+    isFetching: isFetchingCustomerAround,
+    error: customerAroundError,
+  } = useQuery({
+    queryKey: ["collectCustomerAround"],
+    queryFn: async () => {
+      const position = await new Promise((resolve, reject) => {
+        window.navigator.geolocation.getCurrentPosition(resolve, reject, {
+          enableHighAccuracy: true,
+          timeout: 10000,
+          maximumAge: 300000,
+        });
+      });
+      const res = await axiosInstance.get(
+        "/api/customer/collectCustomerAround",
+        {
+          params: {
+            latitude: position.coords.latitude,
+            longitude: position.coords.longitude,
+            maxDistance: 1000, // 1km radius (sesuai default backend)
+          },
+        }
+      );
+      return res.data;
+    },
+    enabled: !!userInfo._id, // Hanya jalankan jika user sudah login
+    refetchInterval: 60000, // Refresh setiap  1 menit
+    retry: 2,
+  });
+
   const quickActions = [
     {
       title: "Kunjungan Baru",
@@ -46,8 +80,8 @@ const Home = () => {
       path: "/kunjungan",
     },
     {
-      title: "Lihat Semua Kunjungan yang sedang berjalan",
-      description: "Lihat semua kunjungan anda disini",
+      title: "Lihat Semua Kunjungan yang belum di review",
+      description: "Lihat hasil kunjungan anda disini",
       icon: <History className="w-6 h-6" />,
       color: "bg-green-100 text-green-600",
       path: "/process?overallStatus=in-progress",
@@ -57,11 +91,6 @@ const Home = () => {
   const { data: myTasksQuery, isLoading } = useQuery({
     queryKey: ["myTasks"],
     queryFn: flowInstanceApi.getMyTasks,
-  });
-
-  const { data: unfinishedList, isPending: isPendingUnfinished } = useQuery({
-    queryKey: ["unfinished-request"],
-    queryFn: flowInstanceApi.getUnfinishedList,
   });
 
   if (switching) {
@@ -94,6 +123,249 @@ const Home = () => {
           <p className="text-secondary">{APP_DESC}</p>
         </div>
 
+        {/* Customer Area Sekitar */}
+        <div className="mb-8">
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+            <div>
+              <h2 className="text-xl text-start font-semibold text-primary-content">
+                Customer di Sekitar
+              </h2>
+              <p className="text-sm text-secondary-content">
+                Daftar customer dalam radius 1km dari lokasi Anda
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2 bg-blue-50 px-3 py-2 rounded-sm">
+              <div
+                className={`w-2 h-2 rounded-sm animate-pulse ${
+                  isFetchingCustomerAround ? "bg-blue-500" : "bg-green-500"
+                }`}
+              ></div>
+              <span className="text-xs font-medium text-blue-800">
+                {isFetchingCustomerAround
+                  ? "Memuat..."
+                  : `${customerAround?.data?.length || 0} Customer`}
+              </span>
+            </div>
+          </div>
+
+          {customerAroundError ? (
+            <div className="p-8 backdrop rounded-sm border border-red-200 text-center shadow-sm bg-red-50">
+              <div className="inline-flex items-center justify-center w-16 h-16 bg-red-100 rounded-sm mb-4">
+                <svg
+                  className="w-8 h-8 text-red-600"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2"
+                    d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                  />
+                </svg>
+              </div>
+              <h3 className="font-medium text-red-800 mb-1">
+                Gagal Mengambil Data Customer
+              </h3>
+              <p className="text-red-600 text-sm max-w-md mx-auto">
+                {customerAroundError.message ||
+                  "Tidak dapat mengakses lokasi atau server"}
+              </p>
+            </div>
+          ) : isFetchingCustomerAround ? (
+            <div className="grid place-items-center h-48 rounded-sm bg-gray-50">
+              <div className="flex flex-col items-center gap-3">
+                <div className="animate-spin rounded-sm h-10 w-10 border-t-2 border-b-2 border-blue-500"></div>
+                <span className="text-sm text-gray-500">
+                  Mengambil data customer...
+                </span>
+              </div>
+            </div>
+          ) : !customerAround?.data?.length ? (
+            <div className="p-8 backdrop rounded-sm border text-center shadow-sm">
+              <div className="inline-flex items-center justify-center w-16 h-16 bg-gray-100 rounded-sm mb-4">
+                <svg
+                  className="w-8 h-8 text-gray-400"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2"
+                    d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
+                  />
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2"
+                    d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
+                  />
+                </svg>
+              </div>
+              <h3 className="font-medium text-primary-content mb-1">
+                Tidak Ada Customer di Sekitar
+              </h3>
+              <p className="text-primary-content text-sm max-w-md mx-auto">
+                Tidak ada customer dalam radius 1km dari lokasi Anda saat ini
+              </p>
+            </div>
+          ) : (
+            <div className="glass rounded-sm shadow-sm border border-gray-200 overflow-hidden ">
+              {/* Table Header */}
+              <div className="grid max-md:hidden grid-cols-12 bg-gray-50 px-6 py-3 border-b border-gray-200">
+                <div className="col-span-4 text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Nama Customer
+                </div>
+                <div className="col-span-3 text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Jarak
+                </div>
+                <div className="col-span-5 text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Status
+                </div>
+              </div>
+
+              <div className="divide-y divide-gray-100 backdrop">
+                {customerAround?.data?.map((customer) => (
+                  <div
+                    key={customer._id}
+                    onClick={() => {
+                      setSelectedCustomer(customer);
+                      document.getElementById("customer-option").showModal();
+                    }}
+                    className="cursor-pointer transition-colors hover:bg-white"
+                  >
+                    {/* ✅ Mobile Card View */}
+                    <div className="block md:hidden p-4 space-y-2">
+                      {/* Nama Customer */}
+                      <div>
+                        <p className="font-medium text-gray-900 break-words">
+                          {customer.Name || "Nama tidak tersedia"}
+                        </p>
+                        <p className="text-xs text-gray-500">
+                          No: {customer.No}
+                        </p>
+                      </div>
+
+                      {/* Jarak */}
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-medium text-gray-900">
+                          {customer.distanceFormatted}
+                        </span>
+                        {customer.distanceKm < 0.1 && (
+                          <span className="inline-flex items-center px-2 py-1 text-xs font-medium text-yellow-800 bg-yellow-100 rounded-full">
+                            <svg
+                              className="w-3 h-3 mr-1"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth="2"
+                                d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                              />
+                            </svg>
+                            Dekat
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Kunjungan */}
+                      <div className="flex items-center gap-2">
+                        {customer.monthlyVisits?.map((visitCount, index) => (
+                          <div
+                            key={index}
+                            className="flex flex-col items-center"
+                          >
+                            <div
+                              className={`w-8 h-8 rounded-sm flex items-center justify-center text-xs font-medium ${
+                                visitCount > 0
+                                  ? "bg-blue-100 text-blue-800"
+                                  : "bg-gray-100 text-gray-500"
+                              }`}
+                            >
+                              {visitCount}
+                            </div>
+                            <span className="text-primary-content mt-2">
+                              {bulan[new Date().getMonth() - 4 + index]}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* ✅ Desktop Table/Grid View */}
+                    <div className="hidden md:grid md:grid-cols-12 md:px-6 md:py-4 md:items-center">
+                      {/* Nama Customer */}
+                      <div className="col-span-4">
+                        <p className="font-medium text-gray-900 text-wrap">
+                          {customer.Name || "Nama tidak tersedia"}
+                        </p>
+                        <p className="text-xs text-gray-500">
+                          No: {customer.No}
+                        </p>
+                      </div>
+
+                      {/* Jarak */}
+                      <div className="col-span-3 flex items-center gap-2">
+                        <span className="text-sm font-medium text-gray-900">
+                          {customer.distanceFormatted}
+                        </span>
+                        {customer.distanceKm < 0.1 && (
+                          <span className="inline-flex items-center px-2 py-1 text-xs font-medium text-yellow-800 bg-yellow-100 rounded-full">
+                            <svg
+                              className="w-3 h-3 mr-1"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth="2"
+                                d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                              />
+                            </svg>
+                            Dekat
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Kunjungan */}
+                      <div className="col-span-5 flex items-center gap-2">
+                        {customer.monthlyVisits?.map((visitCount, index) => (
+                          <div
+                            key={index}
+                            className="flex flex-col items-center"
+                          >
+                            <div
+                              className={`w-8 h-8 rounded-sm flex items-center justify-center text-xs font-medium ${
+                                visitCount > 0
+                                  ? "bg-blue-100 text-blue-800"
+                                  : "bg-gray-100 text-gray-500"
+                              }`}
+                            >
+                              {visitCount}
+                            </div>
+                            <span className="text-primary-content mt-2">
+                              {bulan[new Date().getMonth() - 4 + index]}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+
         {/* My Tasks Section - Enhanced Modern Table */}
         <div className="mb-12">
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
@@ -101,8 +373,8 @@ const Home = () => {
               <h2 className="text-xl text-start font-semibold text-primary-content">
                 Untuk Anda
               </h2>
-              <p className="text-sm text-secondary-content">
-                Daftar permintaan yang membutuhkan persetujuan Anda
+              <p className="text-sm text-secondary-content max-md:hidden">
+                Kelanjutan untuk anda
               </p>
             </div>
 
@@ -138,7 +410,6 @@ const Home = () => {
               </div>
             </div>
           </div>
-
           {/* tugas yang sedang berada di saya  */}
           {isLoading ? (
             <div className="grid place-items-center h-48 rounded-sm bg-gray-50">
@@ -253,104 +524,6 @@ const Home = () => {
               </div>
             </div>
           )}
-
-          {/* kunjungan yang belum selesai sepenuhnya */}
-          <div className="backdrop mt-5 rounded-sm shadow-sm border border-gray-200 overflow-hidden">
-            {unfinishedList?.data?.length > 0 ? (
-              <>
-                <h3 className="text-xl py-2 border-b w-96 mx-auto text-white font-light text-center">
-                  Kunjungan Belum Selesai
-                </h3>
-
-                {/* Table Header */}
-                <div className="grid grid-cols-12 bg-gray-50 px-6 py-3 border-b border-gray-200">
-                  <div className="col-span-2 text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Tanggal
-                  </div>
-                  <div className="col-span-3 text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Customer
-                  </div>
-                  <div className="col-span-3 text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Title
-                  </div>
-                  <div className="col-span-2 text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Requestor
-                  </div>
-                  <div className="col-span-2 text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Global Index
-                  </div>
-                </div>
-
-                {/* Table Rows */}
-                <div className="divide-y backdrop  divide-gray-100">
-                  {unfinishedList?.data?.map((unfinished) => (
-                    <div
-                      key={unfinished._id}
-                      onClick={() =>
-                        navigate(
-                          `/request/create/${unfinished.flowTemplate}?continue=true&instance=${unfinished._id}`
-                        )
-                      }
-                      className="grid grid-cols-12 px-6 py-4 items-center hover:bg-white transition-colors cursor-pointer group"
-                    >
-                      {/* Tanggal (pakai createdAt dari customer) */}
-                      <div className="col-span-2">
-                        <p className="text-xs text-gray-500">
-                          {new Date(
-                            unfinished.customer?.createdAt
-                          ).toLocaleDateString("id-ID", {
-                            day: "numeric",
-                            month: "short",
-                            year: "numeric",
-                          })}
-                        </p>
-                      </div>
-
-                      {/* Customer */}
-                      <div className="col-span-3">
-                        <p className="font-medium text-gray-900 truncate">
-                          {unfinished.customer?.Name}
-                        </p>
-                      </div>
-
-                      {/* Permintaan */}
-                      <div className="col-span-3">
-                        <p className="text-sm text-gray-700 truncate">
-                          {unfinished.instanceTitle || "Untitled"}
-                        </p>
-                      </div>
-
-                      {/* Requestor */}
-                      <div className="col-span-2">
-                        <p className="text-sm text-gray-700 truncate">
-                          {unfinished.requestedBy.username}
-                        </p>
-                      </div>
-
-                      {/* Global Index */}
-                      <div className="col-span-2">
-                        <p className="text-sm text-gray-700">
-                          {unfinished.globalIndex}
-                        </p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </>
-            ) : (
-              <div className="p-8  rounded-sm border text-center shadow-sm">
-                <div className="inline-flex items-center justify-center w-16 h-16 rounded-sm mb-4">
-                  <CheckCircle className="w-8 h-8 text-primary" />
-                </div>
-                <h3 className="font-medium text-primary-content mb-1">
-                  All caught up!
-                </h3>
-                <p className="text-primary-content text-sm max-w-md mx-auto">
-                  Tidak ada kunjungan anda yang belum selesai
-                </p>
-              </div>
-            )}
-          </div>
         </div>
 
         {/* Quick Actions - Startup Style */}
@@ -412,6 +585,134 @@ const Home = () => {
           </div>
         </div>
       </div>
+      <dialog id="customer-option" className="modal">
+        <div className="modal-box p-0 overflow-hidden">
+          {/* Header */}
+          <div className="bg-gradient-to-r from-gray-800 to-gray-900 text-white p-6">
+            <h3 className="font-bold text-xl">Customer Options</h3>
+            <p className="text-gray-300 text-sm mt-1">
+              Select an action for {selectedCustomer?.Name}
+            </p>
+          </div>
+
+          {/* Content */}
+          <div className="p-6">
+            <div className="grid grid-cols-1 gap-3">
+              <button
+                className="flex items-center justify-between p-4 rounded-lg border border-gray-200 hover:border-blue-500 hover:bg-blue-50 transition-all duration-200 group"
+                onClick={() => {
+                  navigate(`/kunjungan?customer=${selectedCustomer?.No}`);
+                }}
+              >
+                <div className="flex items-center">
+                  <div className="bg-blue-100 p-2 rounded-lg mr-3">
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      className="h-5 w-5 text-blue-600"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
+                      />
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
+                      />
+                    </svg>
+                  </div>
+                  <div className="text-left">
+                    <p className="font-medium text-gray-800">Buat Kunjungan</p>
+                    <p className="text-sm text-gray-500">
+                      Create a customer visit
+                    </p>
+                  </div>
+                </div>
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  className="h-5 w-5 text-gray-400 group-hover:text-blue-500 transition-colors"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M9 5l7 7-7 7"
+                  />
+                </svg>
+              </button>
+
+              <button
+                className="flex items-center justify-between p-4 rounded-lg border border-gray-200 hover:border-green-500 hover:bg-green-50 transition-all duration-200 group"
+                onClick={() =>
+                  navigate(`/customer-detail/${selectedCustomer?.No}`)
+                }
+              >
+                <div className="flex items-center">
+                  <div className="bg-green-100 p-2 rounded-lg mr-3">
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      className="h-5 w-5 text-green-600"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
+                      />
+                    </svg>
+                  </div>
+                  <div className="text-left">
+                    <p className="font-medium text-gray-800">Customer Detail</p>
+                    <p className="text-sm text-gray-500">
+                      View customer information
+                    </p>
+                  </div>
+                </div>
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  className="h-5 w-5 text-gray-400 group-hover:text-green-500 transition-colors"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M9 5l7 7-7 7"
+                  />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          {/* Footer */}
+          <div className="bg-gray-50 px-6 py-4 flex justify-end">
+            <form method="dialog">
+              <button className="px-4 py-2 text-gray-600 hover:text-gray-800 hover:bg-gray-200 rounded-lg transition-colors">
+                Close
+              </button>
+            </form>
+          </div>
+        </div>
+
+        {/* Modal backdrop */}
+        <form method="dialog" className="modal-backdrop">
+          <button>close</button>
+        </form>
+      </dialog>
     </div>
   );
 };

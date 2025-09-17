@@ -127,7 +127,7 @@ export default function PengelolaSideBarMenu({ children }) {
                 <NavLink
                   to={path}
                   className={({ isActive }) =>
-                    `flex items-center p-2 rounded-lg transition-all duration-200 ${
+                    `flex items-center mx-auto p-2 rounded-lg transition-all duration-200 ${
                       userInfo.role != "supertenant" &&
                       name == "supertenant" &&
                       "hidden"
@@ -139,7 +139,7 @@ export default function PengelolaSideBarMenu({ children }) {
                   }
                   title={!isOpen ? name : ""}
                 >
-                  <Icon className="w-5 h-5 flex-shrink-0" />
+                  <Icon />
                   <span
                     className={`ml-3 truncate transition-opacity duration-300 ${
                       isOpen ? "opacity-100" : "opacity-0 hidden"

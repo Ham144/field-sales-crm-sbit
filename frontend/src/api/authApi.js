@@ -30,8 +30,11 @@ export const getUserInfo = async () => {
     const response = await axiosInstance.get(`/api/auth/getUserInfo`);
     return response?.data;
   } catch (error) {
-    console.log(error);
-    return false;
+    // Jangan log error jika 401 karena itu normal saat user belum login
+    if (error.response?.status !== 401) {
+      console.log("getUserInfo error:", error);
+    }
+    return null; // Return null instead of false untuk konsistensi
   }
 };
 

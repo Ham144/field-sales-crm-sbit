@@ -272,7 +272,7 @@ const Profile = () => {
                 <div
                   className={`${
                     userInfo.authMethod != "app" && "hidden"
-                  }  dark:bg-gray-700 rounded-lg p-5 shadow-sm border border-gray-200 dark:border-gray-700`}
+                  }  dark:bg-gray-700 backdrop rounded-lg p-5 shadow-sm border border-gray-200 dark:border-gray-700`}
                 >
                   <div className="flex items-center gap-3 mb-2">
                     <IconLockPassword className="w-6 h-6 text-balance-500" />

@@ -67,8 +67,10 @@ axiosInstance.interceptors.response.use(
         }
 
         // Hanya redirect jika bukan request ke /login dan belum terlalu banyak redirect
+        // Dan pastikan tidak sedang di halaman login
         if (
           !originalRequest.url.includes("/login") &&
+          !window.location.pathname.includes("/login") &&
           redirectCount < MAX_REDIRECTS
         ) {
           redirectCount++;

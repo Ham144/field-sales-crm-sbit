@@ -5,7 +5,7 @@ import flowInstanceApi from "@/api/flowInstanceApi";
 import flowApi from "@/api/flowApi";
 import PreviewFlow from "@/components/PreviewFlow";
 import toast from "react-hot-toast";
-import { CheckCircle, Save, Trash } from "lucide-react";
+import { CheckCheck, CheckCircle, Save, Trash } from "lucide-react";
 import { useEffect, useState } from "react";
 import ClockOut from "@/components/ClockOut";
 import FileApi from "@/api/fileApi";
@@ -75,31 +75,27 @@ export default function RequestStartCreatePage() {
   const { mutateAsync: handleSubmitContinueRequest, isPending: sendingEmail } =
     useMutation({
       mutationKey: ["flowInstance", id],
-      mutationFn: async () => {
+      mutationFn: async ({ forceFinished }) => {
         let uploadRes;
-        try {
-          // Upload foto wajah clock out
-          const formData = new FormData();
-          formData.append("file", clockOutData.faceClockOut);
-          formData.append("tipe", "faceClockOut");
+        if (clockOutData?.faceClockOut) {
+          try {
+            // Upload foto wajah clock out
+            const formData = new FormData();
+            formData.append("file", clockOutData.faceClockOut);
+            formData.append("tipe", "faceClockOut");
 
-          uploadRes = await FileApi.uploadImage(formData);
-        } catch (error) {
-          const { faceClockOut, coordsClockOut, timeClockOut } = clockOutData;
-          if (faceClockOut && coordsClockOut && timeClockOut) {
-            return toast.error(
-              "Data absensi tidak cukup untuk menyelesaikan request"
-            );
+            uploadRes = await FileApi.uploadImage(formData);
+          } catch (error) {
+            console.log("upload failed");
           }
-          //jika clockOutData tidak ada maka skip saja
         }
 
         //masukkan data clockout terbaru ke clouckout
         clockOutData.coordsClockOut = {
           type: "Point",
-          coordinates: userPos, //jangan lupa inverse di  BE
+          coordinates: [userPos[1], userPos[0]], // [lat, lng] -> [lng, lat] untuk GeoJSON
         };
-        clockOutData.faceClockOut = uploadRes?.url;
+        clockOutData.faceClockOut = uploadRes?.url || clockOutData.faceClockOut;
         clockOutData.isInside = isInside;
         clockOutData.timeClockOut = new Date().toISOString();
 
@@ -109,15 +105,14 @@ export default function RequestStartCreatePage() {
           overallStatus,
           requestData,
           clockOutData,
+          forceFinished,
         });
         return res;
       },
       onSuccess: (res) => {
-        console.log(res);
-        toast.success(res?.message);
         //kembali instance Id
         setTimeout(() => {
-          navigate(`/process?isMyRequestOnlyQuery=true`);
+          window.location.href = "/process?isMyRequestOnlyQuery=true";
           resetRequestData();
         }, 500);
         setSelectedAuthorized([]);
@@ -136,6 +131,11 @@ export default function RequestStartCreatePage() {
       setFullRequestData(req);
     }
     setInstanceTitle(title);
+    if (flowInstanceData?.data?.requestData) {
+      setFullRequestData(flowInstanceData.data.requestData);
+      setOveralStatus(flowInstanceData.data.overallStatus);
+      setInstanceTitle(flowInstanceData.data.instanceTitle);
+    }
   }, [flowInstanceData, setFullRequestData, setInstanceTitle]);
 
   useEffect(() => {
@@ -181,21 +181,27 @@ export default function RequestStartCreatePage() {
           ) : (
             <Save className="w-5 h-5" />
           )}
-          {sendingEmail ? "Sedang Memeriksa.." : "Selesai"}
+          {sendingEmail ? "Sedang Memeriksa.." : "Update"}
         </button>
         {/* Clear Input Button */}
         <button
-          onClick={resetRequestData}
-          className="
-          flex-1 min-w-[150px] sm:min-w-[180px] px-6 py-3
-          bg-red-500 hover:bg-red-600 text-white font-semibold rounded-lg
+          disabled={sendingEmail}
+          onClick={async () => {
+            await handleSubmitContinueRequest({ forceFinished: true });
+          }}
+          className="rounded-sm flex-1 min-w-[150px] sm:min-w-[180px] px-6 py-3
+          bg-indigo-500 hover:bg-indigo-600 text-white font-semibold 
           shadow-md transition-all duration-300 ease-in-out
           flex items-center justify-center gap-2
-          focus:outline-none focus:ring-2 focus:ring-red-400 focus:ring-offset-2 dark:focus:ring-offset-gray-800"
+          focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:ring-offset-2 dark:focus:ring-offset-gray-800"
           aria-label="Clear all input fields"
         >
-          <Trash className="w-5 h-5" />
-          Bersihkan
+          {sendingEmail ? (
+            <span className="loading loading-ring loading-lg"></span>
+          ) : (
+            <CheckCheck className="w-5 h-5" />
+          )}
+          {sendingEmail ? "Sedang Memeriksa.." : "Simpan Dan Selesai"}
         </button>
         {/* Status Dropdown */}
         <div className="relative flex-1 min-w-[150px] sm:min-w-[180px]">
@@ -216,75 +222,12 @@ export default function RequestStartCreatePage() {
           </select>
           {/* Ikon panah kustom untuk dropdown */}
           <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-gray-700 dark:text-gray-300">
-            <CheckCircle className="w-5 h-5" />{" "}
+            <CheckCircle className="w-5 h-5" />
           </div>
         </div>
       </div>
 
       <div className="flex-1  overflow-y-auto px-2 pb-36 pt-2 custom-scrollbar">
-        {/* Untuk memilih authorized User  */}
-        <div
-          className={`flex flex-col my-6 p-4 bg-white rounded-xl shadow-lg border ${
-            authorizedOptionBlinking
-              ? "border-red-500 animate-bounce"
-              : "border-gray-200 dark:border-gray-700"
-          }`}
-        >
-          <p className="text-lg font-medium text-gray-700 mb-4 px-2">
-            Berikut Pilihan yang telah ditetapkan untuk pemberitahuan langsung
-            <span className="block text-sm text-gray-500 mt-1 font-normal">
-              (yang tidak dipilih juga dapat mengisi persetujuan sebagai
-              alternatif)
-            </span>
-          </p>
-
-          <div className="flex flex-wrap gap-3 p-2">
-            {flowData?.data.status[0].authorized.map(
-              (authorizedFirstStatus) => {
-                const isSelected = selectedAuthorized?.includes(
-                  authorizedFirstStatus._id
-                );
-                return (
-                  <button
-                    key={authorizedFirstStatus._id}
-                    className={`cursor-pointer px-5 py-2.5 rounded-full shadow-sm transition-all duration-300 flex-shrink-0 
-            flex items-center space-x-2 border-2
-            ${
-              isSelected
-                ? "bg-gradient-to-r from-blue-500 to-blue-600 text-white border-blue-700 shadow-md transform scale-105"
-                : "bg-white text-gray-700 hover:bg-blue-50 border-gray-200 hover:border-blue-300"
-            }`}
-                    onClick={() => {
-                      console.log("Selected ID:", authorizedFirstStatus._id);
-                      setSelectedAuthorized(authorizedFirstStatus._id);
-                    }}
-                  >
-                    <span className="font-medium">
-                      {authorizedFirstStatus.displayName ||
-                        authorizedFirstStatus.username}
-                    </span>
-                    {isSelected && (
-                      <span className="bg-white text-blue-600 rounded-full p-0.5">
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          className="h-4 w-4"
-                          viewBox="0 0 20 20"
-                          fill="currentColor"
-                        >
-                          <path
-                            fillRule="evenodd"
-                            d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                            clipRule="evenodd"
-                          />
-                        </svg>
-                      </span>
-                    )}
-                  </button>
-                );
-              }
-            )}
-          </div>
-        </div>{" "}
         {/* Added custom-scrollbar class */}
         <div className="mx-auto max-w-4xl space-y-4">
           <InformasiSistem

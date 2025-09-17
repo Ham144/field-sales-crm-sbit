@@ -9,7 +9,7 @@ import {
   takeOverUser,
 } from "@/api/authApi";
 import { toast, Toaster } from "react-hot-toast";
-import { Pencil, Plus, TrashIcon } from "lucide-react";
+import { Pencil, Plus, Send, TrashIcon } from "lucide-react";
 import DepartmentApi from "@/api/DepartmentApi";
 import axiosInstance from "@/api/axiosInstance";
 
@@ -34,6 +34,7 @@ export default function UserManagement() {
     isDisabled: false,
     authMethod: "app",
     department: "",
+    phone: "",
   });
   const [errors, setErrors] = useState({});
   const queryClient = useQueryClient();
@@ -122,6 +123,7 @@ export default function UserManagement() {
       isDisabled: false,
       authMethod: "app",
       department: "",
+      phone: "",
     });
     setErrors({});
   };
@@ -136,6 +138,7 @@ export default function UserManagement() {
       role: user.role,
       isDisabled: user.isDisabled,
       authMethod: user.authMethod,
+      phone: user.phone,
     });
     document.getElementById("new-user-edit-user").showModal();
   };
@@ -220,6 +223,20 @@ export default function UserManagement() {
       }
     }
   };
+
+  async function handleTestPhone() {
+    if (formData.phone?.trim().length < 7) {
+      toast.error("Masukkan nomor whatsapp yang benar");
+    }
+    const res = await axiosInstance.post("/api/whatsapp/test", {
+      phone: formData.phone,
+    });
+    if (res.status == 200) {
+      toast.success("Nomor Whatsapp berhasil diuji");
+    } else {
+      toast.error(res?.response?.data?.message || "Ggagl diuji");
+    }
+  }
 
   useEffect(() => {
     if (!users?.data) return;
@@ -593,22 +610,47 @@ export default function UserManagement() {
             {/* phone Field */}
             <div className="form-control">
               <label className="label">
-                <span className="label-text">Phone (Whatsapp)</span>
+                <span className="label-text">
+                  Phone (Whatsapp untuk menerima OTP)
+                </span>
               </label>
-              <input
-                type="phone"
-                value={formData?.phone || ""}
-                onChange={(e) =>
-                  setFormData({ ...formData, phone: e.target.value })
-                }
-                className={`input input-bordered w-full ${
-                  errors.phone ? "input-error" : ""
-                }`}
-                placeholder="Masukkan Email"
-              />
+              <div className="flex w-full max-w-md items-center gap-2">
+                <div className="relative flex-1">
+                  <input
+                    type="tel"
+                    value={formData?.phone || ""}
+                    onChange={(e) =>
+                      setFormData({ ...formData, phone: e.target.value })
+                    }
+                    className={`w-full px-4 py-2 rounded-lg border-2 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all duration-200 ${
+                      errors.phone
+                        ? "border-red-500 bg-red-50 placeholder-red-300"
+                        : "border-gray-300 bg-white"
+                    }`}
+                    placeholder="Masukkan nomor HP Anda"
+                  />
+                  {errors.phone && (
+                    <p className="absolute -bottom-6 text-sm text-red-500">
+                      {errors.phone}
+                    </p>
+                  )}
+                </div>
+                <button
+                  onClick={handleTestPhone}
+                  type="button"
+                  className="btn bg-green-500"
+                >
+                  <Send className="w-5 h-5" />
+                  TEs
+                </button>
+              </div>
+
               {errors.phone && (
                 <span className="text-error text-sm mt-1">{errors.phone}</span>
               )}
+              <label className="underline">
+                Tes terlebih dahulu untuk memastikan
+              </label>
             </div>
 
             {/* Department  */}

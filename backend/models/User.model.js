@@ -37,8 +37,8 @@ const userSchema = new mongoose.Schema(
     ],
     description: {
       type: String,
-      default: "SNB",
-      enums: ["IT", "SNB"],
+      default: "SMD",
+      enums: ["IT", "SMD"],
     },
     otp: String,
     otpExpired: Date,

@@ -16,6 +16,7 @@ import {
   FormInputIcon,
 } from "lucide-react";
 import FileApi from "@/api/fileApi";
+import PutOrderInput from "./PutOrderInput";
 
 export const renderHelpText = (input) => (
   <div className="mb-1 flex items-center gap-2">
@@ -471,6 +472,17 @@ export default function PreviewFlow({
             input={input}
             inputRefs={inputRefs}
             initialRows={tableData[input._id] || []}
+            baseProps={baseProps}
+            isRequirementInput={isRequirementInput}
+            statusIndex={statusIndex}
+          />
+        );
+      case "put order":
+        return (
+          <PutOrderInput
+            key={input._id}
+            input={input}
+            inputRefs={inputRefs}
             baseProps={baseProps}
             isRequirementInput={isRequirementInput}
             statusIndex={statusIndex}

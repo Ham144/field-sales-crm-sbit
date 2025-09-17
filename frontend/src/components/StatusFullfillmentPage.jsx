@@ -113,7 +113,6 @@ export default function StatusFullfillmentPage() {
 
   let flowTemplate = flowInstanceData?.data.flowTemplate;
 
-  const [openSystemInfo, setOpenSystemInfo] = useState(false);
   if (isIsntanceAndTempalteLoading) {
     return (
       <div className="min-h-screen mx-auto flex justify-center items-center ">

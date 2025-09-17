@@ -51,10 +51,15 @@ const LevelWrapper = () => {
       refetch();
       hasFetchedUserInfoOnMount.current = true; // Set flag agar tidak fetch berulang
     }
-  }, [isPublicPath, userInfo, refetch]); // Dependencies
+  }, [isPublicPath]); // Hapus userInfo dan refetch dari dependencies untuk mencegah loop
 
   // Efek untuk penanganan redirect berdasarkan status autentikasi dan otorisasi
   useEffect(() => {
+    // Reset flag jika userInfo di-clear (logout)
+    if (!userInfo && hasFetchedUserInfoOnMount.current) {
+      hasFetchedUserInfoOnMount.current = false;
+    }
+
     // 1. Jika loading selesai dan user TIDAK login dan BUKAN di public path
     if (!isLoading && !userInfo && !isPublicPath) {
       console.log(

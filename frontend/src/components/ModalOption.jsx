@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { List, PlusCircle } from "lucide-react";
 import toast, { Toaster } from "react-hot-toast";
 import { useNavigate } from "react-router";
+import { useSearchParams } from "react-router-dom";
 
 export default function ModalOption({ selectedFlow }) {
   const navigate = useNavigate();
@@ -14,9 +15,8 @@ export default function ModalOption({ selectedFlow }) {
     queryKey: ["unfinished-request"],
     queryFn: flowInstanceApi.getUnfinishedList,
   });
-
-  const { userInfo } = useUserInfo();
-
+  const [searchParams] = useSearchParams();
+  const customer = searchParams.get("customer");
   return (
     <dialog id="modalactionrequestlist" className="modal">
       <Toaster />
@@ -32,7 +32,13 @@ export default function ModalOption({ selectedFlow }) {
                 return;
               }
               resetRequestData();
-              navigate(`/request/absensi/${selectedFlow?._id}`);
+              if (customer) {
+                navigate(
+                  `/request/absensi/${selectedFlow?._id}?customer=${customer}`
+                );
+              } else {
+                navigate(`/request/absensi/${selectedFlow?._id}`);
+              }
             }}
             className="w-full flex items-center gap-2 px-4 py-2 bg-indigo-100 hover:bg-indigo-200 rounded text-indigo-700 font-medium"
           >

@@ -55,8 +55,14 @@ const flowInstanceSchema = new mongoose.Schema(
     timeClockOut: Date,
     faceClockIn: String, //url
     faceClockOut: String, //url
-    noteClockIn: String,
-    noteClockOut: String,
+    noteClockIn: {
+      type: String,
+      required: true,
+    }, //menjadi planning
+    noteClockOut: {
+      type: String,
+      required: true,
+    }, //menjadi hasil kunjungan
     isRequestFinished: Boolean,
     statusClockIn: {
       type: String,

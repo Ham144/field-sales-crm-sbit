@@ -32,6 +32,8 @@ import CustomerManagement from "./pages/CustomerManagement";
 import AbsensiPage from "./pages/AbsensiPage";
 import VerifyOtp from "./pages/VerifyOtppage";
 import WhatsappSession from "./pages/WhatsappSession";
+import CustomerDetailPage from "./pages/CustomerDetailPage";
+import AgendaPage from "./pages/AgendaPage";
 // import RegisterPage from "./pages/RegisterPage";
 
 const router = createBrowserRouter(
@@ -43,7 +45,6 @@ const router = createBrowserRouter(
           path="/pengelolaan/inventory"
           element={<InventoryManagement />}
         />
-
         {/* menu User awam */}
         <Route path="/kunjungan" element={<KunjunganPage />} />
         <Route path="/profile" element={<Profile />} />
@@ -57,26 +58,28 @@ const router = createBrowserRouter(
           element={<AbsensiPage />}
         />
         <Route
+          path="/customer-detail/:no" //customer No
+          element={<CustomerDetailPage />}
+        />
+        <Route
           path="/request/edit/:instanceId" //instanceId
           element={<RequestEditPage />}
         />
-
         <Route
           path="/status/fulfillment/:instanceId"
           element={<StatusFullfillmentPage />}
         />
-
         <Route
           index={true}
           path="/status/isOnlyPreview/:instanceId"
           element={<OnlyPreview />}
-        />
+        />{" "}
+        <Route index={true} path="/agenda/create" element={<AgendaPage />} />
         <Route
           index={true}
           path="/process/download"
           element={<DownloadProcessPage />}
         />
-
         {/* menu IT and admin */}
         <Route path="/management/user" element={<UserManagement />} />
         <Route path="/management/customer" element={<CustomerManagement />} />

@@ -27,11 +27,38 @@ const InformasiSistem = ({ flowInstanceData, flowData }) => {
           <p className="font-medium">Overall Status:</p>
           <p>{flowInstanceData?.data?.overallStatus || "-"}</p>
 
-          <p className="font-medium">Status Length:</p>
-          <p>{flowData?.data?.status?.length || "-"}</p>
+          <p className="font-medium">Approval Length:</p>
+          <p>
+            {JSON.stringify(flowInstanceData?.data?.statuses.length) || "-"}
+          </p>
 
           <p className="font-medium">isRequestFinished:</p>
-          <p>{String(flowInstanceData.data?.isRequestFinished) || "-"}</p>
+          <p>
+            {String(
+              flowInstanceData.data?.isRequestFinished
+                ? "Finished"
+                : "unfinished"
+            ) || "-"}
+          </p>
+
+          <p className="font-medium">Duration Stamp:</p>
+          <p>
+            {flowInstanceData.data?.timeClockIn &&
+            flowInstanceData.data?.timeClockOut
+              ? (() => {
+                  const diffMs =
+                    new Date(flowInstanceData.data.timeClockOut) -
+                    new Date(flowInstanceData.data.timeClockIn);
+
+                  const diffMinutes = Math.floor(diffMs / 1000 / 60); // ke menit
+                  const diffHours = Math.floor(diffMinutes / 60);
+
+                  // tampilkan jam:menit
+                  const minutesRemainder = diffMinutes % 60;
+                  return `${diffHours} jam ${minutesRemainder} menit`;
+                })()
+              : "-"}
+          </p>
 
           {/* Divider */}
           <div className="divider col-span-2 text-primary">

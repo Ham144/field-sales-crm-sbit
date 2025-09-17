@@ -16,7 +16,9 @@ import authorize from "./middlewares/authorize.js";
 import departmentRoutes from "./routes/department.route.js";
 import bulkRoutes from "./routes/bulk.route.js";
 import customerApi from "./routes/customer.route.js";
+import whatappRoute from "./routes/whatsapp.route.js";
 import fs from "fs";
+import agendaRoute from "./routes/agenda.route.js";
 
 const __dirname = path.resolve();
 
@@ -28,13 +30,7 @@ if (!fs.existsSync(uploadPath)) {
 
 const isProduction = process.env.NODE_ENV === "production";
 
-const corsOrigin = isProduction
-  ? [""]
-  : [
-      "http://192.168.169.12:1991",
-      "http://localhost:1991",
-      "http://127.0.0.1:1991",
-    ];
+const corsOrigin = isProduction ? [""] : ["https://192.168.169.12:1991"];
 
 const app = express();
 
@@ -68,6 +64,8 @@ app.use("/api/file", authenticate, fileRoutes);
 app.use("/api/department", authenticate, departmentRoutes);
 app.use("/api/bulk", authenticate, authorize, bulkRoutes);
 app.use("/api/customer", authenticate, customerApi);
+app.use("/api/whatsapp", authenticate, whatappRoute);
+app.use("/api/agenda", authenticate, agendaRoute);
 
 // Izinkan CORS untuk static uploads (jika frontend beda origin/port)
 app.use("/uploads", (req, res, next) => {

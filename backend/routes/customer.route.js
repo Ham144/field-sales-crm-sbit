@@ -1,6 +1,9 @@
 import { Router } from "express";
 import Customer from "../models/Customer.model.js";
 import crypto from "node:crypto";
+import FlowInstance from "../models/FlowInstance.model.js";
+import { printImage, testPrintToThermalPrinter } from "../utils/printerUtil.js";
+import bingkaiQR from "../utils/bingkaiQR.js";
 
 const router = Router();
 router.post("/create", async (req, res) => {
@@ -91,9 +94,47 @@ router.get("/list", async (req, res) => {
 });
 
 router.post("/getByNo", async (req, res) => {
-  const { No } = req.params;
-  const customer = await Customer.findOne({ No });
-  return customer;
+  try {
+    // Terima bentuk body { No } atau { no }
+    let { No, no } = req.body;
+    No = No ?? no;
+
+    if (!No) {
+      return res.status(400).json({
+        message: "No customer diperlukan",
+      });
+    }
+
+    // Normalisasi input: pastikan string dan hilangkan spasi berlebih
+    No = String(No).trim();
+
+    // Coba exact match terlebih dahulu
+    let customer = await Customer.findOne({ No });
+
+    // Jika tidak ditemukan, coba regex toleran spasi/whitespace tak terlihat
+    if (!customer) {
+      const escaped = No.replace(/[-\/\\^$*+?.()|[\]{}]/g, "\\$&");
+      const flexible = new RegExp(`^\\s*${escaped}\\s*$`, "i");
+      customer = await Customer.findOne({ No: { $regex: flexible } });
+    }
+
+    if (!customer) {
+      return res.status(404).json({
+        message: "Customer tidak ditemukan",
+      });
+    }
+
+    return res.json({
+      message: "Customer ditemukan",
+      data: customer,
+    });
+  } catch (error) {
+    console.error("Error in getByNo:", error);
+    return res.status(500).json({
+      message: "Gagal mengambil data customer",
+      error: error.message,
+    });
+  }
 });
 
 router.get("/getByCoordinates", async (req, res) => {
@@ -262,6 +303,193 @@ router.post("/scanQr", async (req, res) => {
     return res
       .status(500)
       .json({ message: "Gagal memproses QR", error: err.message });
+  }
+});
+
+router.get("/collectCustomerAround", async (req, res) => {
+  try {
+    const { latitude, longitude, maxDistance = 1000 } = req.query;
+
+    // Validasi parameter
+    if (!latitude || !longitude) {
+      return res.status(400).json({
+        message: "latitude dan longitude diperlukan",
+      });
+    }
+
+    const lat = Number(latitude);
+    const lng = Number(longitude);
+
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+      return res.status(400).json({
+        message: "latitude dan longitude harus berupa angka yang valid",
+      });
+    }
+
+    // Query untuk mencari customer dalam radius tertentu dengan perhitungan jarak
+    const customers = await Customer.aggregate([
+      {
+        $geoNear: {
+          near: {
+            type: "Point",
+            coordinates: [lng, lat], // MongoDB GeoJSON: [longitude, latitude]
+          },
+          distanceField: "distance", // Field untuk menyimpan jarak dalam meter
+          maxDistance: Number(maxDistance), // dalam meter
+          spherical: true, // Menggunakan spherical calculation untuk akurasi yang lebih baik
+          query: {}, // Filter tambahan jika diperlukan
+        },
+      },
+      {
+        $project: {
+          _id: 1,
+          No: 1,
+          Name: 1,
+          location: 1,
+          distance: 1, // Jarak dalam meter
+          distanceKm: { $divide: ["$distance", 1000] }, // Jarak dalam kilometer
+          distanceFormatted: {
+            $cond: {
+              if: { $lt: ["$distance", 1000] },
+              then: { $concat: [{ $toString: { $round: "$distance" } }, " m"] },
+              else: {
+                $concat: [
+                  { $toString: { $round: { $divide: ["$distance", 1000] } } },
+                  " km",
+                ],
+              },
+            },
+          },
+        },
+      },
+      {
+        $sort: { distance: 1 }, // Urutkan berdasarkan jarak terdekat
+      },
+    ]);
+
+    // Hitung kunjungan untuk setiap customer dalam 5 bulan terakhir
+    const visitHistoryPromises = customers.map(async (customer) => {
+      const now = new Date();
+      const fiveMonthsAgo = new Date(now.getFullYear(), now.getMonth() - 4, 1); // 5 bulan terakhir
+
+      // Ambil data kunjungan customer dalam 5 bulan terakhir
+      const visits = await FlowInstance.find({
+        customer: customer._id,
+        isRequestFinished: true,
+        createdAt: { $gte: fiveMonthsAgo },
+      }).select("createdAt");
+
+      // Kelompokkan berdasarkan bulan (5 bulan terakhir)
+      const monthlyVisits = [0, 0, 0, 0, 0]; // Array untuk 5 bulan terakhir
+
+      visits.forEach((visit) => {
+        const visitDate = new Date(visit.createdAt);
+        const monthsDiff =
+          (now.getFullYear() - visitDate.getFullYear()) * 12 +
+          (now.getMonth() - visitDate.getMonth());
+
+        // Jika dalam 5 bulan terakhir (0-4 bulan yang lalu)
+        if (monthsDiff >= 0 && monthsDiff < 5) {
+          monthlyVisits[4 - monthsDiff]++; // Index 0 = bulan ini, index 4 = 4 bulan lalu
+        }
+      });
+
+      return {
+        ...customer,
+        monthlyVisits, // [bulan ini, 1 bulan lalu, 2 bulan lalu, 3 bulan lalu, 4 bulan lalu]
+      };
+    });
+
+    const customersWithVisits = await Promise.all(visitHistoryPromises);
+
+    return res.json({
+      message: "Berhasil mendapatkan customer di sekitar",
+      data: customersWithVisits,
+      total: customersWithVisits.length,
+      userLocation: {
+        latitude: lat,
+        longitude: lng,
+      },
+      searchRadius: Number(maxDistance),
+    });
+  } catch (error) {
+    console.error("Error in collectCustomerAround:", error);
+    return res.status(500).json({
+      message: "Gagal mendapatkan customer di sekitar",
+      error: error.message,
+    });
+  }
+});
+
+router.post("/print/:No", async (req, res) => {
+  const { No } = req.params;
+  try {
+    const { ip, port, printerModel } = req.body;
+
+    // Validate required parameters
+    if (!ip || !port || !printerModel) {
+      return res.status(400).json({
+        message: "IP, port, dan printer model diperlukan",
+      });
+    }
+    const customer = await Customer.findOne({ No }).select("_id No Name");
+    if (!customer) {
+      return res.status(404).json({ message: "Customer tidak ditemukan" });
+    }
+
+    // Build QR payload
+    // compact payload keys to reduce length
+    const basePayload = {
+      t: "c", // type: customer
+      n: customer.No,
+      nm: customer.Name,
+      ts: Date.now(),
+    };
+
+    let payload = JSON.stringify(basePayload);
+
+    // Optional encryption using CUSTOMER_QR_ENCRYPT (symmetric key)
+    const secret = process.env.CUSTOMER_QR_ENCRYPT;
+    if (secret && typeof secret === "string" && secret.length > 0) {
+      // Derive a 32-byte key from secret (sha256)
+      const key = crypto.createHash("sha256").update(secret).digest();
+      const iv = crypto.randomBytes(12); // GCM 96-bit IV
+      const cipher = crypto.createCipheriv("aes-256-gcm", key, iv);
+      const encrypted = Buffer.concat([
+        cipher.update(payload, "utf8"),
+        cipher.final(),
+      ]);
+      const authTag = cipher.getAuthTag();
+      // Pack as base64 to shorten
+      const packed = Buffer.concat([iv, authTag, encrypted]).toString("base64");
+      payload = `encb64:${packed}`;
+    } else {
+      // base64 for shorter URL length
+      const b64 = Buffer.from(payload, "utf8").toString("base64");
+      payload = `plainb64:${b64}`;
+    }
+
+    //Oper payload hasil ke bingkaiQR util untuk jadikan QR yang cantik
+    const polishedQR = await bingkaiQR(payload, customer);
+
+    const isSuccess = await printImage({
+      ip,
+      port,
+      printerModel,
+      img: polishedQR,
+    });
+
+    if (!isSuccess) {
+      return res.status(400).json({ message: "Gagal mencetak QR" });
+    } else {
+      return res.json({ message: "Berhasil" });
+    }
+  } catch (error) {
+    console.error("Error in /print endpoint:", error);
+    return res.status(500).json({
+      message: "Internal server error",
+      error: error.message,
+    });
   }
 });
 

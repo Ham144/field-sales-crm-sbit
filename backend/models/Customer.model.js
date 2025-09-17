@@ -14,6 +14,14 @@ const customerWithCoordinatesSchema = new mongoose.Schema(
         type: [Number], // [long, latt]
         required: true, //note: di FE (leaflet, chrome, google semua pake [latt,long] cuma di mongodb [long, latt] )
       },
+      requestCoordinate: {
+        type: Boolean,
+        default: false,
+      },
+    },
+    occupied: {
+      type: Boolean,
+      default: false,
     },
   },
   { timestamps: true }
