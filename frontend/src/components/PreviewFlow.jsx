@@ -473,11 +473,12 @@ export default function PreviewFlow({
             inputRefs={inputRefs}
             initialRows={tableData[input._id] || []}
             baseProps={baseProps}
-            isRequirementInput={isRequirementInput}
+            isRequirementIn
+            put={isRequirementInput}
             statusIndex={statusIndex}
           />
         );
-      case "put order":
+      case "putOrder":
         return (
           <PutOrderInput
             key={input._id}
@@ -545,7 +546,7 @@ export default function PreviewFlow({
     return (
       <div className="space-y-6 w-full ">
         {!isForApproval && !isForRequest && <HeaderEditor />}
-        <div className="space-y-6 flex flex-col overflow-y-auto max-h-[90vh] pr-2 ">
+        <div className="space-y-6 flex flex-col overflow-y-auto pr-2 ">
           <div className="bg-white p-6 rounded-lg shadow-sm">
             <h1 className="text-2xl font-bold text-gray-800">
               {jsonFlow?.title}

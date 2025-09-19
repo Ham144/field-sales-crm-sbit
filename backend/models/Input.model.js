@@ -21,7 +21,7 @@ export const InputSchema = new mongoose.Schema({
       "multipleCheckbox",
       "textArea",
       "helper",
-      "put_order",
+      "putOrder",
     ],
   },
   sourceData: {
@@ -32,6 +32,10 @@ export const InputSchema = new mongoose.Schema({
     keys: [String],
     keysType: ["image", "text", "date", "number", "select"],
     sourceDataList: [mongoose.Schema.Types.ObjectId],
+  },
+  putOrder: {
+    keys: ["no", "brand", "description", "qty", "note"],
+    keysType: ["text", "text", "text", "text", "text"],
   },
   isNullable: Boolean,
   uuid: String,

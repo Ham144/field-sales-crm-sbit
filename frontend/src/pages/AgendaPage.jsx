@@ -14,8 +14,8 @@ export default function AgendaPage() {
     tanggal: "",
     assignedBy: "",
     assignedFor: [],
-    productTawaran: [{ product: "", targetQty: 0 }],
-    productWajib: [{ product: "", targetQty: 0 }],
+    productTawaran: [{ No: "", Brand: "", Description: "", targetQty: 1 }],
+    productWajib: [{ No: "", Brand: "", Description: "", targetQty: 1 }],
     todo: [{ task: "", done: false }],
     note: "",
     attachments: [],
@@ -37,12 +37,14 @@ export default function AgendaPage() {
   const queryClient = useQueryClient();
   const { data: agendaList, isPending: isPendingAgenda } = useQuery({
     queryKey: ["agenda", searchKey],
-    queryFn: async () =>
-      await axiosInstance.get("/api/agenda/list", {
+    queryFn: async () => {
+      const res = await axiosInstance.get("/api/agenda/list", {
         params: {
           searchKey,
         },
-      }),
+      });
+      return res.data;
+    },
   });
 
   const { data: smdList } = useQuery({
@@ -59,7 +61,7 @@ export default function AgendaPage() {
       });
       return res.data;
     },
-    enabled: !!showProductDropdown,
+    // enabled: !!showProductDropdown,
   });
 
   const { mutateAsync: handleCreate, isPending: isCreating } = useMutation({
@@ -95,13 +97,29 @@ export default function AgendaPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    await handleCreate(formData);
+    const payload = {
+      ...formData,
+      assignedBy: formData.assignedBy || userInfo?._id,
+      // ensure min targetQty >= 1
+      productTawaran: (formData.productTawaran || []).map((p) => ({
+        ...p,
+        targetQty: Math.max(1, Number(p.targetQty) || 1),
+      })),
+      productWajib: (formData.productWajib || []).map((p) => ({
+        ...p,
+        targetQty: Math.max(1, Number(p.targetQty) || 1),
+      })),
+    };
+    await handleCreate(payload);
   };
 
   const addProductTawaran = () => {
     setFormData((prev) => ({
       ...prev,
-      productTawaran: [...prev.productTawaran, { product: "", targetQty: 0 }],
+      productTawaran: [
+        ...prev.productTawaran,
+        { No: "", Brand: "", Description: "", targetQty: 1 },
+      ],
     }));
   };
 
@@ -115,7 +133,10 @@ export default function AgendaPage() {
   const addProductWajib = () => {
     setFormData((prev) => ({
       ...prev,
-      productWajib: [...prev.productWajib, { product: "", targetQty: 0 }],
+      productWajib: [
+        ...prev.productWajib,
+        { No: "", Brand: "", Description: "", targetQty: 1 },
+      ],
     }));
   };
 
@@ -138,14 +159,6 @@ export default function AgendaPage() {
       ...prev,
       todo: prev.todo.filter((_, i) => i !== index),
     }));
-  };
-
-  const handleTodoToggle = async (agendaId, todoIndex, currentDone) => {
-    await handleUpdateTodo({
-      agendaId,
-      todoIndex,
-      done: !currentDone,
-    });
   };
 
   const addAssignedFor = (userId) => {
@@ -221,8 +234,8 @@ export default function AgendaPage() {
         tanggal: "",
         assignedBy: "",
         assignedFor: [],
-        productTawaran: [{ product: "", targetQty: 0 }],
-        productWajib: [{ product: "", targetQty: 0 }],
+        productTawaran: [{ No: "", Brand: "", Description: "", targetQty: 1 }],
+        productWajib: [{ No: "", Brand: "", Description: "", targetQty: 1 }],
         todo: [{ task: "", done: false }],
         note: "",
         attachments: [],
@@ -251,8 +264,8 @@ export default function AgendaPage() {
       }
       if (
         showProductDropdown &&
-        productDropdownRef.current &&
-        !productDropdownRef.current.contains(event.target)
+        !event.target.closest('[data-product-dd="true"]') &&
+        !event.target.closest(".product-dropdown-item")
       ) {
         setShowProductDropdown(false);
       }
@@ -292,18 +305,27 @@ export default function AgendaPage() {
   const selectProductForRow = (product) => {
     if (!activeProduct) return;
     const isTawaran = activeProduct.type === "tawaran";
+
     if (isTawaran) {
       const newItems = [...formData.productTawaran];
-      // productTawaran.product expects String (product code / No)
-      newItems[activeProduct.index].product =
-        product?.No || product?.no || product?.code || "";
+      newItems[activeProduct.index] = {
+        ...newItems[activeProduct.index],
+        No: product?.No,
+        Brand: product?.Brand || "",
+        Description: product?.Description,
+      };
       setFormData((prev) => ({ ...prev, productTawaran: newItems }));
     } else {
       const newItems = [...formData.productWajib];
-      // productWajib.product can store object
-      newItems[activeProduct.index].product = product;
+      newItems[activeProduct.index] = {
+        ...newItems[activeProduct.index],
+        No: product?.No,
+        Brand: product?.Brand || "",
+        Description: product?.Description,
+      };
       setFormData((prev) => ({ ...prev, productWajib: newItems }));
     }
+
     setShowProductDropdown(false);
     setActiveProduct(null);
   };
@@ -350,122 +372,28 @@ export default function AgendaPage() {
         </div>
       ) : agendaList?.data?.length > 0 ? (
         agendaList.data.map((agenda) => (
-          <div
-            key={agenda._id}
-            className="card bg-white shadow-md rounded-xl p-4 border border-gray-200 mb-4"
-          >
-            <div className="flex justify-between items-start">
-              <div>
-                <h2 className="text-lg font-semibold text-gray-800">
-                  {agenda.customer?.Name || "Unknown Customer"}
-                </h2>
-                <p className="text-sm text-gray-500">
-                  Tanggal:{" "}
-                  {new Date(agenda.tanggal).toLocaleDateString("id-ID")}
-                </p>
-                {agenda.assignedFor?.length > 0 && (
-                  <p className="text-sm text-gray-500">
-                    Assigned for:{" "}
-                    {agenda.assignedFor.map((user) => user.name).join(", ")}
-                  </p>
-                )}
-              </div>
-              <span className="badge badge-outline border-indigo-600 text-indigo-600">
-                Active
-              </span>
-            </div>
-
-            {/* Products */}
-            {agenda.productTawaran?.length > 0 && (
-              <div className="mt-3">
-                <h3 className="font-medium text-gray-700">Produk Tawaran</h3>
-                <ul className="list-disc ml-5 text-sm text-gray-600">
-                  {agenda.productTawaran.map((item, index) => (
-                    <li key={index}>
-                      {item.product} (Target: {item.targetQty})
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            {agenda.productWajib?.length > 0 && (
-              <div className="mt-3">
-                <h3 className="font-medium text-gray-700">Produk Wajib</h3>
-                <ul className="list-disc ml-5 text-sm text-gray-600">
-                  {agenda.productWajib.map((item, index) => (
-                    <li key={index}>
-                      {item.product?.name || item.product} (Target:{" "}
-                      {item.targetQty})
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            {/* Todo */}
-            {agenda.todo?.length > 0 && (
-              <div className="mt-3">
-                <h3 className="font-medium text-gray-700">Todo</h3>
-                <ul className="text-sm space-y-1">
-                  {agenda.todo.map((item, index) => (
-                    <li key={index} className="flex items-center gap-2">
-                      <input
-                        type="checkbox"
-                        className="checkbox checkbox-sm checkbox-indigo-600"
-                        checked={item.done}
-                        onChange={() =>
-                          handleTodoToggle(agenda._id, index, item.done)
-                        }
-                      />
-                      <span
-                        className={
-                          item.done ? "line-through text-gray-400" : ""
-                        }
-                      >
-                        {item.task}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            {/* Note */}
-            {agenda.note && (
-              <div className="mt-3">
-                <h3 className="font-medium text-gray-700">Catatan</h3>
-                <p className="text-sm text-gray-600">{agenda.note}</p>
-              </div>
-            )}
-
-            {/* Attachments */}
-            {agenda.attachments?.length > 0 && (
-              <div className="mt-3">
-                <h3 className="font-medium text-gray-700">Attachments</h3>
-                <div className="flex flex-wrap gap-2 mt-1">
-                  {agenda.attachments.map((attachment, index) => (
-                    <div
-                      key={index}
-                      className="flex items-center gap-1 px-2 py-1 bg-gray-100 rounded text-xs"
-                    >
-                      <span>📎</span>
-                      <span>File {index + 1}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Footer Actions */}
-            <div className="flex justify-end gap-2 mt-4">
-              <button className="btn btn-sm btn-ghost text-gray-600 flex items-center gap-1">
-                <Edit size={16} /> Edit
-              </button>
-              <button className="btn btn-sm btn-ghost text-red-600 flex items-center gap-1">
-                <Trash2 size={16} /> Hapus
-              </button>
-            </div>
+          <div key={agenda._id} className="mb-4 border-b border-gray-300">
+            <h4 className="text-lg font-bold">{agenda.highlight}</h4>
+            <p>tanggal: {new Date(agenda.tanggal).toLocaleString()}</p>
+            <p>assignedBy: {agenda.assignedBy.username}</p>
+            <p>
+              assignedFor:{" "}
+              {agenda.assignedFor.map((user) => user.username).join(", ")}
+            </p>
+            <p>
+              productTawaran:{" "}
+              {agenda?.productTawaran
+                .map((product) => product.No + " " + product.targetQty)
+                .join(", ")}
+            </p>
+            <p>
+              Product Wajib:{" "}
+              {agenda?.productWajib
+                .map((product) => product.No + " " + product.targetQty)
+                .join(", ")}
+            </p>
+            <p>todo: {agenda.todo.map((todo) => todo.task).join(", ")}</p>
+            <p>note: {agenda.note}</p>
           </div>
         ))
       ) : (
@@ -605,7 +533,7 @@ export default function AgendaPage() {
                   <span className="label-text">Produk Tawaran</span>
                 </label>
                 {formData.productTawaran.map((item, index) => (
-                  <div key={index} className="mb-2">
+                  <div key={index} className="mb-2 flex w-full ">
                     <div
                       className="relative flex gap-2"
                       ref={productDropdownRef}
@@ -613,17 +541,17 @@ export default function AgendaPage() {
                       <input
                         type="text"
                         placeholder="Cari / pilih produk (kode atau nama)"
-                        className="input input-bordered flex-1"
-                        value={item.product}
+                        className="input input-bordered flex-1 "
+                        value={item.No || ""}
                         onFocus={() => {
                           setActiveProduct({ type: "tawaran", index });
-                          setProductSearchKey(String(item.product || ""));
+                          setProductSearchKey(String(item.No || ""));
                           setShowProductDropdown(true);
                         }}
                         onChange={(e) => {
                           const val = e.target.value;
                           const newProducts = [...formData.productTawaran];
-                          newProducts[index].product = val;
+                          newProducts[index].No = val;
                           setFormData((prev) => ({
                             ...prev,
                             productTawaran: newProducts,
@@ -645,9 +573,12 @@ export default function AgendaPage() {
                               normalizedProducts().map((p, i) => (
                                 <div
                                   key={i}
-                                  className="px-3 py-2 hover:bg-gray-100 cursor-pointer"
-                                  onMouseDown={(e) => e.preventDefault()}
-                                  onClick={() => selectProductForRow(p)}
+                                  className="px-3 py-2 hover:bg-gray-100 cursor-pointer border-b border-gray-200 product-dropdown-item"
+                                  onMouseDown={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    selectProductForRow(p);
+                                  }}
                                 >
                                   {formatProductLabel(p)}
                                 </div>
@@ -667,13 +598,17 @@ export default function AgendaPage() {
                       value={item.targetQty}
                       onChange={(e) => {
                         const newProducts = [...formData.productTawaran];
-                        newProducts[index].targetQty =
-                          parseInt(e.target.value) || 0;
+                        const next = parseInt(e.target.value);
+                        newProducts[index].targetQty = Math.max(
+                          1,
+                          isNaN(next) ? 1 : next
+                        );
                         setFormData((prev) => ({
                           ...prev,
                           productTawaran: newProducts,
                         }));
                       }}
+                      min={1}
                     />
                     <button
                       type="button"
@@ -699,7 +634,7 @@ export default function AgendaPage() {
                   <span className="label-text">Produk Wajib</span>
                 </label>
                 {formData.productWajib.map((item, index) => (
-                  <div key={index} className="mb-2">
+                  <div key={index} className="mb-2 flex w-full">
                     <div
                       className="relative flex gap-2"
                       ref={productDropdownRef}
@@ -708,24 +643,16 @@ export default function AgendaPage() {
                         type="text"
                         placeholder="Cari / pilih produk (kode atau nama)"
                         className="input input-bordered flex-1"
-                        value={
-                          typeof item.product === "string"
-                            ? item.product
-                            : item.product?.name || item.product?.Name || ""
-                        }
+                        value={item.No || ""}
                         onFocus={() => {
                           setActiveProduct({ type: "wajib", index });
-                          const label =
-                            typeof item.product === "string"
-                              ? item.product
-                              : item.product?.name || item.product?.Name || "";
-                          setProductSearchKey(String(label || ""));
+                          setProductSearchKey(String(item.No || ""));
                           setShowProductDropdown(true);
                         }}
                         onChange={(e) => {
                           const val = e.target.value;
                           const newProducts = [...formData.productWajib];
-                          newProducts[index].product = val; // temporary text before selection
+                          newProducts[index].No = val;
                           setFormData((prev) => ({
                             ...prev,
                             productWajib: newProducts,
@@ -747,9 +674,12 @@ export default function AgendaPage() {
                               normalizedProducts().map((p, i) => (
                                 <div
                                   key={i}
-                                  className="px-3 py-2 hover:bg-gray-100 cursor-pointer"
-                                  onMouseDown={(e) => e.preventDefault()}
-                                  onClick={() => selectProductForRow(p)}
+                                  className="px-3 py-2 hover:bg-gray-100 cursor-pointer border-b border-gray-200 product-dropdown-item"
+                                  onMouseDown={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    selectProductForRow(p);
+                                  }}
                                 >
                                   {formatProductLabel(p)}
                                 </div>
@@ -769,13 +699,17 @@ export default function AgendaPage() {
                       value={item.targetQty}
                       onChange={(e) => {
                         const newProducts = [...formData.productWajib];
-                        newProducts[index].targetQty =
-                          parseInt(e.target.value) || 0;
+                        const next = parseInt(e.target.value);
+                        newProducts[index].targetQty = Math.max(
+                          1,
+                          isNaN(next) ? 1 : next
+                        );
                         setFormData((prev) => ({
                           ...prev,
                           productWajib: newProducts,
                         }));
                       }}
+                      min={1}
                     />
                     <button
                       type="button"

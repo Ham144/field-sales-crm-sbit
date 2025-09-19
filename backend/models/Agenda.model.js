@@ -9,6 +9,7 @@ const agendaSchema = new mongoose.Schema(
       // judul pendek saja untuk penamaan agenda
       type: String,
       required: true,
+      unique: true,
     },
     tanggal: {
       //kapan agenda akan muncul
@@ -30,25 +31,32 @@ const agendaSchema = new mongoose.Schema(
     productTawaran: [
       //ini non-editable, mutasi hanya dengan input tipe put order,
       {
-        product: {
-          type: String, //NO
-          required: true,
-        },
+        No: String,
+        Brand: String,
+        Description: String,
         targetQty: {
           type: Number,
           default: 1,
         },
-        realQty: Number, //tidak perlu dicatat siapa yang ngerjain karena bagi bagi, lebih akurat di hasil tipe put order
+        realQty: {
+          type: Number,
+          default: 0,
+        }, //tidak perlu dicatat siapa yang ngerjain karena bagi bagi, lebih akurat di hasil tipe put order
       },
     ],
     productWajib: [
       {
-        product: {},
+        No: String,
+        Brand: String,
+        Description: String,
         targetQty: {
           type: Number,
           default: 1,
         },
-        realQty: Number,
+        realQty: {
+          type: Number,
+          default: 0,
+        },
       },
     ],
     todo: [

@@ -27,6 +27,7 @@ export default function RequestStartCreatePage() {
     setSelectedAuthorized,
     setFullRequestData,
     setInstanceTitle,
+    setCustomer,
   } = useResponseCollector();
 
   // TEMPLATE
@@ -131,7 +132,12 @@ export default function RequestStartCreatePage() {
       setFullRequestData(req);
     }
     setInstanceTitle(title);
+
+    if (flowInstanceData?.data?.customer) {
+      setCustomer(flowInstanceData?.data?.customer);
+    }
     if (flowInstanceData?.data?.requestData) {
+      console.log("a");
       setFullRequestData(flowInstanceData.data.requestData);
       setOveralStatus(flowInstanceData.data.overallStatus);
       setInstanceTitle(flowInstanceData.data.instanceTitle);

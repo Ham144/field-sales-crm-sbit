@@ -149,7 +149,6 @@ router.post("/request/new", async (req, res) => {
     try {
       if (flowInstance.overallStatus === "in-progress") {
         let nextApprovers = selectedAuthorized;
-        console.log(selectedAuthorized);
 
         nextApprovers = await UserRefrensi.find({
           _id: { $in: nextApprovers }, // langsung pakai array ID
@@ -359,6 +358,48 @@ router.put("/edit/:instanceId", async (req, res) => {
         flowInstance.currentStatusIndex = 0;
       }
       // --- Email Notification Dihilanngkan---
+
+      //update customer recomendation jika ada
+      const putOrderInput = flowInstance.requestData.find(
+        (item) => item.tipe == "putOrder"
+      );
+      if (putOrderInput) {
+        //bersihkan recomendations > 90days
+        const recomendationSet = new Set(
+          flowInstance.customer.recomendations
+            .filter((item) => item.UpdatedAt > Date.now() - 90 * 24 * 60 * 60)
+            .map((item) => item.No)
+        );
+        putOrderInput.forEach((item) => {
+          if (!recomendationSet.has(item.no)) {
+            recomendationSet.add(item.no);
+          }
+        });
+
+        const newRecomendations = putOrderInput
+          .filter((item) => {
+            return !recomendationSet.has(item.no);
+          })
+          .map((item) => {
+            return {
+              No: item.no,
+              UpdatedAt: Date.now(),
+              Brand: item.brand,
+              Description: item.description,
+              PreviousQuantity: item.qty,
+            };
+          });
+
+        await Customer.updateOne(
+          { _id: flowInstance.customer._id, org: req.user.org },
+          {
+            recomendations: [
+              ...flowInstance.customer.recomendations,
+              ...newRecomendations,
+            ],
+          }
+        );
+      }
     }
 
     // Simpan perubahan
@@ -2260,6 +2301,7 @@ router.get("/getUnfinishedList", async (req, res) => {
 
 // Endpoint untuk clock-in
 router.post("/create-absensi", async (req, res) => {
+  //validasi
   try {
     const {
       flowTemplateId,
@@ -2270,6 +2312,22 @@ router.post("/create-absensi", async (req, res) => {
       noteClockIn,
       isInside,
     } = req.body;
+
+    //cegah mendatangi toko dihari yang sama
+    const isSameDay = await FlowInstance.findOne({
+      org: req.user.org,
+      customer: customer,
+      createdAt: {
+        $gte: new Date().setHours(0, 0, 0, 0),
+        $lt: new Date().setHours(23, 59, 59, 999),
+      },
+    }).lean();
+    if (isSameDay) {
+      return res.status(400).json({
+        success: false,
+        message: "Customer tidak bisa dikunjungi hari ini",
+      });
+    }
 
     // Validasi data yang diperlukan
     if (
@@ -2335,13 +2393,6 @@ router.post("/create-absensi", async (req, res) => {
         message: "Anda berada di luar radius. Harap tambahkan catatan",
       });
     }
-
-    //validasi rule
-    //cari department saya
-    const myDepartment = await Department.findOne({
-      org: req.user.org,
-      members: { $in: [userId] },
-    });
 
     const isDeparmentInclude = await FlowAndPoint.findOne({
       _id: flowTemplateId,

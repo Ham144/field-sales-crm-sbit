@@ -6,6 +6,8 @@ import {
   CheckCircle,
   ChevronDown,
   Rocket,
+  ArrowRight,
+  Warehouse,
 } from "lucide-react";
 import { APP_DESC, APP_NAME, bulan } from "@/api/constant";
 import { useNavigate } from "react-router-dom";
@@ -16,6 +18,7 @@ import OrgApi from "@/api/orgApi";
 import { switchOrg } from "@/api/authApi";
 import toast from "react-hot-toast";
 import axiosInstance from "@/api/axiosInstance";
+import { IconBucketOff, IconMoodEmptyFilled } from "@tabler/icons-react";
 
 const Home = () => {
   const navigate = useNavigate();
@@ -135,7 +138,7 @@ const Home = () => {
               </p>
             </div>
 
-            <div className="flex items-center gap-2 bg-blue-50 px-3 py-2 rounded-sm">
+            <div className="flex items-center gap-2 bg-blue-50 px-3 py-2 rounded-sm max-md:w-full">
               <div
                 className={`w-2 h-2 rounded-sm animate-pulse ${
                   isFetchingCustomerAround ? "bg-blue-500" : "bg-green-500"
@@ -185,27 +188,7 @@ const Home = () => {
             </div>
           ) : !customerAround?.data?.length ? (
             <div className="p-8 backdrop rounded-sm border text-center shadow-sm">
-              <div className="inline-flex items-center justify-center w-16 h-16 bg-gray-100 rounded-sm mb-4">
-                <svg
-                  className="w-8 h-8 text-gray-400"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
-                  />
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
-                  />
-                </svg>
-              </div>
+              <IconBucketOff className="inline-flex items-center justify-center w-16 h-16 bg-gray-100 rounded-sm mb-4" />
               <h3 className="font-medium text-primary-content mb-1">
                 Tidak Ada Customer di Sekitar
               </h3>
@@ -224,11 +207,11 @@ const Home = () => {
                   Jarak
                 </div>
                 <div className="col-span-5 text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Status
+                  Jumlah Kunjungan
                 </div>
               </div>
 
-              <div className="divide-y divide-gray-100 backdrop">
+              <div className="divide-y divide-gray-100 backdrop ">
                 {customerAround?.data?.map((customer) => (
                   <div
                     key={customer._id}
@@ -236,7 +219,11 @@ const Home = () => {
                       setSelectedCustomer(customer);
                       document.getElementById("customer-option").showModal();
                     }}
-                    className="cursor-pointer transition-colors hover:bg-white"
+                    className={`${
+                      customer.lastFiveDays.at(-1) > 0
+                        ? "bg-primary/20 cursor-not-allowed"
+                        : "cursor-pointer bg-white/15"
+                    }`}
                   >
                     {/* ✅ Mobile Card View */}
                     <div className="block md:hidden p-4 space-y-2">
@@ -277,7 +264,7 @@ const Home = () => {
 
                       {/* Kunjungan */}
                       <div className="flex items-center gap-2">
-                        {customer.monthlyVisits?.map((visitCount, index) => (
+                        {customer.lastFiveDays?.map((visitCount, index) => (
                           <div
                             key={index}
                             className="flex flex-col items-center"
@@ -291,9 +278,13 @@ const Home = () => {
                             >
                               {visitCount}
                             </div>
-                            <span className="text-primary-content mt-2">
-                              {bulan[new Date().getMonth() - 4 + index]}
-                            </span>
+                            {new Intl.DateTimeFormat("id-ID", {
+                              weekday: "long",
+                            }).format(
+                              new Date(
+                                Date.now() - (4 - index) * 24 * 60 * 60 * 1000
+                              )
+                            )}
                           </div>
                         ))}
                       </div>
@@ -338,7 +329,7 @@ const Home = () => {
 
                       {/* Kunjungan */}
                       <div className="col-span-5 flex items-center gap-2">
-                        {customer.monthlyVisits?.map((visitCount, index) => (
+                        {customer.lastFiveDays?.map((visitCount, index) => (
                           <div
                             key={index}
                             className="flex flex-col items-center"
@@ -353,7 +344,13 @@ const Home = () => {
                               {visitCount}
                             </div>
                             <span className="text-primary-content mt-2">
-                              {bulan[new Date().getMonth() - 4 + index]}
+                              {new Intl.DateTimeFormat("id-ID", {
+                                weekday: "long",
+                              }).format(
+                                new Date(
+                                  Date.now() - (4 - index) * 24 * 60 * 60 * 1000
+                                )
+                              )}
                             </span>
                           </div>
                         ))}
@@ -601,53 +598,25 @@ const Home = () => {
               <button
                 className="flex items-center justify-between p-4 rounded-lg border border-gray-200 hover:border-blue-500 hover:bg-blue-50 transition-all duration-200 group"
                 onClick={() => {
+                  if (selectedCustomer.lastFiveDays.at(-1) > 0) {
+                    return toast.error(
+                      "Customer Saat ini tidak perlu dikunjungi"
+                    );
+                  }
+
                   navigate(`/kunjungan?customer=${selectedCustomer?.No}`);
                 }}
               >
                 <div className="flex items-center">
                   <div className="bg-blue-100 p-2 rounded-lg mr-3">
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      className="h-5 w-5 text-blue-600"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
-                      />
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
-                      />
-                    </svg>
+                    <Rocket />
                   </div>
                   <div className="text-left">
                     <p className="font-medium text-gray-800">Buat Kunjungan</p>
-                    <p className="text-sm text-gray-500">
-                      Create a customer visit
-                    </p>
+                    <p className="text-sm text-gray-500">Buat kunjungan baru</p>
                   </div>
                 </div>
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="h-5 w-5 text-gray-400 group-hover:text-blue-500 transition-colors"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M9 5l7 7-7 7"
-                  />
-                </svg>
+                <ArrowRight />
               </button>
 
               <button
@@ -658,42 +627,16 @@ const Home = () => {
               >
                 <div className="flex items-center">
                   <div className="bg-green-100 p-2 rounded-lg mr-3">
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      className="h-5 w-5 text-green-600"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
-                      />
-                    </svg>
+                    <Warehouse />
                   </div>
                   <div className="text-left">
                     <p className="font-medium text-gray-800">Customer Detail</p>
                     <p className="text-sm text-gray-500">
-                      View customer information
+                      Pergi Ke Customer detail
                     </p>
                   </div>
                 </div>
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="h-5 w-5 text-gray-400 group-hover:text-green-500 transition-colors"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M9 5l7 7-7 7"
-                  />
-                </svg>
+                <ArrowRight />
               </button>
             </div>
           </div>

@@ -32,7 +32,7 @@ const AbsensiPage = () => {
   const [selectedCustomer, setSelectedCustomer] = useState(null);
   const [searchKey, setSearchKey] = useState("");
   const [facePhoto, setFacePhoto] = useState(null);
-  const [note, setNote] = useState("");
+  const [noteClockIn, setNoteClockIn] = useState("");
   const [refreshLocation, setRefreshLocation] = useState(false);
   const [isScanning, setIsScanning] = useState(false);
   const videoRef = useRef(null);
@@ -116,11 +116,12 @@ const AbsensiPage = () => {
         coordsClockIn: userPos,
         timeClockIn: new Date().toISOString(),
         faceClockIn: uploadRes.url,
-        noteClockIn: note,
+        noteClockIn: noteClockIn,
         isRequestFinished: false,
         isInside: isInside,
       });
     } catch (error) {
+      console.log(error);
       toast.error("Gagal melakukan clock-in");
     }
   };
@@ -478,8 +479,8 @@ const AbsensiPage = () => {
                 <textarea
                   className="textarea textarea-bordered w-full h-24"
                   placeholder="Tambahkan catatan"
-                  value={note}
-                  onChange={(e) => setNote(e.target.value)}
+                  value={noteClockIn}
+                  onChange={(e) => setNoteClockIn(e.target.value)}
                 />
               </div>
             )}

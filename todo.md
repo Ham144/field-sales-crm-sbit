@@ -29,9 +29,9 @@
 #yuli
 [x] add: fitur agenda untuk ngarahin SMD [customer,product tawaran, product wajib, todo, note, attachments] (bisa di assign multi-SMD)
 [x] add: target jumlah kunjungan hari ini ((agenda.tanggal == today).length)
-[] add: buat tipe sales order untuk membuat SO dan perlu konfirmasi
-[] add: fitur approve masal untuk hasil kunjungan dan jadi SO
-[] add: tidak bisa mendatangi customer yang sama pada satu hari oleh SMD lain
-[x] add: ganti catatan tambahan clockin menjadi planning (wajib)
+[x] add: buat tipe put order untuk membuat SO dan perlu konfirmasi
+[] add: fitur approve masal untuk hasil kunjungan dan konfirmasi put order
+[x] add: tidak bisa mendatangi customer yang sama pada satu hari oleh SMD manapun
+[x] add: ganti catatan tambahan Clock-in menjadi planning (wajib)
 [] add: notif WA untuk rangkuman target kunjungan tiap SMD, yang berisikan [DurationStamp satu hari, data clock-in, jumlah kunjungan tercapai dan target kunjungan, produk yang SO qty jika ada]
 [] di flowInstance tampilin field [hasil kunjungan]

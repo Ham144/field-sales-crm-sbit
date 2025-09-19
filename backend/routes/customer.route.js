@@ -367,36 +367,73 @@ router.get("/collectCustomerAround", async (req, res) => {
       },
     ]);
 
-    // Hitung kunjungan untuk setiap customer dalam 5 bulan terakhir
+    // Hitung kunjungan untuk setiap customer dalam 5 hari terakhir
     const visitHistoryPromises = customers.map(async (customer) => {
       const now = new Date();
-      const fiveMonthsAgo = new Date(now.getFullYear(), now.getMonth() - 4, 1); // 5 bulan terakhir
+      // Ambil tanggal 5 hari terakhir (termasuk hari ini). Mulai dari 4 hari lalu pukul 00:00:00 UTC
+      const fiveDaysAgo = new Date(
+        Date.UTC(
+          now.getUTCFullYear(),
+          now.getUTCMonth(),
+          now.getUTCDate() - 4,
+          0,
+          0,
+          0,
+          0
+        )
+      );
 
-      // Ambil data kunjungan customer dalam 5 bulan terakhir
+      // Ambil data kunjungan customer dalam 5 hari terakhir
+      // Catatan: jangan batasi hanya yang selesai; hitung juga yang masih berjalan
       const visits = await FlowInstance.find({
         customer: customer._id,
-        isRequestFinished: true,
-        createdAt: { $gte: fiveMonthsAgo },
-      }).select("createdAt");
+        $or: [
+          { createdAt: { $gte: fiveDaysAgo } },
+          { timeClockIn: { $gte: fiveDaysAgo } },
+        ],
+      }).select("createdAt timeClockIn overallStatus isRequestFinished");
 
-      // Kelompokkan berdasarkan bulan (5 bulan terakhir)
-      const monthlyVisits = [0, 0, 0, 0, 0]; // Array untuk 5 bulan terakhir
+      // Kelompokkan berdasarkan hari (5 hari terakhir)
+      // Index 0 = 4 hari lalu, ..., Index 4 = hari ini
+      const dailyVisits = [0, 0, 0, 0, 0];
 
       visits.forEach((visit) => {
-        const visitDate = new Date(visit.createdAt);
-        const monthsDiff =
-          (now.getFullYear() - visitDate.getFullYear()) * 12 +
-          (now.getMonth() - visitDate.getMonth());
+        // Gunakan timeClockIn jika ada, fallback ke createdAt
+        const dateSource = visit.timeClockIn || visit.createdAt;
+        const visitDate = new Date(dateSource);
+        // Normalisasi ke tanggal UTC tanpa jam
+        const visitUTC = Date.UTC(
+          visitDate.getUTCFullYear(),
+          visitDate.getUTCMonth(),
+          visitDate.getUTCDate(),
+          0,
+          0,
+          0,
+          0
+        );
+        const nowUTC = Date.UTC(
+          now.getUTCFullYear(),
+          now.getUTCMonth(),
+          now.getUTCDate(),
+          0,
+          0,
+          0,
+          0
+        );
 
-        // Jika dalam 5 bulan terakhir (0-4 bulan yang lalu)
-        if (monthsDiff >= 0 && monthsDiff < 5) {
-          monthlyVisits[4 - monthsDiff]++; // Index 0 = bulan ini, index 4 = 4 bulan lalu
+        const daysDiff = Math.floor(
+          (nowUTC - visitUTC) / (24 * 60 * 60 * 1000)
+        );
+
+        // Jika dalam 5 hari terakhir (0-4 hari yang lalu)
+        if (daysDiff >= 0 && daysDiff < 5) {
+          dailyVisits[4 - daysDiff]++; // Index 4 = hari ini, index 0 = 4 hari lalu
         }
       });
 
       return {
         ...customer,
-        monthlyVisits, // [bulan ini, 1 bulan lalu, 2 bulan lalu, 3 bulan lalu, 4 bulan lalu]
+        lastFiveDays: dailyVisits, // [4 hari lalu, 3, 2, 1, hari ini]
       };
     });
 

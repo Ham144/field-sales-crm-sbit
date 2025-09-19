@@ -19,6 +19,7 @@ import customerApi from "./routes/customer.route.js";
 import whatappRoute from "./routes/whatsapp.route.js";
 import fs from "fs";
 import agendaRoute from "./routes/agenda.route.js";
+import productRoute from "./routes/product.route.js";
 
 const __dirname = path.resolve();
 
@@ -66,6 +67,7 @@ app.use("/api/bulk", authenticate, authorize, bulkRoutes);
 app.use("/api/customer", authenticate, customerApi);
 app.use("/api/whatsapp", authenticate, whatappRoute);
 app.use("/api/agenda", authenticate, agendaRoute);
+app.use("/api/product", authenticate, productRoute);
 
 // Izinkan CORS untuk static uploads (jika frontend beda origin/port)
 app.use("/uploads", (req, res, next) => {

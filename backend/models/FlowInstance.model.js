@@ -61,7 +61,6 @@ const flowInstanceSchema = new mongoose.Schema(
     }, //menjadi planning
     noteClockOut: {
       type: String,
-      required: true,
     }, //menjadi hasil kunjungan
     isRequestFinished: Boolean,
     statusClockIn: {

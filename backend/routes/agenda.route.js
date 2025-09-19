@@ -4,7 +4,7 @@ import Agenda from "../models/Agenda.model.js";
 const router = Router();
 router.post("/create", async (req, res) => {
   const {
-    customerId,
+    highlight,
     tanggal,
     assignedFor,
     productTawaran,
@@ -16,18 +16,22 @@ router.post("/create", async (req, res) => {
 
   try {
     const newAgenda = await Agenda.create({
-      customer: customerId,
+      highlight,
       tanggal: new Date(tanggal).toISOString(),
       assignedBy: req.user._id,
       assignedFor: assignedFor || [],
       productTawaran:
         productTawaran?.map((item) => ({
-          product: item.product,
+          No: item.No,
+          Brand: item.Brand,
+          Description: item.Description,
           targetQty: item.targetQty,
         })) || [],
       productWajib:
         productWajib?.map((item) => ({
-          product: item.product,
+          No: item.No,
+          Brand: item.Brand,
+          Description: item.Description,
           targetQty: item.targetQty,
         })) || [],
       todo:
@@ -42,6 +46,11 @@ router.post("/create", async (req, res) => {
 
     res.json({ message: "Agenda berhasil dibuat", data: newAgenda });
   } catch (error) {
+    if (error.code === 11000) {
+      return res
+        .status(400)
+        .json({ message: "Agenda dengan highlight ini sudah ada" });
+    }
     console.error("Error creating agenda:", error);
     return res.status(500).json({
       success: false,
@@ -83,22 +92,53 @@ router.get("/list", async (req, res) => {
 
 router.get("/my-agenda-today", async (req, res) => {
   try {
-    const today = new Date();
+    const now = new Date();
+
+    // awal hari UTC
+    const start = new Date(
+      Date.UTC(
+        now.getUTCFullYear(),
+        now.getUTCMonth(),
+        now.getUTCDate(),
+        0,
+        0,
+        0,
+        0
+      )
+    );
+
+    // akhir hari UTC
+    const end = new Date(
+      Date.UTC(
+        now.getUTCFullYear(),
+        now.getUTCMonth(),
+        now.getUTCDate(),
+        23,
+        59,
+        59,
+        999
+      )
+    );
+
     const myAgendas = await Agenda.find({
       org: req.user.org,
-      tanggal: {
-        $gte: today.setHours(0, 0, 0, 0),
-        $lt: today.setHours(23, 59, 59, 999),
-      },
-      assignedFor: {
-        $in: [req.user._id],
-      },
+      tanggal: { $gte: start, $lte: end },
+      assignedFor: { $in: [req.user._id] },
     })
-      .populate("customer", "No Name")
       .populate("assignedBy", "name email")
       .populate("assignedFor", "name email")
-      .populate("productWajib.product", "name")
+      .populate("productTawaran")
+      .populate("productWajib")
+      .populate({
+        path: "todo",
+        populate: {
+          path: "doneBy",
+          model: "UserRefrensi",
+          select: { username: 1 },
+        },
+      })
       .sort({ tanggal: -1 });
+
     return res.json({ data: myAgendas });
   } catch (error) {
     console.log(error);
@@ -106,12 +146,11 @@ router.get("/my-agenda-today", async (req, res) => {
   }
 });
 
-// Update todo item
-router.put("/update-todo/:agendaId", async (req, res) => {
-  try {
-    const { agendaId } = req.params;
-    const { todoIndex, done } = req.body;
+//ini bukan toggle, ini satu arah ga bisa di undo
+router.put("/checklist-todo", async (req, res) => {
+  const { agendaId, todoId } = req.body;
 
+  try {
     const agenda = await Agenda.findOne({
       _id: agendaId,
       org: req.user.org,
@@ -121,24 +160,31 @@ router.put("/update-todo/:agendaId", async (req, res) => {
       return res.status(404).json({ message: "Agenda tidak ditemukan" });
     }
 
-    if (todoIndex >= 0 && todoIndex < agenda.todo.length) {
-      agenda.todo[todoIndex].done = done;
-      await agenda.save();
+    // Cari todo berdasarkan _id
+    const todoIndex = agenda.todo.findIndex(
+      (todo) => todo._id.toString() === todoId
+    );
 
-      return res.json({
-        message: "Todo berhasil diperbarui",
-        data: agenda,
-      });
-    } else {
-      return res.status(400).json({ message: "Index todo tidak valid" });
+    if (todoIndex === -1) {
+      return res.status(404).json({ message: "Todo tidak ditemukan" });
     }
-  } catch (error) {
-    console.error("Error updating todo:", error);
-    return res.status(500).json({
-      success: false,
-      message: "Terjadi kesalahan saat memperbarui todo.",
-      error: error.message,
+
+    if (agenda.todo[todoIndex].done) {
+      return res
+        .status(402)
+        .json({ message: "Todo Telah diselesaikan oleh yang lain" });
+    }
+
+    agenda.todo[todoIndex].done = true;
+    agenda.todo[todoIndex].doneBy = req.user._id;
+
+    await agenda.save();
+    return res.json({
+      message: "Todo berhasil diperbarui",
     });
+  } catch (error) {
+    console.log(error);
+    return res.status(500).json({ message: "Internal Server Error" });
   }
 });
 

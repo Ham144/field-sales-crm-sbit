@@ -21,7 +21,6 @@ router.get("/list", async (req, res) => {
         },
       }
     );
-    console.log(products);
     // Return the upstream JSON payload directly (not the Axios response wrapper)
     return res.json({ data: products.data });
   } catch (error) {

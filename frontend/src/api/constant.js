@@ -33,7 +33,7 @@ export const tipeInputs = [
   "multipleCheckbox",
   "textArea",
   "helper",
-  "put order",
+  "putOrder",
 ];
 
 export const bulan = [

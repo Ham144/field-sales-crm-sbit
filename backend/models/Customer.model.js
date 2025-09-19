@@ -4,6 +4,16 @@ const customerWithCoordinatesSchema = new mongoose.Schema(
   {
     No: String, // penghubung ke api customer midcsi
     Name: String,
+    recomendations: [
+      //last 90 days
+      {
+        No: String,
+        Brand: String,
+        Description: String,
+        PreviousQuantity: Number,
+        UpdatedAt: Date,
+      },
+    ], //No product
     location: {
       type: {
         type: String,
@@ -18,10 +28,6 @@ const customerWithCoordinatesSchema = new mongoose.Schema(
         type: Boolean,
         default: false,
       },
-    },
-    occupied: {
-      type: Boolean,
-      default: false,
     },
   },
   { timestamps: true }
