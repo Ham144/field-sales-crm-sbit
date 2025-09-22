@@ -9,6 +9,8 @@ import { useUserInfo } from "@/store";
 export default function AgendaPage() {
   const [searchKey, setSearchKey] = useState("");
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [selectedAgenda, setSelectedAgenda] = useState(null);
   const [formData, setFormData] = useState({
     highlight: "",
     tanggal: "",
@@ -95,6 +97,22 @@ export default function AgendaPage() {
     },
   });
 
+  const { mutateAsync: handleUpdate, isPending: isUpdating } = useMutation({
+    mutationKey: ["agenda"],
+    mutationFn: async ({ agendaId, data }) =>
+      await axiosInstance.put(`/api/agenda/update/${agendaId}`, data),
+    onSuccess: async () => {
+      queryClient.invalidateQueries(["agenda"]);
+      setShowEditModal(false);
+      setSelectedAgenda(null);
+      toast.success("Agenda berhasil diperbarui");
+    },
+    onError: (err) => {
+      const error = err?.response?.data?.message || "Gagal memperbarui agenda";
+      toast.error(error);
+    },
+  });
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     const payload = {
@@ -110,7 +128,14 @@ export default function AgendaPage() {
         targetQty: Math.max(1, Number(p.targetQty) || 1),
       })),
     };
-    await handleCreate(payload);
+
+    if (showEditModal && selectedAgenda) {
+      // Mode edit
+      await handleUpdate({ agendaId: selectedAgenda._id, data: payload });
+    } else {
+      // Mode create
+      await handleCreate(payload);
+    }
   };
 
   const addProductTawaran = () => {
@@ -228,9 +253,9 @@ export default function AgendaPage() {
 
   // Reset form when modal closes
   useEffect(() => {
-    if (!showCreateModal) {
+    if (!showCreateModal && !showEditModal) {
       setFormData({
-        customerId: "",
+        highlight: "",
         tanggal: "",
         assignedBy: "",
         assignedFor: [],
@@ -243,8 +268,9 @@ export default function AgendaPage() {
       setAssignedForSearch("");
       setShowAssignedForDropdown(false);
       setShowCustomerDropdown(false);
+      setSelectedAgenda(null);
     }
-  }, [showCreateModal]);
+  }, [showCreateModal, showEditModal]);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -331,103 +357,185 @@ export default function AgendaPage() {
   };
 
   return (
-    <div className=" rounded-sm mx-auto min-h-screen justify-center items-center backdrop p-4">
-      {/* Floating Create Button */}
+    <div className="min-h-screen bg-gradient-to-br from-indigo-900 via-indigo-800 to-purple-900 text-white p-4">
+      {/* Main Content */}
+      <div className="backdrop-blur-md bg-indigo-900/30 rounded-xl p-6 max-w-6xl mx-auto border border-indigo-700/50 shadow-xl">
+        <header className="flex flex-col md:flex-row items-center justify-between mb-8 gap-4">
+          <button
+            onClick={() => queryClient.invalidateQueries(["agenda"])}
+            className="bg-indigo-700 hover:bg-indigo-600 text-white px-4 py-2 rounded-lg flex items-center gap-2 transition-colors duration-200"
+          >
+            <RefreshCw
+              size={16}
+              className={isPendingAgenda ? "animate-spin" : ""}
+            />
+            {isPendingAgenda ? "Loading..." : "Refresh"}
+          </button>
 
-      {/* Header */}
-      <header className="flex items-center justify-between mb-4 ">
-        <button
-          onClick={() => queryClient.invalidateQueries(["agenda"])}
-          className="btn btn-sm bg-indigo-600 hover:bg-indigo-700 text-white flex items-center gap-1"
-        >
-          <RefreshCw
-            size={16}
-            className={isPendingAgenda ? "animate-spin" : ""}
-          />
-          {isPendingAgenda ? "Loading..." : "Refresh"}
-        </button>
-        <label>
-          Cari berdasarkan highlight
-          <input
-            type="text"
-            placeholder="Cari Agenda"
-            className="input input-bordered w-full max-w-md"
-            value={searchKey}
-            onChange={(e) => setSearchKey(e.target.value)}
-          />
-        </label>
-
-        <button
-          onClick={() => setShowCreateModal(true)}
-          className="bg-primary btn rounded-sm p-3 border-none"
-        >
-          <Plus size={24} />
-        </button>
-      </header>
-
-      {/* Agenda List */}
-      {isPendingAgenda ? (
-        <div className="flex justify-center items-center py-8">
-          <div className="loading loading-spinner loading-lg"></div>
-        </div>
-      ) : agendaList?.data?.length > 0 ? (
-        agendaList.data.map((agenda) => (
-          <div key={agenda._id} className="mb-4 border-b border-gray-300">
-            <h4 className="text-lg font-bold">{agenda.highlight}</h4>
-            <p>tanggal: {new Date(agenda.tanggal).toLocaleString()}</p>
-            <p>assignedBy: {agenda.assignedBy.username}</p>
-            <p>
-              assignedFor:{" "}
-              {agenda.assignedFor.map((user) => user.username).join(", ")}
-            </p>
-            <p>
-              productTawaran:{" "}
-              {agenda?.productTawaran
-                .map((product) => product.No + " " + product.targetQty)
-                .join(", ")}
-            </p>
-            <p>
-              Product Wajib:{" "}
-              {agenda?.productWajib
-                .map((product) => product.No + " " + product.targetQty)
-                .join(", ")}
-            </p>
-            <p>todo: {agenda.todo.map((todo) => todo.task).join(", ")}</p>
-            <p>note: {agenda.note}</p>
+          <div className="w-full md:max-w-md">
+            <label className="block text-sm font-medium text-indigo-100 mb-1">
+              Cari berdasarkan highlight
+            </label>
+            <input
+              type="text"
+              placeholder="Cari Agenda..."
+              className="w-full px-4 py-2 rounded-lg bg-indigo-800/50 border border-indigo-600 text-white placeholder-indigo-300 focus:outline-none focus:ring-2 focus:ring-indigo-400"
+              value={searchKey}
+              onChange={(e) => setSearchKey(e.target.value)}
+            />
           </div>
-        ))
-      ) : (
-        <div className="text-center py-8">
-          <p className="text-gray-500">Tidak ada agenda ditemukan</p>
-        </div>
-      )}
-      {/* Create Agenda Modal */}
-      {showCreateModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 w-full max-w-4xl max-h-[90vh] overflow-y-auto">
-            <div className="flex justify-between items-center mb-4">
-              <h3 className="font-bold text-lg">Buat Agenda Baru (beta)</h3>
-              <button
-                onClick={() => setShowCreateModal(false)}
-                className="btn btn-sm btn-circle btn-ghost"
+
+          <button
+            onClick={() => setShowCreateModal(true)}
+            className=" bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-lg flex items-center gap-2"
+          >
+            <Plus size={18} />
+            Buat Agenda
+          </button>
+        </header>
+
+        {/* Agenda List */}
+        {isPendingAgenda ? (
+          <div className="flex justify-center items-center py-12">
+            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-indigo-400"></div>
+          </div>
+        ) : agendaList?.data?.length > 0 ? (
+          <div className="grid gap-4">
+            {agendaList.data.map((agenda) => (
+              <div
+                key={agenda._id}
+                className="bg-indigo-800/30 backdrop-blur-sm rounded-xl p-5 border cursor-pointer border-indigo-700/30 hover:border-indigo-500/50 transition-all duration-300"
+                onClick={() => {
+                  // Format tanggal untuk input date (YYYY-MM-DD)
+                  const formattedDate = new Date(agenda.tanggal)
+                    .toISOString()
+                    .split("T")[0];
+
+                  // Map assignedFor dari object ke array ID
+                  const assignedForIds = agenda.assignedFor.map(
+                    (user) => user._id
+                  );
+
+                  // Set selected agenda dengan data yang sudah diformat
+                  setSelectedAgenda({
+                    ...agenda,
+                    assignedFor: assignedForIds,
+                    tanggal: formattedDate,
+                  });
+
+                  // Set form data dengan struktur yang benar
+                  setFormData({
+                    highlight: agenda.highlight || "",
+                    tanggal: formattedDate,
+                    assignedBy: agenda.assignedBy?._id || "",
+                    assignedFor: assignedForIds,
+                    productTawaran: agenda.productTawaran || [
+                      { No: "", Brand: "", Description: "", targetQty: 1 },
+                    ],
+                    productWajib: agenda.productWajib || [
+                      { No: "", Brand: "", Description: "", targetQty: 1 },
+                    ],
+                    todo: agenda.todo || [{ task: "", done: false }],
+                    note: agenda.note || "",
+                    attachments: agenda.attachments || [],
+                  });
+
+                  setShowEditModal(true);
+                }}
               >
-                <X size={20} />
+                <h4 className="text-xl font-bold text-indigo-100 mb-2">
+                  {agenda.highlight}
+                </h4>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-indigo-200">
+                  <div>
+                    <p className="text-sm badge">
+                      <span className="font-semibold  ">Tanggal:</span>{" "}
+                      {new Intl.DateTimeFormat("id-ID", {
+                        year: "numeric",
+                        month: "long",
+                        day: "numeric",
+                      }).format(new Date(agenda.tanggal))}
+                    </p>
+                    <p className="text-sm">
+                      <span className="font-semibold">Assigned By:</span>{" "}
+                      {agenda.assignedBy.username}
+                    </p>
+                    <p className="text-sm">
+                      <span className="font-semibold">Assigned For:</span>{" "}
+                      {agenda.assignedFor
+                        .map((user) => user.username)
+                        .join(", ")}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-sm">
+                      <span className="font-semibold">Product Tawaran:</span>{" "}
+                      {agenda?.productTawaran
+                        .map(
+                          (product) => `${product.No} (${product.targetQty})`
+                        )
+                        .join(", ")}
+                    </p>
+                    <p className="text-sm">
+                      <span className="font-semibold">Product Wajib:</span>{" "}
+                      {agenda?.productWajib
+                        .map(
+                          (product) => `${product.No} (${product.targetQty})`
+                        )
+                        .join(", ")}
+                    </p>
+                  </div>
+                </div>
+                <div className="mt-3 pt-3 border-t border-indigo-700/30">
+                  <p className="text-sm">
+                    <span className="font-semibold">Todo:</span>{" "}
+                    {agenda.todo.map((todo) => todo.task).join(", ")}
+                  </p>
+                  <p className="text-sm mt-2">
+                    <span className="font-semibold">Note:</span> {agenda.note}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="text-center py-12 bg-indigo-900/20 rounded-xl border border-indigo-700/30">
+            <p className="text-indigo-300">Tidak ada agenda ditemukan</p>
+          </div>
+        )}
+      </div>
+
+      {/* Create/Edit Agenda Modal */}
+      {(showCreateModal || showEditModal) && (
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-gradient-to-b from-indigo-900 to-indigo-800 rounded-xl p-6 w-full max-w-4xl max-h-[90vh] overflow-y-auto border border-indigo-600 shadow-2xl">
+            <div className="flex justify-between items-center mb-6 pb-4 border-b border-indigo-700">
+              <h3 className="font-bold text-2xl text-white">
+                {showEditModal ? "Edit Agenda" : "Buat Agenda Baru (beta)"}
+              </h3>
+              <button
+                onClick={() => {
+                  setShowCreateModal(false);
+                  setSelectedAgenda(null);
+                  setShowEditModal(false);
+                }}
+                className="text-indigo-300 hover:text-white rounded-full p-1 hover:bg-indigo-700 transition-colors"
+              >
+                <X size={24} />
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} className="space-y-6">
               {/* Customer Selection */}
               <div className="form-control">
-                <label className="label">
-                  <span className="label-text">Highlight</span>
+                <label className="block text-sm font-medium text-indigo-200 mb-2">
+                  Highlight
                 </label>
-
-                {/* Search Input */}
                 <div className="relative">
                   <input
                     type="text"
-                    placeholder="judul pendek saja untuk penamaan agenda"
-                    className="input input-bordered w-full"
+                    placeholder="Judul pendek saja untuk penamaan agenda"
+                    className="w-full px-4 py-2 rounded-lg bg-indigo-800/50 border border-indigo-600 text-white placeholder-indigo-300 focus:outline-none focus:ring-2 focus:ring-indigo-400"
                     value={formData.highlight}
                     onChange={(e) => {
                       setFormData((prev) => ({
@@ -441,12 +549,12 @@ export default function AgendaPage() {
 
               {/* Date */}
               <div className="form-control">
-                <label className="label">
-                  <span className="label-text">Tanggal</span>
+                <label className="block text-sm font-medium text-indigo-200 mb-2">
+                  Tanggal
                 </label>
                 <input
                   type="date"
-                  className="input input-bordered"
+                  className="w-full px-4 py-2 rounded-lg bg-indigo-800/50 border border-indigo-600 text-white focus:outline-none focus:ring-2 focus:ring-indigo-400"
                   value={formData.tanggal}
                   onChange={(e) =>
                     setFormData((prev) => ({
@@ -460,25 +568,25 @@ export default function AgendaPage() {
 
               {/* Assigned For */}
               <div className="form-control">
-                <label className="label">
-                  <span className="label-text">Assigned For</span>
+                <label className="block text-sm font-medium text-indigo-200 mb-2">
+                  Assigned For
                 </label>
 
                 {/* Selected Users */}
                 {getSelectedUsers().length > 0 && (
-                  <div className="flex flex-wrap gap-2 mb-2">
+                  <div className="flex flex-wrap gap-2 mb-3">
                     {getSelectedUsers().map((user) => (
                       <div
                         key={user._id}
-                        className="badge badge-primary gap-2 px-3 py-2"
+                        className="bg-indigo-700 text-indigo-100 px-3 py-1 rounded-full flex items-center gap-1"
                       >
                         {user.username}
                         <button
                           type="button"
                           onClick={() => removeAssignedFor(user._id)}
-                          className="btn btn-xs btn-circle btn-ghost"
+                          className="text-indigo-300 hover:text-white"
                         >
-                          <X size={12} />
+                          <X size={14} />
                         </button>
                       </div>
                     ))}
@@ -490,7 +598,7 @@ export default function AgendaPage() {
                   <input
                     type="text"
                     placeholder="Cari user untuk assign..."
-                    className="input input-bordered w-full"
+                    className="w-full px-4 py-2 rounded-lg bg-indigo-800/50 border border-indigo-600 text-white placeholder-indigo-300 focus:outline-none focus:ring-2 focus:ring-indigo-400"
                     value={assignedForSearch}
                     onChange={(e) => {
                       setAssignedForSearch(e.target.value);
@@ -501,22 +609,22 @@ export default function AgendaPage() {
 
                   {/* Dropdown */}
                   {showAssignedForDropdown && (
-                    <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-md shadow-lg max-h-48 overflow-y-auto">
+                    <div className="absolute z-10 w-full mt-1 bg-indigo-800 border border-indigo-600 rounded-md shadow-lg max-h-48 overflow-y-auto">
                       {getFilteredUsers().length > 0 ? (
                         getFilteredUsers().map((user) => (
                           <div
                             key={user._id}
-                            className="px-3 py-2 hover:bg-gray-100 cursor-pointer flex items-center justify-between"
+                            className="px-3 py-2 hover:bg-indigo-700 cursor-pointer flex items-center justify-between text-white"
                             onClick={() => addAssignedFor(user._id)}
                           >
                             <span>{user.username}</span>
-                            <span className="text-xs text-gray-500">
+                            <span className="text-xs text-indigo-300">
                               {user.email}
                             </span>
                           </div>
                         ))
                       ) : (
-                        <div className="px-3 py-2 text-gray-500 text-sm">
+                        <div className="px-3 py-2 text-indigo-300 text-sm">
                           {assignedForSearch
                             ? "Tidak ada user ditemukan"
                             : "Ketik untuk mencari user"}
@@ -529,19 +637,19 @@ export default function AgendaPage() {
 
               {/* Product Tawaran */}
               <div className="form-control">
-                <label className="label">
-                  <span className="label-text">Produk Tawaran</span>
+                <label className="block text-sm font-medium text-indigo-200 mb-2">
+                  Produk Tawaran
                 </label>
                 {formData.productTawaran.map((item, index) => (
-                  <div key={index} className="mb-2 flex w-full ">
-                    <div
-                      className="relative flex gap-2"
-                      ref={productDropdownRef}
-                    >
+                  <div
+                    key={index}
+                    className="mb-3 flex flex-col sm:flex-row gap-2"
+                  >
+                    <div className="relative flex-1" ref={productDropdownRef}>
                       <input
                         type="text"
                         placeholder="Cari / pilih produk (kode atau nama)"
-                        className="input input-bordered flex-1 "
+                        className="w-full px-4 py-2 rounded-lg bg-indigo-800/50 border border-indigo-600 text-white placeholder-indigo-300 focus:outline-none focus:ring-2 focus:ring-indigo-400"
                         value={item.No || ""}
                         onFocus={() => {
                           setActiveProduct({ type: "tawaran", index });
@@ -564,16 +672,16 @@ export default function AgendaPage() {
                       {showProductDropdown &&
                         activeProduct?.type === "tawaran" &&
                         activeProduct.index === index && (
-                          <div className="absolute z-20 w-full mt-12 bg-white border border-gray-300 rounded-md shadow-lg max-h-56 overflow-y-auto">
+                          <div className="absolute z-20 w-full mt-1 bg-indigo-800 border border-indigo-600 rounded-md shadow-lg max-h-56 overflow-y-auto">
                             {isLoadingProducts ? (
-                              <div className="px-3 py-2 text-sm text-gray-500">
+                              <div className="px-3 py-2 text-sm text-indigo-300">
                                 Memuat...
                               </div>
                             ) : normalizedProducts().length > 0 ? (
                               normalizedProducts().map((p, i) => (
                                 <div
                                   key={i}
-                                  className="px-3 py-2 hover:bg-gray-100 cursor-pointer border-b border-gray-200 product-dropdown-item"
+                                  className="px-3 py-2 hover:bg-indigo-700 cursor-pointer border-b border-indigo-700 text-white"
                                   onMouseDown={(e) => {
                                     e.preventDefault();
                                     e.stopPropagation();
@@ -584,7 +692,7 @@ export default function AgendaPage() {
                                 </div>
                               ))
                             ) : (
-                              <div className="px-3 py-2 text-sm text-gray-500">
+                              <div className="px-3 py-2 text-sm text-indigo-300">
                                 Tidak ada produk
                               </div>
                             )}
@@ -594,7 +702,7 @@ export default function AgendaPage() {
                     <input
                       type="number"
                       placeholder="Target"
-                      className="input input-bordered w-24"
+                      className="px-4 py-2 rounded-lg bg-indigo-800/50 border border-indigo-600 text-white placeholder-indigo-300 focus:outline-none focus:ring-2 focus:ring-indigo-400 w-24"
                       value={item.targetQty}
                       onChange={(e) => {
                         const newProducts = [...formData.productTawaran];
@@ -613,7 +721,7 @@ export default function AgendaPage() {
                     <button
                       type="button"
                       onClick={() => removeProductTawaran(index)}
-                      className="btn btn-sm btn-error"
+                      className="bg-rose-700 hover:bg-rose-600 text-white p-2 rounded-lg"
                     >
                       <X size={16} />
                     </button>
@@ -622,7 +730,7 @@ export default function AgendaPage() {
                 <button
                   type="button"
                   onClick={addProductTawaran}
-                  className="btn btn-sm btn-outline"
+                  className="bg-indigo-700 hover:bg-indigo-600 text-white px-3 py-2 rounded-lg flex items-center gap-1 w-full sm:w-auto justify-center"
                 >
                   <Plus size={16} /> Tambah Produk Tawaran
                 </button>
@@ -630,19 +738,19 @@ export default function AgendaPage() {
 
               {/* Product Wajib */}
               <div className="form-control">
-                <label className="label">
-                  <span className="label-text">Produk Wajib</span>
+                <label className="block text-sm font-medium text-indigo-200 mb-2">
+                  Produk Wajib
                 </label>
                 {formData.productWajib.map((item, index) => (
-                  <div key={index} className="mb-2 flex w-full">
-                    <div
-                      className="relative flex gap-2"
-                      ref={productDropdownRef}
-                    >
+                  <div
+                    key={index}
+                    className="mb-3 flex flex-col sm:flex-row gap-2"
+                  >
+                    <div className="relative flex-1" ref={productDropdownRef}>
                       <input
                         type="text"
                         placeholder="Cari / pilih produk (kode atau nama)"
-                        className="input input-bordered flex-1"
+                        className="w-full px-4 py-2 rounded-lg bg-indigo-800/50 border border-indigo-600 text-white placeholder-indigo-300 focus:outline-none focus:ring-2 focus:ring-indigo-400"
                         value={item.No || ""}
                         onFocus={() => {
                           setActiveProduct({ type: "wajib", index });
@@ -665,16 +773,16 @@ export default function AgendaPage() {
                       {showProductDropdown &&
                         activeProduct?.type === "wajib" &&
                         activeProduct.index === index && (
-                          <div className="absolute z-20 w-full mt-12 bg-white border border-gray-300 rounded-md shadow-lg max-h-56 overflow-y-auto">
+                          <div className="absolute z-20 w-full mt-1 bg-indigo-800 border border-indigo-600 rounded-md shadow-lg max-h-56 overflow-y-auto">
                             {isLoadingProducts ? (
-                              <div className="px-3 py-2 text-sm text-gray-500">
+                              <div className="px-3 py-2 text-sm text-indigo-300">
                                 Memuat...
                               </div>
                             ) : normalizedProducts().length > 0 ? (
                               normalizedProducts().map((p, i) => (
                                 <div
                                   key={i}
-                                  className="px-3 py-2 hover:bg-gray-100 cursor-pointer border-b border-gray-200 product-dropdown-item"
+                                  className="px-3 py-2 hover:bg-indigo-700 cursor-pointer border-b border-indigo-700 text-white"
                                   onMouseDown={(e) => {
                                     e.preventDefault();
                                     e.stopPropagation();
@@ -685,7 +793,7 @@ export default function AgendaPage() {
                                 </div>
                               ))
                             ) : (
-                              <div className="px-3 py-2 text-sm text-gray-500">
+                              <div className="px-3 py-2 text-sm text-indigo-300">
                                 Tidak ada produk
                               </div>
                             )}
@@ -695,7 +803,7 @@ export default function AgendaPage() {
                     <input
                       type="number"
                       placeholder="Target"
-                      className="input input-bordered w-24"
+                      className="px-4 py-2 rounded-lg bg-indigo-800/50 border border-indigo-600 text-white placeholder-indigo-300 focus:outline-none focus:ring-2 focus:ring-indigo-400 w-24"
                       value={item.targetQty}
                       onChange={(e) => {
                         const newProducts = [...formData.productWajib];
@@ -714,7 +822,7 @@ export default function AgendaPage() {
                     <button
                       type="button"
                       onClick={() => removeProductWajib(index)}
-                      className="btn btn-sm btn-error"
+                      className="bg-rose-700 hover:bg-rose-600 text-white p-2 rounded-lg"
                     >
                       <X size={16} />
                     </button>
@@ -723,7 +831,7 @@ export default function AgendaPage() {
                 <button
                   type="button"
                   onClick={addProductWajib}
-                  className="btn btn-sm btn-outline"
+                  className="bg-indigo-700 hover:bg-indigo-600 text-white px-3 py-2 rounded-lg flex items-center gap-1 w-full sm:w-auto justify-center"
                 >
                   <Plus size={16} /> Tambah Produk Wajib
                 </button>
@@ -731,14 +839,17 @@ export default function AgendaPage() {
 
               {/* Todo */}
               <div className="form-control">
-                <label className="label">
-                  <span className="label-text">Todo</span>
+                <label className="block text-sm font-medium text-indigo-200 mb-2">
+                  Todo
                 </label>
                 {formData.todo.map((item, index) => (
-                  <div key={index} className="flex gap-2 mb-2">
+                  <div
+                    key={index}
+                    className="flex flex-col sm:flex-row gap-2 mb-3"
+                  >
                     <textarea
                       placeholder="Task"
-                      className="textarea textarea-bordered flex-1"
+                      className="flex-1 px-4 py-2 rounded-lg bg-indigo-800/50 border border-indigo-600 text-white placeholder-indigo-300 focus:outline-none focus:ring-2 focus:ring-indigo-400"
                       value={item.task}
                       onChange={(e) => {
                         const newTodos = [...formData.todo];
@@ -749,7 +860,7 @@ export default function AgendaPage() {
                     <button
                       type="button"
                       onClick={() => removeTodo(index)}
-                      className="btn btn-sm btn-error"
+                      className="bg-rose-700 hover:bg-rose-600 text-white p-2 rounded-lg sm:self-start"
                     >
                       <X size={16} />
                     </button>
@@ -758,7 +869,7 @@ export default function AgendaPage() {
                 <button
                   type="button"
                   onClick={addTodo}
-                  className="btn btn-sm btn-outline"
+                  className="bg-indigo-700 hover:bg-indigo-600 text-white px-3 py-2 rounded-lg flex items-center gap-1 w-full sm:w-auto justify-center"
                 >
                   <Plus size={16} /> Tambah Todo
                 </button>
@@ -766,11 +877,11 @@ export default function AgendaPage() {
 
               {/* Note */}
               <div className="form-control">
-                <label className="label">
-                  <span className="label-text">Catatan</span>
+                <label className="block text-sm font-medium text-indigo-200 mb-2">
+                  Catatan
                 </label>
                 <textarea
-                  className="textarea textarea-bordered"
+                  className="w-full px-4 py-2 rounded-lg bg-indigo-800/50 border border-indigo-600 text-white placeholder-indigo-300 focus:outline-none focus:ring-2 focus:ring-indigo-400"
                   placeholder="Catatan tambahan..."
                   value={formData.note}
                   onChange={(e) =>
@@ -781,34 +892,32 @@ export default function AgendaPage() {
 
               {/* Attachments */}
               <div className="form-control">
-                <label className="label">
-                  <span className="label-text">Attachments</span>
+                <label className="block text-sm font-medium text-indigo-200 mb-2">
+                  Attachments
                 </label>
 
                 {/* File Upload */}
                 <input
                   type="file"
                   multiple
-                  className="file-input file-input-bordered w-full"
+                  className="file:bg-indigo-700 file:text-white file:border-0 file:rounded-l file:px-4 file:py-2 w-full bg-indigo-800/50 rounded-lg border border-indigo-600 text-white"
                   onChange={handleFileUpload}
                   accept="image/*,.pdf,.doc,.docx,.txt"
                 />
-                <div className="label">
-                  <span className="label-text-alt">
-                    Support: Images, PDF, DOC, TXT
-                  </span>
+                <div className="text-xs text-indigo-300 mt-1">
+                  Support: Images, PDF, DOC, TXT
                 </div>
 
                 {/* Attachments List */}
                 {formData.attachments.length > 0 && (
-                  <div className="mt-2 space-y-2">
+                  <div className="mt-3 space-y-2">
                     {formData.attachments.map((attachment, index) => (
                       <div
                         key={index}
-                        className="flex items-center justify-between p-2 bg-gray-50 rounded"
+                        className="flex items-center justify-between p-3 bg-indigo-800/30 rounded-lg"
                       >
-                        <div className="flex items-center gap-2">
-                          <div className="w-8 h-8 bg-gray-200 rounded flex items-center justify-center">
+                        <div className="flex items-center gap-3">
+                          <div className="w-8 h-8 bg-indigo-700 rounded flex items-center justify-center">
                             {attachment.type.startsWith("image/") ? (
                               <span className="text-xs">🖼️</span>
                             ) : attachment.type === "application/pdf" ? (
@@ -818,10 +927,10 @@ export default function AgendaPage() {
                             )}
                           </div>
                           <div>
-                            <p className="text-sm font-medium">
+                            <p className="text-sm font-medium text-white">
                               {attachment.name}
                             </p>
-                            <p className="text-xs text-gray-500">
+                            <p className="text-xs text-indigo-300">
                               {(attachment.size / 1024).toFixed(1)} KB
                             </p>
                           </div>
@@ -829,9 +938,9 @@ export default function AgendaPage() {
                         <button
                           type="button"
                           onClick={() => removeAttachment(index)}
-                          className="btn btn-xs btn-error"
+                          className="text-rose-500 hover:text-rose-400"
                         >
-                          <X size={12} />
+                          <X size={16} />
                         </button>
                       </div>
                     ))}
@@ -840,20 +949,33 @@ export default function AgendaPage() {
               </div>
 
               {/* Submit Buttons */}
-              <div className="flex justify-end gap-2 mt-6">
+              <div className="flex justify-end gap-3 mt-8 pt-6 border-t border-indigo-700">
                 <button
                   type="button"
-                  onClick={() => setShowCreateModal(false)}
-                  className="btn btn-ghost"
+                  onClick={() => {
+                    setShowCreateModal(false);
+                    setSelectedAgenda(null);
+                    setShowEditModal(false);
+                  }}
+                  className="px-4 py-2 rounded-lg border border-indigo-600 text-indigo-300 hover:bg-indigo-800/50 hover:text-white transition-colors"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
-                  className="btn btn-primary"
-                  disabled={isCreating}
+                  className="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-lg transition-colors flex items-center gap-2"
+                  disabled={isCreating || isUpdating}
                 >
-                  {isCreating ? "Menyimpan..." : "Simpan Agenda"}
+                  {isCreating || isUpdating ? (
+                    <>
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                      {showEditModal ? "Memperbarui..." : "Menyimpan..."}
+                    </>
+                  ) : showEditModal ? (
+                    "Perbarui Agenda"
+                  ) : (
+                    "Simpan Agenda"
+                  )}
                 </button>
               </div>
             </form>

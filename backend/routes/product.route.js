@@ -24,6 +24,7 @@ router.get("/list", async (req, res) => {
     // Return the upstream JSON payload directly (not the Axios response wrapper)
     return res.json({ data: products.data });
   } catch (error) {
+    console.log(error);
     return res.status(500).json({
       message: "Internal server error",
     });

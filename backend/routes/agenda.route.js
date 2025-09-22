@@ -60,6 +60,71 @@ router.post("/create", async (req, res) => {
   }
 });
 
+router.put("/update/:agendaId", async (req, res) => {
+  const { agendaId } = req.params;
+
+  const {
+    highlight,
+    tanggal,
+    assignedFor,
+    productTawaran,
+    productWajib,
+    todo,
+    note,
+    attachments,
+  } = req.body;
+
+  try {
+    const newAgenda = await Agenda.updateOne(
+      { _id: agendaId, org: req.user.org },
+      {
+        $set: {
+          highlight,
+          tanggal: new Date(tanggal).toISOString(),
+          assignedBy: req.user._id,
+          assignedFor: assignedFor || [],
+          productTawaran:
+            productTawaran?.map((item) => ({
+              No: item.No,
+              Brand: item.Brand,
+              Description: item.Description,
+              targetQty: item.targetQty,
+            })) || [],
+          productWajib:
+            productWajib?.map((item) => ({
+              No: item.No,
+              Brand: item.Brand,
+              Description: item.Description,
+              targetQty: item.targetQty,
+            })) || [],
+          todo:
+            todo?.map((item) => ({
+              task: item.task,
+              done: item.done || false,
+            })) || [],
+          note,
+          attachments: attachments?.map((attachment) => attachment.data) || [],
+        },
+      },
+      { new: true }
+    );
+
+    res.json({ message: "Agenda berhasil di update", data: newAgenda });
+  } catch (error) {
+    if (error.code === 11000) {
+      return res
+        .status(400)
+        .json({ message: "Agenda dengan highlight ini sudah ada" });
+    }
+    console.error("Error creating agenda:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Terjadi kesalahan saat menyimpan agenda.",
+      error: error.message,
+    });
+  }
+});
+
 router.get("/list", async (req, res) => {
   try {
     const { searchKey } = req.query;

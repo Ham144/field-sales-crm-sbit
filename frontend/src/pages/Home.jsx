@@ -8,6 +8,7 @@ import {
   Rocket,
   ArrowRight,
   Warehouse,
+  Route,
 } from "lucide-react";
 import { APP_DESC, APP_NAME, bulan } from "@/api/constant";
 import { useNavigate } from "react-router-dom";
@@ -88,6 +89,13 @@ const Home = () => {
       icon: <History className="w-6 h-6" />,
       color: "bg-green-100 text-green-600",
       path: "/process?overallStatus=in-progress",
+    },
+    {
+      title: "Pergi ke Agenda Page",
+      description: "Lihat agenda yang telah anda buat",
+      icon: <Route className="w-6 h-6" />,
+      color: "bg-yellow-100 text-yellow-600",
+      path: "/agenda/create",
     },
   ];
 
