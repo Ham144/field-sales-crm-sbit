@@ -253,4 +253,27 @@ router.put("/checklist-todo", async (req, res) => {
   }
 });
 
+router.delete("/delete/:id", async (req, res) => {
+  const { id } = req.params;
+  if (!id) {
+    return res.status(400).json({ message: "Id is required" });
+  }
+
+  try {
+    const deletedAgenda = await Agenda.findOneAndDelete({
+      _id: id,
+      org: req.user.org,
+    });
+
+    if (!deletedAgenda) {
+      return res.status(404).json({ message: "Agenda tidak ditemukan" });
+    }
+
+    return res.json({ message: "Agenda berhasil dihapus" });
+  } catch (error) {
+    console.log(error);
+    return res.status(500).json({ message: "Internal Server Error" });
+  }
+});
+
 export default router;

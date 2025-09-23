@@ -218,7 +218,21 @@ router.put("/edit/:instanceId", async (req, res) => {
     const flowInstance = await FlowInstance.findOne({
       _id: new mongoose.Types.ObjectId(instanceId),
       org: req.user.org,
-    });
+    })
+      .populate({
+        path: "flowTemplate",
+        select: "status.authorized",
+        populate: [
+          {
+            path: "status.authorized",
+            model: "UserRefrensi",
+            select: "_id username email",
+          },
+        ],
+      })
+      .populate("requestedBy", "username")
+      .populate("customer", "Name No location")
+      .populate("requestData");
 
     if (!flowInstance) {
       return res.status(404).json({
@@ -360,10 +374,25 @@ router.put("/edit/:instanceId", async (req, res) => {
       // --- Email Notification Dihilanngkan---
 
       //update customer recomendation jika ada
-      const putOrderInput = flowInstance.requestData.find(
-        (item) => item.tipe == "putOrder"
+      // cari input bertipe "putOrder" pada template
+      const putOrderField = (template.request || []).find(
+        (r) => r.tipe === "putOrder"
       );
-      if (putOrderInput) {
+      const putOrderRows = putOrderField
+        ? flowInstance.requestData?.[putOrderField._id.toString()] || []
+        : [];
+
+      const normalizedRows = Array.isArray(putOrderRows)
+        ? putOrderRows.map((row) => {
+            if (row && Array.isArray(row.values)) {
+              const [no, brand, description, qty] = row.values;
+              return { no, brand, description, qty };
+            }
+            return row;
+          })
+        : [];
+
+      if (normalizedRows) {
         //bersihkan recomendations > 90days
         const recomendationSet = new Set(
           flowInstance.customer.recomendations

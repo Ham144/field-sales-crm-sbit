@@ -2,7 +2,6 @@ import express from "express";
 import "dotenv/config";
 import { connectDB } from "./utils/connectDB.js";
 import cors from "cors";
-import auhtRoutes from "./routes/auth.route.js";
 import authenticate from "./middlewares/authenticate.js";
 import cookieParser from "cookie-parser";
 import path from "path";
@@ -20,6 +19,7 @@ import whatappRoute from "./routes/whatsapp.route.js";
 import fs from "fs";
 import agendaRoute from "./routes/agenda.route.js";
 import productRoute from "./routes/product.route.js";
+import { createProxyMiddleware } from "http-proxy-middleware";
 
 const __dirname = path.resolve();
 
@@ -51,11 +51,19 @@ connectDB();
 
 //public seutuhnya || kalau sebagian, tambah ke noAuthOriginalUrl js
 app.get("/", async (req, res) => {
-  return res.send("BACKEND : 200");
+  return res.send("BACKEND : SMD");
 });
 
+// proxy ke SO (auth)
+app.use(
+  "/so-csi/api",
+  createProxyMiddleware({
+    target: "http://midcsi.muara.co.id:7047", // SO backend
+    changeOrigin: true,
+  })
+);
+
 //routes
-app.use("/api/auth", auhtRoutes);
 app.use("/api/config", authenticate, authorize, configRoutes);
 app.use("/api/flexSourceData", authenticate, FlexSourceDataRoutes);
 app.use("/api/flow", authenticate, flowAndPointRoutes); //ini untuk designernya

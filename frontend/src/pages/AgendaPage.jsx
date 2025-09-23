@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { Plus, RefreshCw, X, Edit, Trash2 } from "lucide-react";
+import { Plus, RefreshCw, X, Edit, Trash2, Trash, Pencil } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import axiosInstance from "@/api/axiosInstance";
 import toast from "react-hot-toast";
@@ -81,18 +81,15 @@ export default function AgendaPage() {
     },
   });
 
-  const { mutateAsync: handleUpdateTodo } = useMutation({
+  const { mutateAsync: handleDelete } = useMutation({
     mutationKey: ["agenda"],
-    mutationFn: async ({ agendaId, todoIndex, done }) =>
-      await axiosInstance.put(`/api/agenda/update-todo/${agendaId}`, {
-        todoIndex,
-        done,
-      }),
+    mutationFn: async () =>
+      await axiosInstance.delete(`/api/agenda/delete/${selectedAgenda._id}`),
     onSuccess: () => {
       queryClient.invalidateQueries(["agenda"]);
     },
     onError: (err) => {
-      const error = err?.response?.data?.message || "Gagal memperbarui todo";
+      const error = err?.response?.data?.message || "Gagal menghapus todo";
       toast.error(error);
     },
   });
@@ -406,41 +403,8 @@ export default function AgendaPage() {
                 key={agenda._id}
                 className="bg-indigo-800/30 backdrop-blur-sm rounded-xl p-5 border cursor-pointer border-indigo-700/30 hover:border-indigo-500/50 transition-all duration-300"
                 onClick={() => {
-                  // Format tanggal untuk input date (YYYY-MM-DD)
-                  const formattedDate = new Date(agenda.tanggal)
-                    .toISOString()
-                    .split("T")[0];
-
-                  // Map assignedFor dari object ke array ID
-                  const assignedForIds = agenda.assignedFor.map(
-                    (user) => user._id
-                  );
-
-                  // Set selected agenda dengan data yang sudah diformat
-                  setSelectedAgenda({
-                    ...agenda,
-                    assignedFor: assignedForIds,
-                    tanggal: formattedDate,
-                  });
-
-                  // Set form data dengan struktur yang benar
-                  setFormData({
-                    highlight: agenda.highlight || "",
-                    tanggal: formattedDate,
-                    assignedBy: agenda.assignedBy?._id || "",
-                    assignedFor: assignedForIds,
-                    productTawaran: agenda.productTawaran || [
-                      { No: "", Brand: "", Description: "", targetQty: 1 },
-                    ],
-                    productWajib: agenda.productWajib || [
-                      { No: "", Brand: "", Description: "", targetQty: 1 },
-                    ],
-                    todo: agenda.todo || [{ task: "", done: false }],
-                    note: agenda.note || "",
-                    attachments: agenda.attachments || [],
-                  });
-
-                  setShowEditModal(true);
+                  setSelectedAgenda(agenda);
+                  document.getElementById("agendaOptionModal").showModal();
                 }}
               >
                 <h4 className="text-xl font-bold text-indigo-100 mb-2">
@@ -982,6 +946,67 @@ export default function AgendaPage() {
           </div>
         </div>
       )}
+      <dialog id="agendaOptionModal" className="modal">
+        <div className="modal-box">
+          <h3 className="font-semibold text-lg text-primary text-center ">
+            Agenda Option Modal
+          </h3>
+          <div className="flex flex-col gap-y-2">
+            <button
+              onClick={() => {
+                // Format tanggal untuk input date (YYYY-MM-DD)
+                const formattedDate = new Date(selectedAgenda?.tanggal)
+                  .toISOString()
+                  .split("T")[0];
+
+                // Map assignedFor dari object ke array ID
+                const assignedForIds = selectedAgenda.assignedFor.map(
+                  (user) => user._id
+                );
+
+                // Set selected agenda dengan data yang sudah diformat
+                setSelectedAgenda({
+                  ...selectedAgenda,
+                  assignedFor: assignedForIds,
+                  tanggal: formattedDate,
+                });
+
+                // Set form data dengan struktur yang benar
+                setFormData({
+                  highlight: selectedAgenda.highlight || "",
+                  tanggal: formattedDate,
+                  assignedBy: selectedAgenda.assignedBy?._id || "",
+                  assignedFor: assignedForIds,
+                  productTawaran: selectedAgenda.productTawaran || [
+                    { No: "", Brand: "", Description: "", targetQty: 1 },
+                  ],
+                  productWajib: selectedAgenda.productWajib || [
+                    { No: "", Brand: "", Description: "", targetQty: 1 },
+                  ],
+                  todo: selectedAgenda.todo || [{ task: "", done: false }],
+                  note: selectedAgenda.note || "",
+                  attachments: selectedAgenda.attachments || [],
+                });
+                setShowEditModal(true);
+                document.getElementById("agendaOptionModal").close();
+              }}
+              className="btn bg-primary"
+            >
+              <Pencil />
+              Edit
+            </button>
+            <button className="btn bg-primary" onClick={handleDelete}>
+              <Trash />
+              Delete
+            </button>
+          </div>
+          <div className="modal-action">
+            <form method="dialog">
+              <button className="btn">Close</button>
+            </form>
+          </div>
+        </div>
+      </dialog>
     </div>
   );
 }

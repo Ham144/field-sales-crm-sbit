@@ -3,14 +3,10 @@ import { useQuery } from "@tanstack/react-query";
 import React, { useState, useEffect } from "react";
 import { Search, X, Package, Check } from "lucide-react";
 
-const SearchProductModal = ({
-  onProductSelect,
-  currentRowIndex,
-  handleProductSelect,
-}) => {
+const SearchProductModal = ({ handleProductSelect }) => {
   const [searchKey, setSearchKey] = useState("");
 
-  const { data: products, isPending: isLoadingProducts } = useQuery({
+  const { data: products, isLoading: isLoadingProducts } = useQuery({
     queryKey: ["product", searchKey],
     queryFn: async () => {
       const res = await axiosInstance.get("/api/product/list", {
@@ -18,12 +14,11 @@ const SearchProductModal = ({
       });
       return res.data.data;
     },
-    enabled: searchKey?.length >= 2,
+    enabled: !!searchKey?.length >= 2,
   });
 
   const closeModal = () => {
     setSearchKey("");
-    setSelectedProduct(null);
     document.getElementById("searchProductModal").close();
   };
 
@@ -67,11 +62,11 @@ const SearchProductModal = ({
           </div>
           <input
             type="text"
+            autoFocus={true}
             placeholder="Cari produk berdasarkan kode atau nama..."
             className="input input-bordered w-full pl-10 bg-white border-gray-300 focus:border-indigo-500 focus:ring-indigo-500"
             value={searchKey}
             onChange={(e) => setSearchKey(e.target.value)}
-            autoFocus
           />
         </div>
 

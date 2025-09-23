@@ -513,21 +513,25 @@ const PutOrderInput = ({ input, inputRefs, baseProps, isRequirementInput }) => {
         </div>
       </div>
       <SearchProductModal
-        key={"searchProductModal"}
-        onProductSelect={handleProductSelectFromModal}
-        currentRowIndex={currentRowIndex}
+        key="searchProductModal"
         handleProductSelect={(product) => {
           const currentData = requestData[input._id] || [];
           const existing = currentData.find(
             (item) => item.values[0] === product.No
           );
-          if (existing)
-            return toast.error("Product sudah ada, tidak bisa dipilih");
-          currentData[currentRowIndex] = {
-            ...currentData[currentRowIndex],
-          };
+          if (existing) {
+            return toast.error(
+              `Product ${product.No} sudah ada, tidak bisa dipilih`
+            );
+          }
 
-          setRequestData(input._id, []);
+          const updatedRow = {
+            values: [product.No, product.Brand, product.Description, 1, ""],
+          };
+          requestData[input._id][currentRowIndex] = updatedRow;
+          const newData = [...requestData[input._id]];
+
+          setRequestData(input._id, newData);
           document.getElementById("searchProductModal").close();
         }}
       />

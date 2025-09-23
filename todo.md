@@ -21,7 +21,7 @@
 #fitur dari bizom
 [x] highlight status kunjungan 5 bulan terakhir
 
-[] modify : lengkapi customer-detail untuk menunjukan histori kunjungan, barang yang yang telah ada ditoko dan qty, brand2 apa saja di customer tersebut.
+[] modify: lengkapi customer-detail untuk menunjukan histori kunjungan, barang yang yang telah ada ditoko dan qty, brand2 apa saja di customer tersebut.
 
 #16-09-25
 [x] add: percantik print QR code dan sudah bisa di print thermal
@@ -35,3 +35,6 @@
 [x] add: ganti catatan tambahan Clock-in menjadi planning (wajib)
 [] add: notif WA untuk rangkuman target kunjungan tiap SMD, yang berisikan [DurationStamp satu hari, data clock-in, jumlah kunjungan tercapai dan target kunjungan, produk yang SO qty jika ada]
 [] di flowInstance tampilin field [hasil kunjungan]
+
+#ambil fitur dari midcsi lama
+[]
