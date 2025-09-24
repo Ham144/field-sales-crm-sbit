@@ -9,17 +9,17 @@ import {
   ArrowRight,
   Warehouse,
   Route,
+  CircleSlash2,
 } from "lucide-react";
-import { APP_DESC, APP_NAME, bulan } from "@/api/constant";
+import { APP_DESC, APP_NAME } from "@/api/constant";
 import { useNavigate } from "react-router-dom";
 import { useUserInfo } from "@/store";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import flowInstanceApi from "@/api/flowInstanceApi";
 import OrgApi from "@/api/orgApi";
 import { switchOrg } from "@/api/authApi";
-import toast from "react-hot-toast";
+import { toast } from "sonner";
 import axiosInstance from "@/api/axiosInstance";
-import { IconBucketOff, IconMoodEmptyFilled } from "@tabler/icons-react";
 
 const Home = () => {
   const navigate = useNavigate();
@@ -196,7 +196,7 @@ const Home = () => {
             </div>
           ) : !customerAround?.data?.length ? (
             <div className="p-8 backdrop rounded-sm border text-center shadow-sm">
-              <IconBucketOff className="inline-flex items-center justify-center w-16 h-16 bg-gray-100 rounded-sm mb-4" />
+              <CircleSlash2 className="inline-flex items-center justify-center w-16 h-16 bg-gray-100  rounded-sm mb-4 text-primary p-4" />
               <h3 className="font-medium text-primary-content mb-1">
                 Tidak Ada Customer di Sekitar
               </h3>

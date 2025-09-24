@@ -1,8 +1,8 @@
 import axiosInstance from "@/api/axiosInstance";
 import { useCoordinate } from "@/store";
 import {} from "@tanstack/react-query";
-import { useEffect, useState } from "react";
-import toast from "react-hot-toast";
+import { useEffect } from "react";
+import { toast } from "sonner";
 import {
   MapContainer,
   TileLayer,

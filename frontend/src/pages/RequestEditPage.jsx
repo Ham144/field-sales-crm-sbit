@@ -3,7 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useResponseCollector } from "@/store";
 import flowInstanceApi from "@/api/flowInstanceApi";
 import PreviewFlow from "@/components/PreviewFlow";
-import toast from "react-hot-toast";
+import { toast } from "sonner";
 import { CheckCircle, Save, Trash } from "lucide-react";
 import { useEffect } from "react";
 

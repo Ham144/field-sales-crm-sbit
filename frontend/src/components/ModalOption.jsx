@@ -2,7 +2,7 @@ import flowInstanceApi from "@/api/flowInstanceApi";
 import { useResponseCollector, useUserInfo } from "@/store";
 import { useQuery } from "@tanstack/react-query";
 import { List, PlusCircle } from "lucide-react";
-import toast, { Toaster } from "react-hot-toast";
+import { Toaster, toast } from "sonner";
 import { useNavigate } from "react-router";
 import { useSearchParams } from "react-router-dom";
 

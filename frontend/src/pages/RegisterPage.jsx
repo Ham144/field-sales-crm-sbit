@@ -4,7 +4,7 @@ import OrgApi from "@/api/orgApi";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { LogIn, Search } from "lucide-react";
 import { useState } from "react";
-import toast from "react-hot-toast";
+import { toast } from "sonner";
 import { useNavigate } from "react-router";
 export const initialOrg = {
   organizationName: "",

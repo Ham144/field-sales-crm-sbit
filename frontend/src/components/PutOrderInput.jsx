@@ -2,7 +2,7 @@ import axiosInstance from "@/api/axiosInstance";
 import { useResponseCollector } from "@/store";
 import { useQuery } from "@tanstack/react-query";
 import React, { useEffect, useRef, useState } from "react";
-import toast from "react-hot-toast";
+import { toast } from "sonner";
 import SearchProductModal from "./SearchProductModal";
 
 const PutOrderInput = ({ input, inputRefs, baseProps, isRequirementInput }) => {

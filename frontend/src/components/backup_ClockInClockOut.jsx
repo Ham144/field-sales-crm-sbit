@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import ModalClockIn from "./ModalClockIn";
 import { useResponseCollector } from "@/store";
-import toast from "react-hot-toast";
+import { toast } from "sonner";
 import { useQuery } from "@tanstack/react-query";
 import axiosInstance from "@/api/axiosInstance";
 

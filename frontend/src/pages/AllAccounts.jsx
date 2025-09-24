@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useEffect, useState } from "react";
-import { toast } from "react-hot-toast";
+import { toast } from "sonner";
 import { getAllAccount, updateUser } from "@/api/authApi";
 import { LucideShieldQuestion } from "lucide-react";
 

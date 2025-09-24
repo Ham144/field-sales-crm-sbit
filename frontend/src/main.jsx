@@ -34,6 +34,7 @@ import VerifyOtp from "./pages/VerifyOtppage";
 import WhatsappSession from "./pages/WhatsappSession";
 import CustomerDetailPage from "./pages/CustomerDetailPage";
 import AgendaPage from "./pages/AgendaPage";
+import Verification2Fa from "./pages/Verification2Fa";
 // import RegisterPage from "./pages/RegisterPage";
 
 const router = createBrowserRouter(
@@ -80,6 +81,10 @@ const router = createBrowserRouter(
           path="/process/download"
           element={<DownloadProcessPage />}
         />
+        {/* dari sales order Pink midcsi */}
+        {/* <Route path="/developer.integration" element={<DeveloperPage />} /> */}
+        {/* <Route path="/management/config" element={<Config />} /> */}
+        <Route path="/2fa/verification" element={<Verification2Fa />} />
         {/* menu IT and admin */}
         <Route path="/management/user" element={<UserManagement />} />
         <Route path="/management/customer" element={<CustomerManagement />} />

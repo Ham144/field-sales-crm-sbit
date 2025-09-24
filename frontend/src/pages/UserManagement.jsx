@@ -8,7 +8,7 @@ import {
   deleteAppUser,
   takeOverUser,
 } from "@/api/authApi";
-import { toast, Toaster } from "react-hot-toast";
+import { toast, Toaster } from "sonner";
 import { Pencil, Plus, Send, TrashIcon } from "lucide-react";
 import DepartmentApi from "@/api/DepartmentApi";
 import axiosInstance from "@/api/axiosInstance";

@@ -2,7 +2,7 @@ import { useParams } from "react-router-dom";
 import PengelolaSideBarMenu from "@/components/PengelolasSideBarMenu";
 import PreviewFlow from "@/components/PreviewFlow";
 import { useEditor } from "@/store";
-import toast from "react-hot-toast";
+import { toast } from "sonner";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import flowApi from "@/api/flowApi";
 import { Trash, StepBack, Globe } from "lucide-react";
@@ -17,7 +17,6 @@ export default function FlowDesignEdit() {
   const navigate = useNavigate();
   const { flow, setFlow } = useEditor();
   const queryClient = useQueryClient();
-  const [tabNavigation, setTabNavigation] = useState();
 
   useQuery({
     queryKey: ["flow", id],

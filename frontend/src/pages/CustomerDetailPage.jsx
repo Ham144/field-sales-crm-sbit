@@ -2,8 +2,8 @@ import CustomerApi from "@/api/CustomerApi";
 import Koordinat from "@/components/Koordinat";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import React, { useEffect, useState } from "react";
-import toast from "react-hot-toast";
-import { useParams, useSearchParams } from "react-router-dom";
+import { toast } from "sonner";
+import { useParams } from "react-router-dom";
 
 const CustomerDetailPage = () => {
   const { no } = useParams();

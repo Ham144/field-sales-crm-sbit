@@ -92,13 +92,35 @@ export const resendOtpWhatsapp = async (body) => {
   return response.data;
 };
 
-export const logout = async () => {
-  // Hapus token dari localStorage juga (hanya untuk mode mobile/development)
-  if (NODE_ENV === "mobile" || NODE_ENV === "development") {
-    localStorage.removeItem("authToken");
-    console.log("🗑️ Token dihapus dari localStorage");
-  }
+export const getStatus2Fa = async () => {
+  const response = await axiosInstance.get("/so/api/auth/2fa/status");
+  return response.data;
+};
 
+export const deactivate2Fa = async () => {
+  const response = await axiosInstance.delete("/so/api/auth/2fa/deactivate");
+  return response.data;
+};
+
+export const activate2Fa = async () => {
+  const response = await axiosInstance.get("/so/api/auth/2fa/activate");
+  return response.data;
+};
+
+export const verify2Fa = async ({ otp }) => {
+  const response = await axiosInstance.post("/so/api/auth/2fa/verify", { otp });
+  return response.data;
+};
+
+export const complete2faLogin = async ({ otp, pendingToken }) => {
+  const response = await axiosInstance.post("/so/api/auth/2fa/login-complete", {
+    otp,
+    pendingToken,
+  });
+  return response.data;
+};
+
+export const logout = async () => {
   const response = await axiosInstance.delete(`/so/api/auth/logout`);
   return response.data;
 };

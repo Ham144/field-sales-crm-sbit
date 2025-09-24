@@ -10,7 +10,7 @@ import {
   LogIn,
 } from "lucide-react"; // Menambah ikon relevan dari Lucide React
 import { useState } from "react";
-import toast, { Toaster } from "react-hot-toast";
+import { Toaster, toast } from "sonner";
 import { format } from "date-fns";
 import { initialOrg } from "./RegisterPage";
 

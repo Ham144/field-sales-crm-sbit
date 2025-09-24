@@ -2,7 +2,7 @@ import axiosInstance from "@/api/axiosInstance";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { X } from "lucide-react";
 import React, { useState } from "react";
-import toast, { Toaster } from "react-hot-toast";
+import { Toaster, toast } from "sonner";
 import ModalConfirmation from "./ModalConfirmation";
 import { useUnfinishedList } from "@/store";
 

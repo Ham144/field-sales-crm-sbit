@@ -1,9 +1,7 @@
 import React, { useEffect, useState } from "react";
-import { toast } from "react-hot-toast";
-import SelectInput from "./SelectInput";
+import { toast } from "sonner";
 import SelectInputForLogicMatching from "./SelectInputForLogicMatching";
 import { BrainCircuit } from "lucide-react";
-import { DatePicker, TimePicker } from "antd";
 
 export default function LogicModal({
   flow,

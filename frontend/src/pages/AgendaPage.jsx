@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { Plus, RefreshCw, X, Edit, Trash2, Trash, Pencil } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import axiosInstance from "@/api/axiosInstance";
-import toast from "react-hot-toast";
+import { toast } from "sonner";
 import { getAllAccount } from "@/api/authApi";
 import { useUserInfo } from "@/store";
 

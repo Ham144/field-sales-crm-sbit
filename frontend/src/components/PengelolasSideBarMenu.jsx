@@ -12,9 +12,13 @@ import {
   Hotel,
   ShoppingBag,
   Warehouse,
+  Package,
+  CogIcon,
+  CrownIcon,
+  Link2Icon,
 } from "lucide-react";
 import { useUserInfo } from "@/store";
-import { IconBrandWhatsappFilled } from "@tabler/icons-react";
+import { IconBrandWhatsappFilled, IconHome } from "@tabler/icons-react";
 
 export default function PengelolaSideBarMenu({ children }) {
   const menuItems = [
@@ -39,6 +43,20 @@ export default function PengelolaSideBarMenu({ children }) {
     },
     { name: "department", path: "/management/department", icon: Hotel },
     { name: "supertenant", path: "/supertenant/management", icon: Crown },
+    {
+      name: "Customer",
+      path: "/management/customer",
+      icon: IconHome,
+    },
+    { name: "Product", path: "/management/product", icon: Package },
+    { name: "Account", path: "/management/account", icon: Users2 },
+    { name: "Configuration", path: "/management/config", icon: CogIcon },
+    { name: "supertenant", path: "/supertenant/management", icon: CrownIcon },
+    {
+      name: "developer.integration",
+      path: "/developer.integration",
+      icon: Link2Icon,
+    },
   ];
 
   const { userInfo } = useUserInfo();
@@ -85,6 +103,19 @@ export default function PengelolaSideBarMenu({ children }) {
       document.removeEventListener("mouseup", handleMouseUp);
     };
   }, []);
+
+  useEffect(() => {
+    if (!userInfo) {
+      navigate("/");
+    } else {
+      if (
+        userInfo.description !== "IT" &&
+        userInfo.description !== "SUPERTENANT"
+      ) {
+        navigate("/");
+      }
+    }
+  }, [userInfo]);
 
   return (
     <div className="sticky top-0 z-20 h-screen flex ">

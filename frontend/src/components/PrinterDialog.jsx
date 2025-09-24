@@ -1,6 +1,6 @@
 import axiosInstance from "@/api/axiosInstance";
 import React, { useEffect, useState } from "react";
-import toast from "react-hot-toast";
+import { toast } from "sonner";
 
 const PrinterDialog = ({ selectedCustomer }) => {
   const [ip, setIp] = useState("");

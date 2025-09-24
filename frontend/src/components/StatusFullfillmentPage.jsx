@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router-dom";
-import { Trash, ChevronUp, ChevronDown, History } from "lucide-react";
+import { Trash, History } from "lucide-react";
 import PreviewFlow from "./PreviewFlow";
 import { useResponseCollector, useUserInfo } from "@/store";
 import flowInstanceApi from "@/api/flowInstanceApi";
-import toast from "react-hot-toast";
+import { toast } from "sonner";
 import ApprovalButton from "./ApprovalButton";
 import InformasiSistem from "./InformasiSistem";
 

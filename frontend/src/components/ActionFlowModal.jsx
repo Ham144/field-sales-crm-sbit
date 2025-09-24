@@ -2,7 +2,7 @@ import flowApi from "@/api/flowApi";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 import { PencilLine, Trash2, ListTree, XCircle, CopyCheck } from "lucide-react";
-import toast, { Toaster } from "react-hot-toast";
+import { Toaster, toast } from "sonner";
 
 export default function ActionFlowModal({ selectedFlow }) {
   const navigate = useNavigate();

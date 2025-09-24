@@ -4,7 +4,7 @@ import { useCoordinate, useResponseCollector } from "@/store";
 import flowInstanceApi from "@/api/flowInstanceApi";
 import flowApi from "@/api/flowApi";
 import PreviewFlow from "@/components/PreviewFlow";
-import toast from "react-hot-toast";
+import { toast } from "sonner";
 import { CheckCheck, CheckCircle, Save, Trash } from "lucide-react";
 import { useEffect, useState } from "react";
 import ClockOut from "@/components/ClockOut";

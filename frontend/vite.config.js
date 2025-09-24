@@ -14,6 +14,11 @@ export default defineConfig({
         changeOrigin: true,
         secure: false,
       },
+      "/so": {
+        target: "http://192.168.169.12:1990",
+        changeOrigin: false,
+        secure: false,
+      },
     },
     https: {
       key: fs.readFileSync("./192.168.169.12-key.pem"),
@@ -40,7 +45,6 @@ export default defineConfig({
             "@tanstack/react-query",
             "zustand",
             "lucide-react",
-            "react-hot-toast",
           ],
           ui: [
             "tailwindcss",
@@ -71,7 +75,6 @@ export default defineConfig({
       "@tanstack/react-query",
       "zustand",
       "lucide-react",
-      "react-hot-toast",
     ],
   },
 });

@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import PengelolaSideBarMenu from "@/components/PengelolasSideBarMenu";
 import configApi from "@/api/configApi";
-import toast from "react-hot-toast";
+import { toast } from "sonner";
 
 const initialSmtp = {
   EMAIL_USER: "",

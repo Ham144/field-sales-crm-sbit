@@ -1,7 +1,7 @@
 import FlexSourceDataApi from "@/api/flexSourceDataApi";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
-import toast, { Toaster } from "react-hot-toast";
+import { useState } from "react";
+import { Toaster, toast } from "sonner";
 
 const initialTempSourceData = {
   title: "",

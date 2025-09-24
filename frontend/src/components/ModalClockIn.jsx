@@ -1,9 +1,9 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import Koordinat from "./Koordinat";
 import { useCoordinate, useResponseCollector } from "@/store";
 import { CameraIcon } from "lucide-react";
 import { IconReload } from "@tabler/icons-react";
-import toast, { Toaster } from "react-hot-toast";
+import { Toaster, toast } from "sonner";
 
 const ModalClockIn = ({ input, baseProps, isRequirementInput }) => {
   const {

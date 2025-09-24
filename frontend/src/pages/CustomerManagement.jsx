@@ -3,7 +3,7 @@ import PengelolaSideBarMenu from "@/components/PengelolasSideBarMenu";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { ScanQrCode, Search } from "lucide-react";
 import React, { useState } from "react";
-import toast, { Toaster } from "react-hot-toast";
+import { Toaster, toast } from "sonner";
 import Pagination from "../components/Pagination";
 import CustomerApi from "@/api/CustomerApi";
 import ModalConfirmation from "@/components/ModalConfirmation";

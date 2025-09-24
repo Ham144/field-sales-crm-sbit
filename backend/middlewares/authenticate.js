@@ -1,29 +1,34 @@
 import jwt from "jsonwebtoken";
 
-// export const noAuthOriginalUrl = [
-//   "/",
-//   "/api/auth/login",
-//   "/api/auth/login/ldap",
-//   "/api/auth/register",
-//   "/api/ping",
-// ];
+export const noAuthOriginalUrl = [
+  "/so/api/org/getAllOrg",
+  "/so/api/auth/refresh-token",
+  "/so/api/auth/login",
+  "/so/api/auth/get",
+  "/so/api/auth/verify/whatsapp",
+];
 
 const authenticate = (req, res, next) => {
-  const token =
-    req?.cookies?.token ||
-    req.headers.authorization?.split(" ")[1] ||
-    req.headers.Authorization?.split(" ")[1] ||
-    null;
+  if (noAuthOriginalUrl.some((e) => req.originalUrl.startsWith(e))) {
+    console.log("skipped :", req.originalUrl);
+    return next();
+  }
+
+  const bearer = req.headers.authorization;
+  const headerToken = bearer?.startsWith("Bearer ")
+    ? bearer.split(" ")[1]
+    : null;
+  const cookieToken = req?.cookies?.access_token || null;
+  const token = headerToken || cookieToken;
 
   if (!token) {
     console.log("authentication failed : ", req.originalUrl);
-    return res.status(401).json({ message: "No Authentication" });
+    return res.status(401).json({ message: "session renewal" });
   }
 
   try {
-    let decoded;
     // Verify web token
-    decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const decoded = jwt.verify(token, process.env.JWT_ACCESS_TOKEN_KEY);
     req.user = decoded;
     // Hanya log success untuk debugging
     if (process.env.NODE_ENV === "development") {

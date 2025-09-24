@@ -5,7 +5,7 @@ import { IconArrowBack } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
 import { useEffect, useState } from "react";
-import toast from "react-hot-toast";
+import { toast } from "sonner";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
 const VerifyOtp = () => {
@@ -20,15 +20,17 @@ const VerifyOtp = () => {
   const selectedOrg = searchParams.get("selectedOrg");
 
   const queryClient = useQueryClient();
-  const { useInfo, setUserInfo } = useUserInfo();
+  const { setUserInfo } = useUserInfo();
 
   const { mutateAsync: handleVerify, isPending: isLoading } = useMutation({
     mutationKey: ["verify-otp-wa"],
-    mutationFn: async () =>
+    mutationFn: async () => {
+      return;
       await verifyOTPwhatsapp({
         otp,
         selectedOrg,
-      }),
+      });
+    },
     onSuccess: async (res) => {
       console.log("🔍 Full response structure:", res);
       console.log("🔍 NODE_ENV:", NODE_ENV);

@@ -129,6 +129,7 @@ const Profile = () => {
       toast.success("Berhasil logout.");
     },
     onError: (error) => {
+      console.log(error);
       const errorMessage = error?.response?.data?.message || "Gagal logout.";
       toast.error(errorMessage);
     },
@@ -144,10 +145,10 @@ const Profile = () => {
   ];
 
   return (
-    <div className="min-h-screen flex flex-col dark:bg-gray-900 text-gray-900 dark:text-gray-100">
+    <div className="min-h-screen flex flex-col ">
       {/* Header with Tab Navigation */}
-      <div className="sticky  top-0 z-20  dark:bg-gray-800 shadow-md py-3 px-4 sm:px-6">
-        <div className="max-w-6xl mx-auto flex flex-wrap justify-between items-center gap-2 ">
+      <div className="sticky  top-0 z-20  py-3 px-4 sm:px-6">
+        <div className="max-w-6xl mx-auto grid grid-cols-3 gap-x-2">
           {tabs.map((tab) => (
             <button
               key={tab.id}
@@ -158,7 +159,7 @@ const Profile = () => {
                 ${
                   activeTab === tab.id
                     ? "bg-blue-600 text-white shadow-lg"
-                    : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+                    : "bg-gray-100 text-gray-800 hover:bg-gray-200"
                 }
               `}
               title={tab.label}

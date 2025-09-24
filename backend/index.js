@@ -9,7 +9,6 @@ import configRoutes from "./routes/config.route.js";
 import FlexSourceDataRoutes from "./routes/flexSourceData.route.js";
 import flowAndPointRoutes from "./routes/flowAndPoint.route.js";
 import flowInstanceroutes from "./routes/flowInstance.route.js";
-import orgRoutes from "./routes/org.routes.js";
 import fileRoutes from "./routes/file.route.js";
 import authorize from "./middlewares/authorize.js";
 import departmentRoutes from "./routes/department.route.js";
@@ -19,7 +18,7 @@ import whatappRoute from "./routes/whatsapp.route.js";
 import fs from "fs";
 import agendaRoute from "./routes/agenda.route.js";
 import productRoute from "./routes/product.route.js";
-import { createProxyMiddleware } from "http-proxy-middleware";
+import externalRoutesSo from "./routes/externalSO.route.js";
 
 const __dirname = path.resolve();
 
@@ -54,21 +53,11 @@ app.get("/", async (req, res) => {
   return res.send("BACKEND : SMD");
 });
 
-// proxy ke SO (auth)
-app.use(
-  "/so-csi/api",
-  createProxyMiddleware({
-    target: "http://midcsi.muara.co.id:7047", // SO backend
-    changeOrigin: true,
-  })
-);
-
 //routes
-app.use("/api/config", authenticate, authorize, configRoutes);
+app.use("/so/api", externalRoutesSo);
 app.use("/api/flexSourceData", authenticate, FlexSourceDataRoutes);
 app.use("/api/flow", authenticate, flowAndPointRoutes); //ini untuk designernya
 app.use("/api/flowInstance", authenticate, flowInstanceroutes); //ini untuk user
-app.use("/api/org", orgRoutes);
 app.use("/api/file", authenticate, fileRoutes);
 app.use("/api/department", authenticate, departmentRoutes);
 app.use("/api/bulk", authenticate, authorize, bulkRoutes);
@@ -97,7 +86,15 @@ app.use(
 );
 
 // Untuk SPA fallback (route selain API, dsb.): letakkan terakhir untuk tidak menangkap /api
-app.get("*", (req, res) => {
+app.get("*", (req, res, next) => {
+  // Skip API routes and proxy routes
+  if (
+    req.path.startsWith("/api") ||
+    req.path.startsWith("/so/api") ||
+    req.path.startsWith("/uploads")
+  ) {
+    return next();
+  }
   res.sendFile(path.join(__dirname, "..", "frontend", "dist", "index.html"));
 });
 
