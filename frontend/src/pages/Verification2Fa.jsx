@@ -27,7 +27,6 @@ const Verification2Fa = () => {
         sessionStorage.removeItem("pending2faToken");
         toast.success("Login berhasil dengan 2FA");
         navigate("/");
-        setTimeout(() => navigate("/"), 500);
       } else {
         toast.success("2FA activated successfully");
         window.location.reload();

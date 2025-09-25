@@ -37,3 +37,10 @@
 [] di flowInstance tampilin field [hasil kunjungan]
 
 #ambil fitur dari midcsi lama
+[x] add: UI config sudah dipindahkan
+[x] add: SO page langsung & history
+[x] add: check stock page
+[x] add: overdue page
+[x] add: 2fa activation, input otp page dll
+[x] komplit (semua fitur&page midcsi sudah ada di sini)
+[x] 

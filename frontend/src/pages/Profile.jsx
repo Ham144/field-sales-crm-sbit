@@ -136,11 +136,15 @@ const Profile = () => {
   });
 
   const tabs = [
-    { id: "profile", label: "Profile", icon: <User className="w-5 h-5" /> },
+    {
+      id: "profile",
+      label: "Profile",
+      icon: <User className="w-5 h-5 max-md:hidden" />,
+    },
     {
       id: "settings",
       label: "Settings",
-      icon: <Settings className="w-5 h-5" />,
+      icon: <Settings className="w-5 h-5 max-md:hidden" />,
     },
   ];
 
@@ -196,7 +200,7 @@ const Profile = () => {
         <div className="">
           {activeTab === "profile" && (
             <div className="space-y-8">
-              <h2 className="text-2xl sm:text-3xl text-center text-gray-800 dark:text-gray-200  pb-4 font-light  mb-4">
+              <h2 className="text-2xl sm:text-3xl text-center  text-primary-content pb-4 font-light  mb-4">
                 Informasi Profile
               </h2>
 

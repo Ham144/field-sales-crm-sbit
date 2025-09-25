@@ -1,5 +1,7 @@
 import axiosInstance from "./axiosInstance";
 
+/* Note: Customer standalone bukan didapat dari external backend.
+ */
 const CustomerApi = {
   createCustomer: async (body) => {
     try {
@@ -15,6 +17,17 @@ const CustomerApi = {
   getAllCustomer: async () => {
     const res = await axiosInstance.get(`/api/customer/list`);
     return res.data;
+  },
+  externalGetAllCustomers: async (searchKey, page = 1, limit = 10) => {
+    const skip = (Number(page) - 1) * Number(limit);
+    const params = new URLSearchParams();
+    if (searchKey) params.set("searchKey", searchKey);
+    params.set("skip", String(skip));
+    params.set("limit", String(limit));
+    const response = await axiosInstance.get(
+      `/so/api/v1/customer/list?${params.toString()}`
+    );
+    return response.data;
   },
   getCustomerQR: async (No) => {
     try {
@@ -37,6 +50,12 @@ const CustomerApi = {
   PostCustomerDetailByNo: async (No) => {
     const res = await axiosInstance.post("/api/customer/getByNo", { No });
     return res.data;
+  },
+  externalGetByNo: async (no) => {
+    const response = await axiosInstance.get(
+      `/so/api/v1/customer/getByNo/${no}`
+    );
+    return response.data;
   },
 };
 

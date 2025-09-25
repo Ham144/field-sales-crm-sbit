@@ -18,6 +18,7 @@ const LevelWrapper = () => {
     "/management/flow",
     "/management/users",
     "/management/sourceData/options",
+    "/management/user",
   ];
   const currentPath = location.pathname;
   const isVerificationPath = currentPath === "/2fa/verification";

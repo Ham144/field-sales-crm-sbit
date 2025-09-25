@@ -1,7 +1,6 @@
 import { resendOtpWhatsapp, verifyOTPwhatsapp } from "@/api/authApi";
 import { NODE_ENV } from "@/api/constant";
 import { useUserInfo } from "@/store";
-import { IconArrowBack } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
 import { useEffect, useState } from "react";

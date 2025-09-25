@@ -9,7 +9,6 @@ import Home from "./pages/Home.jsx";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import Profile from "./pages/Profile.jsx";
 import NotFound from "./pages/not-found.jsx";
-import AllAccounts from "./pages/AllAccounts.jsx";
 import LevelWrapper from "./components/LevelWrapper";
 import UserManagement from "./pages/UserManagement";
 import Config from "./pages/Config";
@@ -35,6 +34,16 @@ import WhatsappSession from "./pages/WhatsappSession";
 import CustomerDetailPage from "./pages/CustomerDetailPage";
 import AgendaPage from "./pages/AgendaPage";
 import Verification2Fa from "./pages/Verification2Fa";
+import ManagemenProduct from "./pages/ProductManagement";
+import ManagemenAccount from "./pages/AccountManagement";
+import DeveloperPage from "./pages/DeveloperPage";
+import StockCheckPage from "./pages/StockCheckPage";
+import SoLangsungPage from "./pages/SoLangsungPage";
+import SoTerkirimPage from "./pages/SoTerkirimPage";
+import OverduePage from "./pages/OverduePage";
+import OverdueStatistics from "./pages/OverdueStatistics";
+import DownloadSoPage from "./pages/DownloadSoPage";
+import OverdueDownloader from "./pages/OverdueDownloader";
 // import RegisterPage from "./pages/RegisterPage";
 
 const router = createBrowserRouter(
@@ -82,9 +91,17 @@ const router = createBrowserRouter(
           element={<DownloadProcessPage />}
         />
         {/* dari sales order Pink midcsi */}
-        {/* <Route path="/developer.integration" element={<DeveloperPage />} /> */}
-        {/* <Route path="/management/config" element={<Config />} /> */}
+        <Route path="/developer.integration" element={<DeveloperPage />} />
+        <Route path="/management/product" element={<ManagemenProduct />} />
+        <Route path="/management/account" element={<ManagemenAccount />} />
         <Route path="/2fa/verification" element={<Verification2Fa />} />
+        <Route path="/stockCheck" element={<StockCheckPage />} />
+        <Route path="/so-langsung" element={<SoLangsungPage />} />
+        <Route path="/so-terkirim" element={<SoTerkirimPage />} />
+        <Route path="/overdue/list" element={<OverduePage />} />
+        <Route path="/overdue/statistics" element={<OverdueStatistics />} />
+        <Route path="/overdue/downloader" element={<OverdueDownloader />} />
+        <Route path="/download/so/data" element={<DownloadSoPage />} />
         {/* menu IT and admin */}
         <Route path="/management/user" element={<UserManagement />} />
         <Route path="/management/customer" element={<CustomerManagement />} />
@@ -112,7 +129,6 @@ const router = createBrowserRouter(
           path="/management/LibraryManagement"
           element={<LibraryManagement />}
         />
-        <Route path="/all_account" element={<AllAccounts />} />
       </Route>
       <Route index={true} path="/login" element={<Login />} />
       <Route index={true} path="/verify-otp-wa" element={<VerifyOtp />} />

@@ -14,10 +14,6 @@ const sourceDataSchema = new mongoose.Schema({
       value: mongoose.Schema.Types.Mixed,
     },
   ],
-  createdBy: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: "UserRefrensi",
-  },
   org: {
     type: mongoose.Schema.Types.ObjectId,
     ref: "Org",

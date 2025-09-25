@@ -385,6 +385,7 @@ router.get("/list/forRequest", async (req, res) => {
 });
 
 router.get("/list/forLibrary", authorize, async (req, res) => {
+  console.log("first");
   try {
     const flowList = await FlowAndPoint.find({
       org: { $ne: req.user.org },
@@ -397,7 +398,6 @@ router.get("/list/forLibrary", authorize, async (req, res) => {
       .populate({
         path: "status",
       })
-      .populate("designedBy", "username")
       .populate("allowedDepartmentToRequest", "_id name") // ✅ populate ulang dengan field yg benar
       .sort({ createdAt: -1 })
       .lean();
@@ -757,7 +757,7 @@ router.post("/clone-from-other-org/:id", async (req, res) => {
     }
 
     const requests = await Promise.all(
-      existingFlow.request.map(async (request) => {
+      existingFlow.request?.map(async (request) => {
         const newInput = await Input.create({
           title: request.title,
           help: request.help,

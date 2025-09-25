@@ -11,7 +11,7 @@ router.all("/*", async (req, res) => {
     // Kirim ke backend SO pakai axios
     const response = await axios({
       method: req.method,
-      url: `http://192.168.169.12:7047${path}`,
+      url: `${process.env.MIDCSI_BASE_URL}${path}`,
       headers: {
         ...req.headers,
         host: undefined, // jangan kirim header host

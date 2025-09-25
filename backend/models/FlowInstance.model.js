@@ -1,5 +1,16 @@
 import mongoose from "mongoose";
 
+const userSchema = {
+  username: {
+    type: String,
+    required: true,
+  },
+  _id: String,
+  email: String,
+  org: String,
+  description: String,
+};
+
 const flowInstanceSchema = new mongoose.Schema(
   {
     // Referensi ke template Flow yang digunakan
@@ -12,11 +23,7 @@ const flowInstanceSchema = new mongoose.Schema(
       ref: "FlowAndPoint",
       required: true,
     },
-    requestedBy: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "UserRefrensi",
-      required: true,
-    },
+    requestedBy: userSchema,
     requestData: {
       //response request
       type: mongoose.Schema.Types.Mixed,
@@ -91,10 +98,7 @@ const flowInstanceSchema = new mongoose.Schema(
           type: Boolean,
           default: false,
         },
-        completedBy: {
-          type: mongoose.Schema.Types.ObjectId,
-          ref: "UserRefrensi",
-        },
+        completedBy: userSchema,
         completedAt: {
           type: Date,
         },
@@ -123,8 +127,8 @@ const flowInstanceSchema = new mongoose.Schema(
       default: "draft",
     },
     org: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "Org",
+      //_id only
+      type: String,
       required: true,
     },
     globalIndex: {

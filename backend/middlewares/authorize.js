@@ -1,4 +1,4 @@
-import UserRefrensi from "../models/User.model.js";
+import axios from "axios";
 
 const authorize = async (req, res, next) => {
   try {
@@ -10,17 +10,22 @@ const authorize = async (req, res, next) => {
       });
     }
 
-    const userDB = await UserRefrensi.findOne({
-      username: req.user.username,
-      org: req.user.org,
-    }).select("-password -otp");
+    //ambil data user dari source of truth  external
+    const response = await axios({
+      method: "GET",
+      url: `${process.env.MIDCSI_BASE_URL}/api/auth/getUserInfo`,
+      headers: {
+        ...req.headers,
+        host: undefined, // jangan kirim header host
+      },
+      data: req.body, // body ikut diteruskan
+      validateStatus: () => true, // biar error juga tetap diterusin
+    });
 
-    if (!userDB) {
-      return res.status(401).json({
-        success: false,
-        message: "Anda tidak ditemukan di database. Silakan coba login ulang.",
-      });
+    if (response.status > 299) {
+      return res.status(response.status).json(response.data);
     }
+    const { userInfo } = response?.data;
 
     // Opsional: Validasi role jika hanya pemilik/owner yang boleh lihat
     if (req.user.role !== "owner" && userDB.role !== "supertenant") {
@@ -30,7 +35,7 @@ const authorize = async (req, res, next) => {
       });
     }
 
-    req.user = userDB;
+    req.user = userInfo;
     next();
   } catch (error) {
     // For unexpected errors, pass to the global error handling middleware

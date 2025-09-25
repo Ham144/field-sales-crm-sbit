@@ -10,6 +10,10 @@ import {
   Warehouse,
   Route,
   CircleSlash2,
+  ShoppingBag,
+  Package2,
+  List,
+  CheckCircle2,
 } from "lucide-react";
 import { APP_DESC, APP_NAME } from "@/api/constant";
 import { useNavigate } from "react-router-dom";
@@ -80,22 +84,58 @@ const Home = () => {
       title: "Kunjungan Baru",
       description: "Membuat kunjungan baru",
       icon: <Rocket className="w-6 h-6" />,
-      color: "bg-blue-100 text-blue-600",
+      color: "bg-green-400 text-green-600",
       path: "/kunjungan",
+    },
+    {
+      title: "Buat SO Langsung",
+      description: "Buat SO Langsung tanpa kunjungan",
+      icon: <ShoppingBag className="w-6 h-6" />,
+      color: "bg-yellow-400 text-green-600",
+      path: "/so-langsung",
     },
     {
       title: "Lihat Semua Kunjungan yang belum di review",
       description: "Lihat hasil kunjungan anda disini",
       icon: <History className="w-6 h-6" />,
-      color: "bg-green-100 text-green-600",
+      color: "bg-indigo-400 text-indigo-600",
       path: "/process?overallStatus=in-progress",
     },
     {
-      title: "Pergi ke Agenda Page",
-      description: "Lihat agenda yang telah anda buat",
+      title: "Atur Agenda",
+      description: "Lihat dan atur agenda yang telah dibuat",
       icon: <Route className="w-6 h-6" />,
-      color: "bg-yellow-100 text-yellow-600",
+      color: "bg-yellow-400100 text-yellow-600",
       path: "/agenda/create",
+    },
+
+    {
+      title: "Pergi ke Stock Check",
+      description: "Lihat agenda yang telah anda buat",
+      icon: <Package2 className="w-6 h-6" />,
+      color: "bg-pink-400 text-pink-600",
+      path: "/stockCheck",
+    },
+    {
+      title: "SO Telah Terkirim",
+      description: "Lihat SO yang telah terkirim dari kunjungan & langsung",
+      icon: <CheckCircle2 className="w-6 h-6" />,
+      color: "bg-orange-400 text-orange-600",
+      path: "/so-terkirim",
+    },
+    {
+      title: "Overdue Page",
+      description: "Lihat Customer yang memiliki Overdue",
+      icon: <CheckCircle2 className="w-6 h-6" />,
+      color: "bg-red-400 text-red-600",
+      path: "/overdue/list",
+    },
+    {
+      title: "Download So Page",
+      description: "Download So Detail dari kunjungan & langsung",
+      icon: <CheckCircle2 className="w-6 h-6" />,
+      color: "bg-gray-400 text-gray-600",
+      path: "/download/so/data",
     },
   ];
 
@@ -113,9 +153,9 @@ const Home = () => {
   }
 
   return (
-    <div className="relative pb-20 min-h-screen overflow-hidden px-4 py-8 sm:px-6 lg:px-8">
+    <div className="relative pb-20 min-h-screen overflow-hidden px-4 py-8 sm:px-6 lg:px-8 ">
       {/* Background only */}
-      <div className="max-w-7xl mx-auto max-w-screen overflow-hidden z-10">
+      <div className="max-w-7xl mx-auto max-w-screen overflow-hidden z-10 ">
         {/* Header with tech badge */}
         <div className="mb-10 text-center">
           <div className="inline-flex items-center gap-2 mb-3 px-4 py-2 bg-white/80 backdrop-blur-sm rounded-sm shadow-sm border border-gray-200">
@@ -126,10 +166,6 @@ const Home = () => {
           </div>
           <h1 className="text-3xl font-semibold bg-clip-text font-mono text-primary-content">
             {APP_NAME}
-            {
-              orgList?.data?.find((org) => org._id === userInfo.org)
-                ?.organizationName
-            }
           </h1>
           <p className="text-secondary">{APP_DESC}</p>
         </div>
@@ -398,7 +434,7 @@ const Home = () => {
                 >
                   {orgList?.data?.map((org) => (
                     <option
-                      selected={org._id === userInfo?.org}
+                      defaultValue={org._id === userInfo?.org}
                       key={org._id}
                       value={org._id}
                     >

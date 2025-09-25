@@ -8,7 +8,6 @@ import {
   List,
   Users2,
   Crown,
-  Plus,
   Hotel,
   ShoppingBag,
   Warehouse,
@@ -43,15 +42,8 @@ export default function PengelolaSideBarMenu({ children }) {
     },
     { name: "department", path: "/management/department", icon: Hotel },
     { name: "supertenant", path: "/supertenant/management", icon: Crown },
-    {
-      name: "Customer",
-      path: "/management/customer",
-      icon: IconHome,
-    },
     { name: "Product", path: "/management/product", icon: Package },
     { name: "Account", path: "/management/account", icon: Users2 },
-    { name: "Configuration", path: "/management/config", icon: CogIcon },
-    { name: "supertenant", path: "/supertenant/management", icon: CrownIcon },
     {
       name: "developer.integration",
       path: "/developer.integration",

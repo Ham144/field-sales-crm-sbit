@@ -23,7 +23,6 @@ const PutOrderInput = ({ input, inputRefs, baseProps, isRequirementInput }) => {
   });
 
   const keys = ["no", "brand", "description", "qty", "note"];
-  const keysType = ["text", "text", "text", "text", "text"];
 
   const addLine = () => {
     const newRow = { values: keys.map(() => "") };

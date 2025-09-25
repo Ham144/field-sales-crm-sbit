@@ -1,68 +1,66 @@
 import axios from "axios";
-import { BASE_URL, NODE_ENV } from "./constant";
+import { BASE_URL } from "./constant";
 
 const axiosInstance = axios.create({
   withCredentials: true,
   baseURL: `${BASE_URL}`,
 });
 
-// Tambahkan counter untuk mencegah infinite loop
-let redirectCount = 0;
-const MAX_REDIRECTS = 3;
+let isRefreshing = false;
+let refreshSubscribers = [];
 
-// Request interceptor: gunakan cookie saja (tanpa Authorization header)
-axiosInstance.interceptors.request.use(
-  (config) => config,
-  (error) => Promise.reject(error)
-);
-
+function onRefreshed() {
+  refreshSubscribers.forEach((cb) => cb());
+  refreshSubscribers = [];
+}
 //interceptor ini untuk menangani error 401 dari authenticate, karena getUserInfo dari  levelWrapper.jsx hanya dipanggil jika fullreload atau berada di /login untuk mengurangi beban server, karena authenticate cukup terpercaya dengan deode token di middleware tanpa hit database. jika tidak ada interceptor ini, maka kita masih bisa navigasi kemana mana walau token sudah tidak berlaku atau terhapus karena levelWrapper hanya mengecek userInfo di store, jika tidak ada barulah ia akan refetch getUSerInfo seperti misalnya fullreload
+//NEW : getUserinfo sekarang sudah melakukan refresh token jika access token kadaluarasa
+
 axiosInstance.interceptors.response.use(
-  (response) => {
-    // Reset redirect counter jika login berhasil
-    if (response.config.url.includes("/login")) {
-      redirectCount = 0;
-    }
-    return response;
-  },
+  (response) => response,
   async (error) => {
     const originalRequest = error.config;
 
-    // Tangani jika ada respons error
-    if (error.response) {
-      // Jika status adalah 401 UNAUTHORIZED
-      if (error.response.status === 401 && !originalRequest._retry) {
-        originalRequest._retry = true; // Tandai request ini sudah dicoba
-
-        console.log("🚨 401 Unauthorized:", {
-          url: originalRequest.url,
-          message: error.response.data?.message || error.message,
+    // Check if it's a 401 error
+    if (error.response?.status === 401 && !originalRequest._retry) {
+      if (isRefreshing) {
+        // Queue the request until refresh is done
+        return new Promise((resolve) => {
+          refreshSubscribers.push(() => {
+            resolve(axiosInstance(originalRequest));
+          });
         });
+      }
 
-        // Token dikelola via cookie oleh backend; tidak perlu manipulasi localStorage
+      originalRequest._retry = true;
+      isRefreshing = true;
 
-        // Hanya redirect jika bukan request ke /login dan belum terlalu banyak redirect
-        // Dan pastikan tidak sedang di halaman login
-        if (
-          !originalRequest.url.includes("/login") &&
-          !window.location.pathname.includes("/login") &&
-          redirectCount < MAX_REDIRECTS
-        ) {
-          redirectCount++;
-          console.log(
-            `🔄 Redirecting to login... (${redirectCount}/${MAX_REDIRECTS})`
-          );
-          window.location.href = "/login";
-        } else if (redirectCount >= MAX_REDIRECTS) {
-          console.log(
-            "🚨 Too many redirects, stopping to prevent infinite loop"
-          );
-          redirectCount = 0; // Reset counter
+      try {
+        const res = await axios.post(
+          `${BASE_URL}/so/api/auth/refresh-token`,
+          {},
+          { withCredentials: true }
+        );
+
+        if (res.status === 200) {
+          onRefreshed();
+          return axiosInstance(originalRequest); // retry original request
         }
-
-        return Promise.reject(error); // Tolak promise untuk menghentikan request asli
+      } catch (refreshError) {
+        console.error("Refresh token failed:", refreshError);
+        // Jika refresh token gagal, redirect ke login
+        if (refreshError.response?.status === 401) {
+          // Clear user state dan redirect ke login
+          if (typeof window !== "undefined") {
+            window.location.href = "/login";
+          }
+        }
+        return Promise.reject(refreshError);
+      } finally {
+        isRefreshing = false;
       }
     }
+
     return Promise.reject(error);
   }
 );

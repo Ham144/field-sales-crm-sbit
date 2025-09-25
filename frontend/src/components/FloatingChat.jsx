@@ -70,7 +70,7 @@ const FloatingChat = () => {
 
   return (
     <>
-      <div className="fixed bottom-20 right-4 z-[9999]">
+      <div className="fixed max-md:bottom-24 bottom-5 right-8 z-[9999]">
         <div
           className={`bg-white rounded-xl shadow-2xl border transition-all duration-300 ${
             isOpen ? "w-96 h-[500px]" : "w-16 h-16"

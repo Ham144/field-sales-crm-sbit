@@ -63,7 +63,11 @@ export default function LibraryManagement() {
   };
 
   if (isLoading)
-    return <div className="text-center  py-8">Loading flow templates...</div>;
+    return (
+      <div className="text-center flex mx-auto justify-center items-center  py-8">
+        <span className="loading text-white loading-ring loading-lg"></span>
+      </div>
+    );
 
   return (
     <PengelolaSideBarMenu>
@@ -115,7 +119,9 @@ export default function LibraryManagement() {
                   <div className="flex items-center text-sm text-gray-500 mb-6">
                     <span className="text-gray-400">Created by</span>
                     <span className="font-medium ml-2 text-gray-700">
-                      {flow.designedBy.map((user) => user.username).join(", ")}
+                      {flow?.designedBy
+                        ?.map((user) => user.username)
+                        .join(", ")}
                     </span>
                   </div>
 
