@@ -30,17 +30,19 @@
 [x] add: produk rekomendasi tuk customer berdasarkan pembelian 90 hari terakhir
 [x] add: target jumlah kunjungan hari ini ((agenda.tanggal == today).length)
 [x] add: buat tipe put order untuk membuat SO dan perlu konfirmasi
-[x] add: fitur approve masal untuk hasil kunjungan dan konfirmasi put order
+[] add: fitur approve masal untuk hasil kunjungan dan konfirmasi put order
 [x] add: tidak bisa mendatangi customer yang sama pada satu hari oleh SMD manapun
 [x] add: ganti catatan tambahan Clock-in menjadi planning (wajib)
 [] add: notif WA untuk rangkuman target kunjungan tiap SMD, yang berisikan [DurationStamp satu hari, data clock-in, jumlah kunjungan tercapai dan target kunjungan, produk yang SO qty jika ada]
 [] di flowInstance tampilin field [hasil kunjungan]
 
+[] add: fitur print QR customer massal
+
 #ambil fitur dari midcsi lama
-[x] add: UI config sudah dipindahkan
+[x] add: semua UI config sudah dipindahkan
 [x] add: SO page langsung & history
 [x] add: check stock page
 [x] add: overdue page
 [x] add: 2fa activation, input otp page dll
 [x] komplit (semua fitur&page midcsi sudah ada di sini)
-[x] 
+

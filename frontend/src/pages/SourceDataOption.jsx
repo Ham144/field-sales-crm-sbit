@@ -79,13 +79,13 @@ export default function SourceDataOption() {
       <div className="p-6 md:p-8 backdrop rounded-xl  dark:bg-gray-900 min-h-screen">
         {/* Header Halaman */}
         <div className="flex items-center justify-between mb-8">
-          <h1 className="text-3xl font-extrabold text-gray-900 dark:text-gray-100 flex items-center gap-3">
-            <Database className="w-8 h-8 text-indigo-600" />
+          <h1 className="text-3xl font-extrabold  flex items-center gap-3">
+            <Database className="w-8 h-8 text-primary" />
             Manajemen Opsi Sumber Data
           </h1>
           <button
             onClick={openCreateNew}
-            className="btn btn-primary bg-indigo-600 hover:bg-indigo-700 text-white font-semibold flex items-center gap-2 rounded-lg shadow-md transition-all duration-200"
+            className="btn btn-primary text-white font-semibold flex items-center gap-2 rounded-lg shadow-md transition-all duration-200"
           >
             <PlusCircle className="w-5 h-5" />
             Tambah Baru

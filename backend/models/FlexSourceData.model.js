@@ -15,8 +15,9 @@ const sourceDataSchema = new mongoose.Schema({
     },
   ],
   org: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: "Org",
+    //_id only
+    type: String,
+    required: true,
   },
   //external (tipe external itu ga make field keys, dia hanya hanya menampilkan data dari url yang diberikan )
   tipe: {

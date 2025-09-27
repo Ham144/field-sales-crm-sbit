@@ -10,9 +10,7 @@ import FlexSourceDataRoutes from "./routes/flexSourceData.route.js";
 import flowAndPointRoutes from "./routes/flowAndPoint.route.js";
 import flowInstanceroutes from "./routes/flowInstance.route.js";
 import fileRoutes from "./routes/file.route.js";
-import authorize from "./middlewares/authorize.js";
 import departmentRoutes from "./routes/department.route.js";
-import bulkRoutes from "./routes/bulk.route.js";
 import customerApi from "./routes/customer.route.js";
 import whatappRoute from "./routes/whatsapp.route.js";
 import fs from "fs";
@@ -60,7 +58,6 @@ app.use("/api/flow", authenticate, flowAndPointRoutes); //ini untuk designernya
 app.use("/api/flowInstance", authenticate, flowInstanceroutes); //ini untuk user
 app.use("/api/file", authenticate, fileRoutes);
 app.use("/api/department", authenticate, departmentRoutes);
-app.use("/api/bulk", authenticate, authorize, bulkRoutes);
 app.use("/api/customer", authenticate, customerApi);
 app.use("/api/whatsapp", authenticate, whatappRoute);
 app.use("/api/agenda", authenticate, agendaRoute);

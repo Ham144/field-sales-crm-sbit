@@ -2,10 +2,10 @@ import { Router } from "express";
 import Input from "../models/Input.model.js";
 import FlowAndPoint from "../models/FlowAndPoint.model.js";
 import FlowInstance from "../models/FlowInstance.model.js";
-import UserRefrensi from "../models/User.model.js";
 import mongoose from "mongoose";
 import Department from "../models/Department.model.js";
 import authorize from "../middlewares/authorize.js";
+import { userService } from "../utils/userServices.js";
 
 const router = Router();
 
@@ -101,10 +101,10 @@ router.post("/createFlow", async (req, res) => {
         });
       }
 
-      //cegah authorized tidak terdaftar
-      const authorizedFound = await UserRefrensi.find({
-        _id: { $in: statusItem?.authorized },
-      });
+      //cegah authorized tidak terdaftar & build snapshots
+      const authorizedFound = await userService.findManyByIds(
+        statusItem?.authorized
+      );
       if (authorizedFound?.length != statusItem?.authorized.length) {
         return res.status(400).json({
           message:
@@ -112,6 +112,13 @@ router.post("/createFlow", async (req, res) => {
             statusItem?.title,
         });
       }
+      const authorizedSnapshots = authorizedFound.map((u) => ({
+        _id: String(u._id),
+        username: u.username,
+        email: u.email,
+        org: String(u.org),
+        description: u.description,
+      }));
 
       //buang _id nya menghidani 11000
       for (let requirement of statusItem.requirements) {
@@ -157,7 +164,7 @@ router.post("/createFlow", async (req, res) => {
         uuid: statusItem?.uuid, // ✅ Tambahkan uuid dari frontend
         title: statusItem?.title,
         desc: statusItem?.desc,
-        authorized: statusItem.authorized || [],
+        authorized: authorizedSnapshots || [],
         completed: false,
         requirements: requirementIds,
       });
@@ -204,17 +211,22 @@ router.post("/createFlow", async (req, res) => {
         allowedSpecificUserToRequest &&
         allowedSpecificUserToRequest.length > 0
       ) {
-        // Validasi bahwa semua isi adalah ObjectId valid
-        const validUsers = await UserRefrensi.find({
-          _id: { $in: allowedSpecificUserToRequest },
-        });
+        // Validasi & build snapshots
+        const validUsers = await userService.findManyByIds(
+          allowedSpecificUserToRequest
+        );
 
         if (validUsers.length !== allowedSpecificUserToRequest.length) {
           return res.status(400).json({ error: "Beberapa userId tidak valid" });
         }
 
-        newFlowAndPoint.allowedSpecificUserToRequest =
-          allowedSpecificUserToRequest;
+        newFlowAndPoint.allowedSpecificUserToRequest = validUsers.map((u) => ({
+          _id: String(u._id),
+          username: u.username,
+          email: u.email,
+          org: String(u.org),
+          description: u.description,
+        }));
       }
 
       if (mode == "private" && allowedSpecificUserToRequest?.length == 0) {
@@ -234,9 +246,18 @@ router.post("/createFlow", async (req, res) => {
     const userId = req.user._id;
 
     if (!userId) return res.status(401).json({ message: "Unauthorized" });
-    const existing = newFlowAndPoint.designedBy?.findIndex((d) => d == userId);
+    const meSnapshot = {
+      _id: String(req.user._id),
+      username: req.user.username,
+      email: req.user.email,
+      org: String(req.user.org),
+      description: req.user.description,
+    };
+    const existing = newFlowAndPoint.designedBy?.findIndex(
+      (d) => String(d?._id) === String(userId)
+    );
     if (existing == -1) {
-      newFlowAndPoint.designedBy.push(userId);
+      newFlowAndPoint.designedBy.push(meSnapshot);
     }
 
     newFlowAndPoint.org = req.user.org;
@@ -255,8 +276,9 @@ router.post("/createFlow", async (req, res) => {
         return res.status(500).json({ message: err.message });
       });
   } catch (error) {
+    console.log("error flowAndPoint.route /createFlow", error.message);
     return res.status(500).json({
-      message: "Internal server error",
+      message: error.message,
       error: error.message,
     });
   }
@@ -275,17 +297,10 @@ router.get("/list/forOwner", authorize, async (req, res) => {
     }
 
     const rawList = await FlowAndPoint.find(query)
-      .select("title desc isAllowanceModeRequest designedBy mode") // ⚠️ HAPUS allowedDepartmentToRequest dari sini
-      .populate({
-        path: "status",
-        populate: {
-          path: "authorized",
-          model: "UserRefrensi",
-          select: "_id username displayName",
-        },
-      })
-      .populate("designedBy", "username")
-      .populate("allowedDepartmentToRequest", "_id name") // ✅ populate ulang dengan field yg benar
+      .select(
+        "title desc isAllowanceModeRequest designedBy mode allowedDepartmentToRequest status"
+      )
+      .populate("allowedDepartmentToRequest", "_id name")
       .sort({ createdAt: -1 })
       .lean();
 
@@ -325,18 +340,9 @@ router.get("/list/forRequest", async (req, res) => {
 
     const rawList = await FlowAndPoint.find(query)
       .select(
-        "title desc isAllowanceModeRequest designedBy mode allowedDepartmentToRequest allowedSpecificUserToRequest"
-      ) // ⚠️ HAPUS allowedDepartmentToRequest dari sini
-      .populate({
-        path: "status",
-        populate: {
-          path: "authorized",
-          model: "UserRefrensi",
-          select: "_id username displayName",
-        },
-      })
-      .populate("designedBy", "username")
-      .populate("allowedDepartmentToRequest", "_id name") // ✅ populate ulang dengan field yg benar
+        "title desc isAllowanceModeRequest designedBy mode allowedDepartmentToRequest allowedSpecificUserToRequest status"
+      )
+      .populate("allowedDepartmentToRequest", "_id name")
       .sort({ createdAt: -1 })
       .lean();
 
@@ -347,9 +353,9 @@ router.get("/list/forRequest", async (req, res) => {
       if (template.mode === "private") {
         return (
           Array.isArray(template.allowedSpecificUserToRequest) &&
-          template.allowedSpecificUserToRequest
-            .map((id) => id.toString())
-            .includes(userId)
+          template.allowedSpecificUserToRequest.some(
+            (u) => u?._id?.toString() === userId
+          )
         );
       }
 
@@ -526,7 +532,7 @@ router.put("/update/:id", async (req, res) => {
 
     // Validasi: user saat ini adalah salah satu desainer
     const youAreTheDesigner = existingFlow.designedBy.find(
-      (d) => d.toString() === req.user._id
+      (d) => String(d?._id) === String(req.user._id)
     );
     console.log("youAreTheDesigner: ", youAreTheDesigner);
     // Buang _id hanya kalau _id memang tidak valid (misal berasal dari frontend bodoh)
@@ -574,16 +580,20 @@ router.put("/update/:id", async (req, res) => {
     for (const s of status) {
       const authorizedIds = s.authorized;
 
-      // Validasi user
-      const foundUsers = await UserRefrensi.find({
-        _id: { $in: authorizedIds },
-        org: req.user.org,
-      });
+      // Validasi user & build snapshots
+      const foundUsers = await userService.findManyByIds(authorizedIds);
       if (foundUsers.length !== authorizedIds.length) {
         return res
           .status(400)
           .json({ message: `User tidak valid di status: ${s.title}` });
       }
+      const authorizedSnapshots = foundUsers.map((u) => ({
+        _id: String(u._id),
+        username: u.username,
+        email: u.email,
+        org: String(u.org),
+        description: u.description,
+      }));
 
       const requirementIds = [];
 
@@ -632,7 +642,7 @@ router.put("/update/:id", async (req, res) => {
         uuid: s.uuid,
         title: s.title,
         desc: s.desc,
-        authorized: authorizedIds,
+        authorized: authorizedSnapshots,
         requirements: requirementIds,
       });
     }
@@ -647,7 +657,13 @@ router.put("/update/:id", async (req, res) => {
 
     // Tambahkan desainer baru jika belum ada
     if (!youAreTheDesigner) {
-      existingFlow.designedBy.push(req.user._id);
+      existingFlow.designedBy.push({
+        _id: String(req.user._id),
+        username: req.user.username,
+        email: req.user.email,
+        org: String(req.user.org),
+        description: req.user.description,
+      });
     }
 
     await existingFlow.save();

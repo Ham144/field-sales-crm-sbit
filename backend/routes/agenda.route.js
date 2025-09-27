@@ -1,5 +1,6 @@
 import { Router } from "express";
 import Agenda from "../models/Agenda.model.js";
+import { userService } from "../utils/userServices.js";
 
 const router = Router();
 router.post("/create", async (req, res) => {
@@ -15,11 +16,47 @@ router.post("/create", async (req, res) => {
   } = req.body;
 
   try {
+    // build assignedBy snapshot from token or service
+    let assignedBySnapshot = null;
+    if (req?.user?.username) {
+      assignedBySnapshot = {
+        _id: String(req.user._id),
+        username: req.user.username,
+        email: req.user.email,
+        org: String(req.user.org),
+        description: req.user.description,
+      };
+    } else {
+      const me = await userService.findById(req.user._id);
+      assignedBySnapshot = me
+        ? {
+            _id: String(me._id),
+            username: me.username,
+            email: me.email,
+            org: String(me.org),
+            description: me.description,
+          }
+        : null;
+    }
+
+    // build assignedFor snapshots
+    let assignedForSnapshots = [];
+    if (Array.isArray(assignedFor) && assignedFor.length > 0) {
+      const members = await userService.findManyByIds(assignedFor);
+      assignedForSnapshots = members.map((m) => ({
+        _id: String(m._id),
+        username: m.username,
+        email: m.email,
+        org: String(m.org),
+        description: m.description,
+      }));
+    }
+
     const newAgenda = await Agenda.create({
       highlight,
       tanggal: new Date(tanggal).toISOString(),
-      assignedBy: req.user._id,
-      assignedFor: assignedFor || [],
+      assignedBy: assignedBySnapshot,
+      assignedFor: assignedForSnapshots,
       productTawaran:
         productTawaran?.map((item) => ({
           No: item.No,
@@ -41,7 +78,7 @@ router.post("/create", async (req, res) => {
         })) || [],
       note: note,
       attachments: attachments?.map((attachment) => attachment.data) || [],
-      org: req.user.org,
+      org: String(req.user.org),
     });
 
     res.json({ message: "Agenda berhasil dibuat", data: newAgenda });
@@ -75,14 +112,50 @@ router.put("/update/:agendaId", async (req, res) => {
   } = req.body;
 
   try {
+    // build assignedBy snapshot from token or service
+    let assignedBySnapshot = null;
+    if (req?.user?.username) {
+      assignedBySnapshot = {
+        _id: String(req.user._id),
+        username: req.user.username,
+        email: req.user.email,
+        org: String(req.user.org),
+        description: req.user.description,
+      };
+    } else {
+      const me = await userService.findById(req.user._id);
+      assignedBySnapshot = me
+        ? {
+            _id: String(me._id),
+            username: me.username,
+            email: me.email,
+            org: String(me.org),
+            description: me.description,
+          }
+        : null;
+    }
+
+    // build assignedFor snapshots
+    let assignedForSnapshots = [];
+    if (Array.isArray(assignedFor) && assignedFor.length > 0) {
+      const members = await userService.findManyByIds(assignedFor);
+      assignedForSnapshots = members.map((m) => ({
+        _id: String(m._id),
+        username: m.username,
+        email: m.email,
+        org: String(m.org),
+        description: m.description,
+      }));
+    }
+
     const newAgenda = await Agenda.updateOne(
       { _id: agendaId, org: req.user.org },
       {
         $set: {
           highlight,
           tanggal: new Date(tanggal).toISOString(),
-          assignedBy: req.user._id,
-          assignedFor: assignedFor || [],
+          assignedBy: assignedBySnapshot,
+          assignedFor: assignedForSnapshots,
           productTawaran:
             productTawaran?.map((item) => ({
               No: item.No,
@@ -138,11 +211,7 @@ router.get("/list", async (req, res) => {
       };
     }
 
-    const agendas = await Agenda.find(query)
-      .populate("assignedBy", "username")
-      .populate("assignedFor", "username")
-      .sort({ tanggal: -1 })
-      .lean();
+    const agendas = await Agenda.find(query).sort({ tanggal: -1 }).lean();
 
     return res.json({ data: agendas });
   } catch (error) {
@@ -188,21 +257,11 @@ router.get("/my-agenda-today", async (req, res) => {
     const myAgendas = await Agenda.find({
       org: req.user.org,
       tanggal: { $gte: start, $lte: end },
-      assignedFor: { $in: [req.user._id] },
+      // match against embedded user snapshots
+      "assignedFor._id": String(req.user._id),
     })
-      .populate("assignedBy", "name email")
-      .populate("assignedFor", "name email")
-      .populate("productTawaran")
-      .populate("productWajib")
-      .populate({
-        path: "todo",
-        populate: {
-          path: "doneBy",
-          model: "UserRefrensi",
-          select: { username: 1 },
-        },
-      })
-      .sort({ tanggal: -1 });
+      .sort({ tanggal: -1 })
+      .lean();
 
     return res.json({ data: myAgendas });
   } catch (error) {
@@ -241,7 +300,13 @@ router.put("/checklist-todo", async (req, res) => {
     }
 
     agenda.todo[todoIndex].done = true;
-    agenda.todo[todoIndex].doneBy = req.user._id;
+    agenda.todo[todoIndex].doneBy = {
+      _id: String(req.user._id),
+      username: req.user.username,
+      email: req.user.email,
+      org: String(req.user.org),
+      description: req.user.description,
+    };
 
     await agenda.save();
     return res.json({

@@ -1,20 +1,17 @@
 import axiosInstance from "@/api/axiosInstance";
 import { useQuery } from "@tanstack/react-query";
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { Search, X, Package, Check } from "lucide-react";
+import ProductApi from "@/api/productApi";
 
 const SearchProductModal = ({ handleProductSelect }) => {
   const [searchKey, setSearchKey] = useState("");
 
+  //search result
   const { data: products, isLoading: isLoadingProducts } = useQuery({
-    queryKey: ["product", searchKey],
-    queryFn: async () => {
-      const res = await axiosInstance.get("/api/product/list", {
-        params: { searchKey, limit: 50 },
-      });
-      return res.data.data;
-    },
-    enabled: !!searchKey?.length >= 2,
+    queryKey: ["products", searchKey],
+    queryFn: async () => await ProductApi.getAllProducts(searchKey),
+    enabled: searchKey.length > 1,
   });
 
   const closeModal = () => {

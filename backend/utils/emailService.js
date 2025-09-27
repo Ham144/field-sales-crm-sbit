@@ -1,5 +1,5 @@
 import nodemailer from "nodemailer";
-import Org from "../models/Organization.model.js";
+import { organizationService } from "./organizationService.js";
 
 /**
  * Sends an email notification.
@@ -10,7 +10,7 @@ import Org from "../models/Organization.model.js";
  */
 async function sendEmail(to, subject, html, flowInstance) {
   try {
-    const org = await Org.findById(flowInstance.org);
+    const org = await organizationService.findById(flowInstance.org._id);
     if (!org) {
       console.error(
         "Organization not found for flow instance:",
@@ -67,7 +67,7 @@ export async function sendApprovalRequestEmail(
   const currentStatus =
     flowInstance.statuses[flowInstance.currentStatusIndex]?.statusTitle;
 
-  const subject = `Approval Required: ${instanceTitle}`;
+  const subject = `Kunjungan Baru : ${instanceTitle}`;
 
   for (const user of nextApprovers) {
     const approveLink = `${process.env.FRONTEND}/status/fulfillment/${instanceId}?action=approve`;
@@ -76,11 +76,11 @@ export async function sendApprovalRequestEmail(
 
     const html = `
       <div style="font-family: sans-serif; font-size: 14px; line-height: 1.6;">
-        <h2>📝 Permintaan Approval</h2>
+        <h2>📝 Kunjungan baru</h2>
         <p>Halo <strong>${user.username}</strong>,</p>
   
         <p>
-          Anda mendapatkan tugas untuk melakukan approval pada permintaan <strong>${instanceTitle}</strong>.
+          Berikut ini adalah hasil dari kunjungan dari salah satu SMD : <strong>${instanceTitle}</strong>.
         </p>
   
         <p>
@@ -88,7 +88,7 @@ export async function sendApprovalRequestEmail(
         </p>
   
         <p>
-          Mohon klik tombol berikut untuk meninjau dan memproses permintaan:
+          Mohon klik tombol berikut untuk meninjau dan memproses lanjutan:
         </p>
   
         <div style="margin: 20px 0;">
@@ -106,7 +106,7 @@ export async function sendApprovalRequestEmail(
   
         <p>
           <strong>Catatan:</strong><br/>
-          Tombol <strong>Approve</strong> akan langsung menyetujui permintaan ini jika Anda tidak memiliki requirement (form input) wajib yang perlu diisi.<br/>
+          Tombol <strong>Approve</strong> akan langsung menyetujui permintaan iniartinya konfirmasi bahsa semua benar didalamnya dan akan dilanjutkan.<br/>
           Tombol <strong>Reject</strong> tidak akan langsung menolak, Anda akan diarahkan ke halaman konfirmasi untuk mengisi alasan penolakan karena itu diperlukan.<br/>
           Gunakan tombol <strong>Lihat Detail</strong> untuk melihat informasi lengkap dan mengambil keputusan dari halaman sistem kita.
         </p>
@@ -152,29 +152,3 @@ export async function sendSkippedUserNotification(
     await sendEmail(user.email, subject, html, flowInstance);
   }
 }
-
-// export async function askRollbackToRequester(
-//   requester,
-//   flowInstance,
-//   approverName,
-//   instanceId
-// ) {
-//   const instanceTitle = flowInstance.instanceTitle;
-//   const completedStatus =
-//     flowInstance.statuses[flowInstance.currentStatusIndex - 1].statusTitle; // The status that was just completed
-
-//   const subject = `Update: Giliran diambil alih pada : ${instanceTitle}`;
-
-//   const instanceLink = `${process.env.FRONTEND}/status/isOnlyPreview/${instanceId}`;
-//   const html = `
-//       <h1>Rollback Request oleh approval</h1>
-//       <p>Halo ${user.username},</p>
-//       <p>salah seorang approval meminta anda untuk melakukan rallback agar request dapat dimulai lagi dari awal, : <strong>${instanceTitle}</strong>.</p>
-//       <p>Tahap <strong>${completedStatus}</strong>, yang Anda diotorisasi untuk bertindak, telah diselesaikan oleh <strong>${approverName}</strong>.</p>
-//       <p>Tidak ada tindakan yang diperlukan dari Anda untuk langkah ini, ini hanya sebagai informasi. Anda dapat melihat status saat ini dari request di sini:</p>
-//       <a href="${instanceLink}">Lihat request</a>
-//       <br/>
-//       <p>Terimakasih - CSI.</p>
-//     `;
-//   await sendEmail(user.email, subject, html);
-// }

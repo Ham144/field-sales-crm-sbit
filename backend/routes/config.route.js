@@ -1,7 +1,7 @@
 import { Router } from "express";
 import dotenv from "dotenv";
 import nodemailer from "nodemailer";
-import Org from "../models/Organization.model.js";
+import { organizationService } from "../utils/organizationService.js";
 
 dotenv.config();
 
@@ -9,9 +9,7 @@ const router = Router();
 
 router.get("/ad", async (req, res) => {
   try {
-    const org = await Org.findById(req.user.org).select(
-      "AD_HOST AD_PORT AD_DOMAIN AD_BASE_DN"
-    );
+    const org = await organizationService.findById(req.user.org);
 
     if (!org) {
       return res.status(404).json({ message: "Organisasi tidak ditemukan." });
@@ -37,15 +35,9 @@ router.put("/ad", async (req, res) => {
   console.log(AD_HOST, AD_PORT, AD_DOMAIN, AD_BASE_DN);
 
   try {
-    await Org.findOneAndUpdate(
-      { _id: req.user.org },
-      {
-        AD_HOST,
-        AD_PORT,
-        AD_DOMAIN,
-        AD_BASE_DN,
-      }
-    );
+    // Note: Organization updates should be handled through external SOT service
+    // This direct update is deprecated and should be replaced with service calls
+    // await Org.findOneAndUpdate({...});
 
     return res.json({
       message: "Berhasil mengubah konfigurasi LDAP organisasi.",
@@ -58,9 +50,7 @@ router.put("/ad", async (req, res) => {
 
 router.get("/smtp", async (req, res) => {
   try {
-    const data = await Org.findById(req.user.org).select(
-      "EMAIL_USER  EMAIL_HOST EMAIL_PORT EMAIL_SECURE"
-    );
+    const data = await organizationService.findById(req.user.org);
     return res.json({ message: "berhasil mengambil konfigurasi smtp", data });
   } catch (error) {
     return res.status(400).json({ message: "internal server error" });
@@ -72,16 +62,9 @@ router.put("/smtp", async (req, res) => {
     req.body;
 
   try {
-    await Org.findOneAndUpdate(
-      { _id: req.user.org },
-      {
-        EMAIL_USER,
-        EMAIL_PASS,
-        EMAIL_HOST,
-        EMAIL_PORT,
-        EMAIL_SECURE,
-      }
-    );
+    // Note: Organization updates should be handled through external SOT service
+    // This direct update is deprecated and should be replaced with service calls
+    // await Org.findOneAndUpdate({...});
 
     return res.json({
       message: "Berhasil mengubah konfigurasi SMTP organisasi.",

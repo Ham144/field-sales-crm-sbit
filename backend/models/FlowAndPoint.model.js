@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { userSchema } from "./FlowInstance.model.js";
 
 //Ingat: INI HANYA TEMPLATE UNTUK EDITOR, untuk penggunaan sebenarnya itu adalah model FlowInstance.model.js
 const flowSchema = new mongoose.Schema(
@@ -31,13 +32,7 @@ const flowSchema = new mongoose.Schema(
         ref: "Department",
       },
     ],
-    allowedSpecificUserToRequest: [
-      {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: "UserRefrensi",
-      },
-    ],
-
+    allowedSpecificUserToRequest: [userSchema],
     status: [
       {
         uuid: String,
@@ -49,12 +44,7 @@ const flowSchema = new mongoose.Schema(
           type: String,
           required: true,
         },
-        authorized: [
-          {
-            type: mongoose.Schema.Types.ObjectId,
-            ref: "UserRefrensi",
-          },
-        ],
+        authorized: [userSchema],
         requirements: [
           {
             type: String,
@@ -63,12 +53,7 @@ const flowSchema = new mongoose.Schema(
         ],
       },
     ],
-    designedBy: [
-      {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: "UserRefrensi",
-      },
-    ],
+    designedBy: [userSchema],
     logics: [
       {
         requirementId: String,
@@ -79,8 +64,8 @@ const flowSchema = new mongoose.Schema(
       },
     ],
     org: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "Org",
+      //_id only
+      type: String,
       required: true,
     },
   },

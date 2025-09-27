@@ -130,7 +130,7 @@ export default function StatusFullfillmentPage() {
   }
 
   return (
-    <div className="flex flex-col h-screen bg-gray-100 dark:bg-gray-900">
+    <div className="flex flex-col h-screen backdrop ">
       {/* HEADER KONTROL (Selalu Tampak) */}
       <div className="sticky top-0 z-20 bg-gray-100 dark:bg-gray-900 p-2 sm:p-3 shadow-md border-b border-gray-200 dark:border-gray-700 ">
         <div className="flex gap-x-3">
@@ -154,8 +154,7 @@ export default function StatusFullfillmentPage() {
       </div>
 
       {/* Konten Utama yang Bisa di-Scroll */}
-      <div className="flex-1  overflow-y-auto px-2 pb-36 pt-2 custom-scrollbar">
-        {" "}
+      <div className="flex-1  overflow-y-auto px-2 pb-44 pt-2 custom-scrollbar">
         {/* Added custom-scrollbar class */}
         <div className="mx-auto max-w-4xl space-y-4">
           {/* Informasi SIstem */}
@@ -179,15 +178,13 @@ export default function StatusFullfillmentPage() {
       </div>
 
       {/* FOOTER KONTROL (ApprovalButton - Selalu Tampak) */}
-      <div className="fixed bottom-14 left-0 right-0 z-20 dark:bg-gray-800 p-3 sm:p-4 shadow-lg  border-gray-200 dark:border-gray-700">
-        <div className="mx-auto max-w-4xl">
-          <ApprovalButton
-            handleSubmitStatus={handleSubmitStatus}
-            isOnlyPreview={false}
-            isLoadinghandleSubmitStatus={isLoadinghandleSubmitStatus}
-            key={"approval-button"}
-          />
-        </div>
+      <div className="w-full">
+        <ApprovalButton
+          handleSubmitStatus={handleSubmitStatus}
+          isOnlyPreview={false}
+          isLoadinghandleSubmitStatus={isLoadinghandleSubmitStatus}
+          key={"approval-button"}
+        />
       </div>
     </div>
   );

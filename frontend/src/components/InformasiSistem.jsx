@@ -19,7 +19,7 @@ const InformasiSistem = ({ flowInstanceData, flowData }) => {
         <div className="px-4 pb-4 text-sm text-gray-700 dark:text-gray-300 grid grid-cols-2 gap-y-3 gap-x-4">
           {/* Basic Info */}
           <p className="font-medium">Requested By:</p>
-          <p>{flowInstanceData.data?.requestedBy?.username || "-"}</p>
+          <p>{flowInstanceData?.data?.requestedBy?.username || "-"}</p>
 
           <p className="font-medium">Customer:</p>
           <p>{flowInstanceData?.data?.customer?.Name || "-"}</p>

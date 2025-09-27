@@ -11,7 +11,6 @@ import {
   Clock,
   MessageSquareText,
   User2,
-  Trash2,
   FileJson,
   FormInputIcon,
 } from "lucide-react";
@@ -50,6 +49,12 @@ export default function PreviewFlow({
     currentStatusIndex,
     setRequirement,
   } = useResponseCollector();
+
+  //mendapatkan preview putOrder jika ada di requestData
+  const putOrderFoundIndex = jsonFlow?.request?.findIndex(
+    (r) => r.tipe === "putOrder"
+  );
+  const putOrderData = requestData[putOrderFoundIndex];
 
   const flatInputs = jsonFlow
     ? [

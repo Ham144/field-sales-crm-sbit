@@ -1,7 +1,7 @@
 import { Router } from "express";
 import Department from "../models/Department.model.js";
-import UserRefrensi from "../models/User.model.js";
 import mongoose from "mongoose";
+import { userService } from "../utils/userServices.js";
 
 const router = Router();
 
@@ -26,9 +26,7 @@ router.post("/create", async (req, res) => {
     }
 
     //validasi semua members apakah valid
-    const validMembers = await UserRefrensi.find({
-      _id: { $in: members },
-    }).lean();
+    const validMembers = await userService.findManyByIds(members);
     if (validMembers.length !== members.length) {
       return res.status(400).json({ message: "Beberapa userId tidak valid" });
     }
@@ -50,11 +48,9 @@ router.post("/create", async (req, res) => {
         });
       });
 
-      const usedUsers = await UserRefrensi.find({
-        _id: { $in: Array.from(usedMemberIds) },
-      })
-        .select("username")
-        .lean();
+      const usedUsers = await userService.findManyByIds(
+        Array.from(usedMemberIds)
+      );
 
       return res.status(400).json({
         message: "Beberapa member sudah tergabung di department lain",
@@ -99,9 +95,14 @@ router.get("/findById/:_id", async (req, res) => {
 
 router.get("/list", async (req, res) => {
   try {
-    const departments = await Department.find({ org: req.user.org })
-      .populate("members", "username role")
-      .lean();
+    const departments = await Department.find({ org: req.user.org }).lean();
+
+    // Fetch member details via service
+    for (const dept of departments) {
+      if (dept.members && dept.members.length > 0) {
+        dept.members = await userService.findManyByIds(dept.members);
+      }
+    }
     return res.json({
       data: departments,
     });
@@ -132,9 +133,7 @@ router.put("/edit/:_id", async (req, res) => {
     }
 
     // validasi semua members apakah valid
-    const validMembers = await UserRefrensi.find({
-      _id: { $in: members },
-    }).lean();
+    const validMembers = await userService.findManyByIds(members);
     if (validMembers.length !== members.length) {
       return res
         .status(400)
@@ -160,11 +159,9 @@ router.put("/edit/:_id", async (req, res) => {
       });
 
       if (usedMemberIds.size > 0) {
-        const usedUsers = await UserRefrensi.find({
-          _id: { $in: Array.from(usedMemberIds) },
-        })
-          .select("username")
-          .lean();
+        const usedUsers = await userService.findManyByIds(
+          Array.from(usedMemberIds)
+        );
 
         return res.status(400).json({
           message: "Beberapa member sudah tergabung di department lain",

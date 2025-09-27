@@ -1,13 +1,9 @@
 import mongoose from "mongoose";
 
-const userSchema = {
-  username: {
-    type: String,
-    required: true,
-  },
+export const userSchema = {
+  username: String,
   _id: String,
   email: String,
-  org: String,
   description: String,
 };
 

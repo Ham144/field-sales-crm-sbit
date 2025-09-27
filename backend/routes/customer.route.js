@@ -67,6 +67,7 @@ router.post("/create", async (req, res) => {
     return res.status(500).json({ message: "error", error: err.message });
   }
 });
+
 router.get("/list", async (req, res) => {
   const { searchKey, skip, limit } = req.query;
 
@@ -83,8 +84,30 @@ router.get("/list", async (req, res) => {
     Customer.countDocuments(query),
     Customer.find(query)
       .skip(skip || 0)
-      .limit(limit || 25),
+      .limit(limit || 25)
+      .lean(),
   ]);
+
+  //dapatin data apakah sudah dikunjungi hari ini
+  const startOfDay = new Date();
+  startOfDay.setHours(0, 0, 0, 0);
+
+  const endOfDay = new Date();
+  endOfDay.setHours(23, 59, 59, 999);
+
+  await Promise.all(
+    customer.map(async (c) => {
+      const isVisited = await FlowInstance.findOne({
+        org: req.user.org,
+        customer: c._id,
+        createdAt: { $gte: startOfDay, $lt: endOfDay },
+      }).lean();
+
+      if (isVisited) {
+        c.visited = true;
+      }
+    })
+  );
 
   return res.json({
     message: "berhasil data koordinat customer",

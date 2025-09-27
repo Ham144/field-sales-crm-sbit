@@ -7,7 +7,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import flowApi from "@/api/flowApi";
 import { Trash, StepBack, Globe } from "lucide-react";
 import { useNavigate } from "react-router";
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
 import FlowEditing from "@/components/FlowEditing";
 import { NavigasiCepat } from "@/components/NavigasiCepat";
 import SetupExternalOption from "@/components/setupExternalOption";
@@ -105,7 +105,7 @@ export default function FlowDesignEdit() {
             <FlowEditing key={"editing"} />
           </div>
 
-          <div className="max-md:hidden">
+          <div className="max-md:hidden h-[80vh] overflow-y-scroll">
             <PreviewFlow jsonFlow={flow} forEditing={true} />
           </div>
         </div>

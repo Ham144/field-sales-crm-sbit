@@ -2,7 +2,6 @@ import flowInstanceApi from "@/api/flowInstanceApi";
 import { useUserInfo } from "@/store";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Eye, PlusCircle, Trash2, History, Pencil, Undo } from "lucide-react";
-import { useState } from "react";
 import { toast } from "sonner";
 import { useNavigate } from "react-router";
 import FlowStatusModal from "./StatusPreviewModal";
@@ -10,7 +9,6 @@ import FlowStatusModal from "./StatusPreviewModal";
 export default function ProcessActionOption({ selectedInstance }) {
   const { userInfo } = useUserInfo();
   const navigate = useNavigate();
-  const [targetStatusIndex, setTargetStatusIndex] = useState(null);
 
   const queryClient = useQueryClient();
 
@@ -38,7 +36,7 @@ export default function ProcessActionOption({ selectedInstance }) {
           res?.response?.data?.message || "berhasil mereset proses"
         );
         document.getElementById("modalprocessaction")?.close();
-        queryClient.invalidateQueries(["flowInstance", selectedInstance?._id]);
+        queryClient.invalidateQueries(["flowInstance", selectedInstance?._id])
       },
       onError: (er) => {
         document.getElementById("modalprocessaction")?.close();

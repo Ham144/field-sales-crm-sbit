@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { userSchema } from "./FlowInstance.model.js";
 
 //satu agenda di bagi bagi ke banyak user yang diassign (pakai filter vendor)
 //satu agenda tidak terikat ke satu customer
@@ -16,18 +17,8 @@ const agendaSchema = new mongoose.Schema(
       type: Date,
       required: true,
     },
-    assignedBy: {
-      type: mongoose.Schema.Types.ObjectId,
-      required: true,
-      ref: "UserRefrensi",
-    },
-    assignedFor: [
-      {
-        type: mongoose.Schema.Types.ObjectId,
-        required: true,
-        ref: "UserRefrensi",
-      },
-    ],
+    assignedBy: userSchema,
+    assignedFor: [userSchema],
     productTawaran: [
       //ini non-editable, mutasi hanya dengan input tipe put order,
       {
@@ -64,13 +55,14 @@ const agendaSchema = new mongoose.Schema(
       {
         task: { type: String, required: true },
         done: { type: Boolean, default: false },
-        doneBy: { type: mongoose.Schema.Types.ObjectId, ref: "UserRefrensi" },
+        doneBy: userSchema,
       },
     ],
     note: String,
     org: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "Org",
+      //_id only
+      type: String,
+      required: true,
     },
     attachments: [
       {

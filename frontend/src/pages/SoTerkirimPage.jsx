@@ -274,7 +274,10 @@ function SoTerkirimPage() {
           ))
         )}
       </ul>
-      <button onClick={() => navigate("/so-langsung")} className="btn rounded-sm fixed bottom-24 btn-primary max-md:w-1/2 w-1/4">
+      <button
+        onClick={() => navigate("/so-langsung")}
+        className="p-2 flex items-center space-x-2 rounded-sm fixed bottom-24 btn-primary max-md:w-1/2 w-1/8 border hover:bg-primary"
+      >
         <Plus />
         Buat SO Baru
       </button>

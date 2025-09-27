@@ -4,8 +4,8 @@ const downloadProcessSchema = new mongoose.Schema({
   filePath: String,
   month: String,
   org: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: "Org",
+    //_id only
+    type: String,
     required: true,
   },
 });

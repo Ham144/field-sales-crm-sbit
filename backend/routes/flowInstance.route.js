@@ -7,10 +7,10 @@ import Department from "../models/Department.model.js";
 import generateGlobalIndex from "../utils/generateGlobalIndex.js";
 import DownloadedProcess from "../models/DownloadedProcess.model.js";
 import generateExcelFile from "../utils/generateExcelFile.js";
-import UserRefrensi from "../models/User.model.js";
 import checkOperator from "../utils/checkingOperator.js";
 import ExcelJS from "exceljs";
 import Customer from "../models/Customer.model.js";
+import { userService } from "../utils/userServices.js";
 
 const router = Router();
 
@@ -52,12 +52,22 @@ router.post("/request/new", async (req, res) => {
 
   try {
     const userId = req.user._id;
+    // build requestedBy snapshot from token or service
+    const requestedBySnapshot = req?.user?.username
+      ? {
+          _id: String(req.user._id),
+          username: req.user.username,
+          email: req.user.email,
+          org: String(req.user.org),
+          description: req.user.description,
+        }
+      : (() => null)();
     const globalIndex = await generateGlobalIndex(req, "globalIndex");
 
     //cari department saya
     const myDepartment = await Department.findOne({
       org: req.user.org,
-      members: { $in: [userId] },
+      "members._id": String(userId),
     });
 
     const isDeparmentInclude = await FlowAndPoint.findOne({
@@ -69,7 +79,7 @@ router.post("/request/new", async (req, res) => {
     const isUserPrivateInclude = await FlowAndPoint.findOne({
       _id: flowTemplateId,
       org: req.user.org,
-      allowedSpecificUserToRequest: { $in: [userId] },
+      "allowedSpecificUserToRequest._id": String(userId),
     });
 
     const template = await FlowAndPoint.findOne({
@@ -136,7 +146,7 @@ router.post("/request/new", async (req, res) => {
     const flowInstance = await FlowInstance.create({
       instanceTitle: instanceTitle,
       flowTemplate: flowTemplateId,
-      requestedBy: userId,
+      requestedBy: requestedBySnapshot,
       requestData: requestData,
       overallStatus: overallStatus,
       statuses: statusesFromTemplate, // Tambahkan status yang sudah diinisialisasi
@@ -150,9 +160,7 @@ router.post("/request/new", async (req, res) => {
       if (flowInstance.overallStatus === "in-progress") {
         let nextApprovers = selectedAuthorized;
 
-        nextApprovers = await UserRefrensi.find({
-          _id: { $in: nextApprovers }, // langsung pakai array ID
-        });
+        nextApprovers = await userService.findManyByIds(nextApprovers);
 
         if (nextApprovers.length > 0) {
           await sendApprovalRequestEmail(
@@ -222,17 +230,8 @@ router.put("/edit/:instanceId", async (req, res) => {
       .populate({
         path: "flowTemplate",
         select: "status.authorized",
-        populate: [
-          {
-            path: "status.authorized",
-            model: "UserRefrensi",
-            select: "_id username email",
-          },
-        ],
       })
-      .populate("requestedBy", "username")
-      .populate("customer", "Name No location")
-      .populate("requestData");
+      .populate("customer", "Name No location");
 
     if (!flowInstance) {
       return res.status(404).json({
@@ -345,6 +344,7 @@ router.put("/edit/:instanceId", async (req, res) => {
       }
 
       // Validasi required fields
+      console.log(template.request);
       for (const inputField of template.request) {
         if (!inputField.isNullable) {
           const value = requestData[inputField._id.toString()];
@@ -395,17 +395,17 @@ router.put("/edit/:instanceId", async (req, res) => {
       if (normalizedRows) {
         //bersihkan recomendations > 90days
         const recomendationSet = new Set(
-          flowInstance.customer.recomendations
-            .filter((item) => item.UpdatedAt > Date.now() - 90 * 24 * 60 * 60)
-            .map((item) => item.No)
+          flowInstance?.customer?.recomendations
+            ?.filter((item) => item.UpdatedAt > Date.now() - 90 * 24 * 60 * 60)
+            ?.map((item) => item.No)
         );
-        putOrderInput.forEach((item) => {
+        normalizedRows.forEach((item) => {
           if (!recomendationSet.has(item.no)) {
             recomendationSet.add(item.no);
           }
         });
 
-        const newRecomendations = putOrderInput
+        const newRecomendations = normalizedRows
           .filter((item) => {
             return !recomendationSet.has(item.no);
           })
@@ -423,8 +423,8 @@ router.put("/edit/:instanceId", async (req, res) => {
           { _id: flowInstance.customer._id, org: req.user.org },
           {
             recomendations: [
-              ...flowInstance.customer.recomendations,
-              ...newRecomendations,
+              ...(flowInstance?.customer?.recomendations ?? []),
+              ...(newRecomendations ?? []),
             ],
           }
         );
@@ -461,7 +461,6 @@ router.get("/getFlowInstanceList/:instanceId?", async (req, res) => {
     limit = "10",
     page = "1",
     search,
-    verboseSearch,
   } = req.query;
 
   const isMyRequest = isMyRequestOnly === "true";
@@ -470,60 +469,10 @@ router.get("/getFlowInstanceList/:instanceId?", async (req, res) => {
   const pageNum = Math.max(1, parseInt(page) || 1);
 
   try {
-    if (verboseSearch === "true") {
-      const keyword = search || "";
-      const pageNum = parseInt(page) || 1;
-      const limitNum = parseInt(limit) || 25;
-      const skipNum = (pageNum - 1) * limitNum;
-      const pipeline = [
-        {
-          $addFields: {
-            combinedText: {
-              $function: {
-                body: function (reqData, statuses) {
-                  return JSON.stringify(reqData) + JSON.stringify(statuses);
-                },
-                args: ["$requestData", "$statuses"],
-                lang: "js",
-              },
-            },
-          },
-        },
-        { $match: { combinedText: { $regex: keyword, $options: "i" } } },
-        { $skip: skipNum },
-        { $limit: limitNum },
-        { $project: { _id: 1 } },
-      ];
-      const matchedDocs = await FlowInstance.aggregate(pipeline);
-      const ids = matchedDocs.map((doc) => doc._id);
-      if (ids.length === 0) {
-        return res.json({ data: [] });
-      }
-      const results = await FlowInstance.find({ _id: { $in: ids } })
-        .populate("requestedBy", "username")
-        .populate({
-          path: "flowTemplate",
-          select: "title desc _id",
-          populate: [
-            { path: "request", model: "Input" },
-            { path: "status.requirements", model: "Input" },
-            {
-              path: "status.authorized",
-              model: "UserRefrensi",
-              select: "_id username",
-            },
-          ],
-        })
-        .select("-requestData logics status")
-        .sort({ createdAt: -1 });
-
-      return res.json({ data: results });
-    }
-
     // Ambil authorized templates (dipakai bila perlu)
     const authorizedTemplateIds = await FlowAndPoint.find({
       org: req.user.org,
-      "status.authorized": req.user._id,
+      "status.authorized._id": String(req.user._id),
     }).distinct("_id");
 
     // Ambil dept templates hanya jika tab dept dipilih
@@ -531,7 +480,7 @@ router.get("/getFlowInstanceList/:instanceId?", async (req, res) => {
     if (isMyDept) {
       const myDept = await Department.findOne({
         org: req.user.org,
-        members: req.user._id,
+        "members._id": String(req.user._id),
       });
       if (myDept) {
         deptTemplateIds = await FlowAndPoint.find({
@@ -552,10 +501,7 @@ router.get("/getFlowInstanceList/:instanceId?", async (req, res) => {
       if (mongoose.isValidObjectId(requestedBy)) {
         requestedById = new mongoose.Types.ObjectId(requestedBy);
       } else {
-        const userRef = await UserRefrensi.findOne({
-          username: requestedBy,
-          org: req.user.org,
-        }).select("_id");
+        const userRef = await userService.findByUsername(requestedBy);
         if (userRef) requestedById = userRef._id;
       }
     }
@@ -568,7 +514,10 @@ router.get("/getFlowInstanceList/:instanceId?", async (req, res) => {
       finalQuery._id = new mongoose.Types.ObjectId(instanceId);
     } else if (isMyRequest) {
       // Tab "My Request" — forced requestedBy = me (override requestedBy param)
-      finalQuery.requestedBy = new mongoose.Types.ObjectId(req.user._id);
+      finalQuery = {
+        ...finalQuery,
+        "requestedBy._id": req.user._id,
+      };
     } else if (isMyDept) {
       // Tab "My Department" — hanya templates yg diijinkan dept
       finalQuery = {
@@ -677,21 +626,16 @@ router.get("/getFlowInstanceList/:instanceId?", async (req, res) => {
     const totalPage = Math.ceil(totalData / limitNum);
 
     const flowInstanceList = await FlowInstance.find(finalQuery)
-      .populate("requestedBy", "username")
+      .select("-requestData")
       .populate({
         path: "flowTemplate",
-        select: "title desc _id status",
-        populate: [
-          { path: "request", model: "Input" },
-          { path: "status.requirements", model: "Input" },
-          {
-            path: "status.authorized",
-            model: "UserRefrensi",
-            select: "_id username",
-          },
-        ],
+        select: "title desc status.authorized",
+        populate: {
+          path: "status.authorized",
+          model: "UserRefrensi",
+          select: "_id username email",
+        },
       })
-      .select("-requestData")
       .sort({ createdAt: -1 })
       .limit(limitNum)
       .skip((pageNum - 1) * limitNum);
@@ -741,15 +685,8 @@ router.get("/flowInstanceById/:id", async (req, res) => {
         populate: [
           { path: "request", model: "Input" },
           { path: "status.requirements", model: "Input" },
-          {
-            path: "status.authorized",
-            model: "UserRefrensi",
-            select: "_id username displayName",
-          },
         ],
       })
-      .populate("statuses.completedBy", "username")
-      .populate("requestedBy", "username")
       .populate("customer", "Name No location");
 
     //jika currentStatusIndex saat ini memliki logic jumpTo maka merge authorized dengan status.authorized dengan target status jumpTo
@@ -849,29 +786,13 @@ router.post("/submitStatusFulfillment/:instanceId", async (req, res) => {
     const flowInstance = await FlowInstance.findOne({
       _id: instanceId,
       org: req.user.org,
-    })
-      .populate({
-        path: "flowTemplate",
-        populate: [
-          { path: "request", model: "Input" },
-          { path: "status.requirements", model: "Input" },
-          {
-            path: "status.authorized",
-            model: "UserRefrensi",
-            select: "_id username email",
-          },
-        ],
-      })
-      .populate({
-        path: "statuses",
-        populate: [
-          {
-            path: "authorizedUsers",
-            model: "UserRefrensi",
-            select: "_id username",
-          },
-        ],
-      });
+    }).populate({ 
+      path: "flowTemplate",
+      populate: [
+        { path: "request", model: "Input" },
+        { path: "status.requirements", model: "Input" },
+      ],
+     });
 
     if (!flowInstance) {
       return res.status(400).json({
@@ -901,8 +822,8 @@ router.post("/submitStatusFulfillment/:instanceId", async (req, res) => {
     const requirementsTemplate =
       flowInstance.flowTemplate.status[currentStatusIndex];
 
-    const isAuthorizedUser = requirementsTemplate.authorized.some((user) =>
-      user._id.equals(userId)
+    const isAuthorizedUser = (requirementsTemplate.authorized || []).some(
+      (user) => String(user?._id) === String(userId)
     );
     if (!isAuthorizedUser) {
       return res
@@ -938,10 +859,16 @@ router.post("/submitStatusFulfillment/:instanceId", async (req, res) => {
     flowInstance.statuses = flowInstance.statuses.map((status, index) => {
       if (index === currentStatusIndex) {
         return {
-          ...status.toObject(), // penting! convert dari mongoose Document ke plain object
+          ...status.toObject(),
           requirementsData: currentIndexStatusResponse.requirementsData,
           completed: true,
-          completedBy: userId,
+          completedBy: {
+            _id: String(req.user._id),
+            username: req.user.username,
+            email: req.user.email,
+            org: String(req.user.org),
+            description: req.user.description,
+          },
           verdict: verdictOfRequirement,
           completedAt: new Date(),
           rejectedReason:
@@ -1004,14 +931,7 @@ router.post("/submitStatusFulfillment/:instanceId", async (req, res) => {
                     status.uuid === matchingLogicRequirement.jumpToStatusUuid
                 );
               flowInstance.currentStatusIndex = targetLogicIndex;
-              // return res.status(400).json({
-              //   message: "berhasil memenuhi logic jumpTo",
-              //   targetLogicIndex,
-              // });
             } else {
-              // return res.status(400).json({
-              //   message: "gagal memenuhi logic jumpTo",
-              // });
               flowInstance.currentStatusIndex += 1;
             }
           } else if (matchingLogicRequirement?.logicType === "completedIf") {
@@ -1024,14 +944,7 @@ router.post("/submitStatusFulfillment/:instanceId", async (req, res) => {
               flowInstance.overallStatus = "completed";
               flowInstance.currentStatusIndex =
                 flowInstance.flowTemplate.status.length;
-
-              // return res.status(400).json({
-              //   message: "berhasil memenuhi logic completedIf",
-              // });
             } else {
-              // return res.status(400).json({
-              //   message: "gagal memenuhi logic completedIf",
-              // });
               flowInstance.currentStatusIndex += 1;
             }
           } else if (matchingLogicRequirement?.logicType === "rejectedIf") {
@@ -1042,13 +955,7 @@ router.post("/submitStatusFulfillment/:instanceId", async (req, res) => {
             });
             if (isOperatorSatisfied) {
               flowInstance.overallStatus = "rejected";
-              // return res.status(400).json({
-              //   message: "berhasil memenuhi logic rejectedIf",
-              // });
             } else {
-              // return res.status(400).json({
-              //   message: "gagal memenuhi logic rejectedIf",
-              // });
               flowInstance.currentStatusIndex += 1;
             }
           } else if (matchingLogicRequirement?.logicType === "preventNextIf") {
@@ -1064,9 +971,6 @@ router.post("/submitStatusFulfillment/:instanceId", async (req, res) => {
                   actual,
               });
             } else {
-              // return res.status(400).json({
-              //   message: "gagal memenuhi logic preventNextIf",
-              // });
               flowInstance.currentStatusIndex += 1;
             }
           } else {
@@ -1107,9 +1011,7 @@ router.post("/submitStatusFulfillment/:instanceId", async (req, res) => {
         if (flowInstance.overallStatus === "in-progress") {
           let nextApprovers = selectedAuthorized;
 
-          nextApprovers = await UserRefrensi.find({
-            _id: { $in: nextApprovers }, // langsung pakai array ID
-          });
+          nextApprovers = await userService.findManyByIds(nextApprovers);
 
           if (nextApprovers.length > 0) {
             await sendApprovalRequestEmail(
@@ -1211,17 +1113,7 @@ router.put("/undo/:id", async (req, res) => {
     const flowInstance = await FlowInstance.findOne({
       _id: req.params.id,
       org: req.user.org,
-    }).populate({
-      path: "flowTemplate",
-      select: "status.authorized",
-      populate: [
-        {
-          path: "status.authorized",
-          model: "UserRefrensi",
-          select: "_id username email",
-        },
-      ],
-    });
+    }).populate({ path: "flowTemplate", select: "status" });
 
     if (!flowInstance) {
       return res
@@ -2301,7 +2193,7 @@ router.post("/download-detail-table-column", async (req, res) => {
 router.get("/getUnfinishedList", async (req, res) => {
   try {
     const flowInstances = await FlowInstance.find({
-      requestedBy: req.user._id,
+      "requestedBy._id": String(req.user._id),
       org: req.user.org,
       isRequestFinished: false,
     })
@@ -2311,13 +2203,7 @@ router.get("/getUnfinishedList", async (req, res) => {
       .populate({
         path: "customer",
         model: "Customer",
-      })
-      .populate({
-        path: "requestedBy",
-        model: "UserRefrensi",
-        select: "username",
       });
-
     return res.json({
       data: flowInstances,
       message: "Berhasil mendapatkan",
@@ -2431,12 +2317,13 @@ router.post("/create-absensi", async (req, res) => {
     const isUserPrivateInclude = await FlowAndPoint.findOne({
       _id: flowTemplateId,
       org: req.user.org,
-      allowedSpecificUserToRequest: { $in: [userId] },
+      "allowedSpecificUserToRequest._id": userId,
     });
 
     if (!template) {
       return res.status(400).json({ message: "Flow template tidak ditemukan" });
     }
+
     //validasi apakah si user boleh untuk buat request
     if (template.isAllowanceModeRequest) {
       if (template.mode === "private") {
@@ -2463,7 +2350,7 @@ router.post("/create-absensi", async (req, res) => {
         "id-ID"
       )} - ${customerDB.Name}`,
       flowTemplate: flowTemplateId,
-      requestedBy: req.user._id,
+      requestedBy: req.user,
       requestData: {}, // Kosong karena ini hanya untuk absensi
       currentStatusIndex: 0,
       //absensi start --

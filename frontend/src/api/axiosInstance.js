@@ -22,7 +22,11 @@ axiosInstance.interceptors.response.use(
     const originalRequest = error.config;
 
     // Check if it's a 401 error
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    const is401 = error.response?.status === 401;
+    const isRefreshEndpoint = originalRequest?.url?.includes(
+      "/so/api/auth/refresh-token"
+    );
+    if (is401 && !originalRequest._retry && !isRefreshEndpoint) {
       if (isRefreshing) {
         // Queue the request until refresh is done
         return new Promise((resolve) => {
@@ -47,13 +51,14 @@ axiosInstance.interceptors.response.use(
           return axiosInstance(originalRequest); // retry original request
         }
       } catch (refreshError) {
-        console.error("Refresh token failed:", refreshError);
-        // Jika refresh token gagal, redirect ke login
-        if (refreshError.response?.status === 401) {
-          // Clear user state dan redirect ke login
-          if (typeof window !== "undefined") {
+        // Jika refresh token gagal, redirect ke login (hindari loop di /login)
+        const isOnLogin =
+          typeof window !== "undefined" &&
+          window.location.pathname === "/login";
+        if (refreshError.response?.status === 401 && !isOnLogin) {
+          try {
             window.location.href = "/login";
-          }
+          } catch (_) {}
         }
         return Promise.reject(refreshError);
       } finally {

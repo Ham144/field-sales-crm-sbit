@@ -258,13 +258,13 @@ const SoLangsungPage = () => {
       return {
         ...prev,
         products: [
-          ...(prev.products || []),
           {
             ...prod,
             qty: 1,
             priceGroupKey: targetKey,
             price: matchedPrice,
           },
+          ...(prev.products || []),
         ],
       };
     });

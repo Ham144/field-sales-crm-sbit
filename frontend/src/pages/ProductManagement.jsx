@@ -70,7 +70,7 @@ const ProductManagement = () => {
     <PengelolaSideBarMenu>
       <div className="p-6">
         <div className="flex items-center justify-between">
-          <h2 className="text-3xl font-light text-gray-800 mb-6">
+          <h2 className="text-3xl font-light text-primary-content">
             Product Management
           </h2>
 

@@ -49,7 +49,7 @@ export default function ApprovalButton({
   return (
     <div
       id={"verdict"}
-      className="space-y-4 p-4 rounded-lg backdrop border border-gray-200 dark:border-gray-700 shadow-sm"
+      className="space-y-4 p-9 rounded-lg backdrop border border-gray-200 dark:border-gray-700 shadow-sm"
     >
       {/* Bagian Deskripsi dan Info Badge */}
       {verdict != "rejected" && currentStatusIndex < statuses.length - 1 && (

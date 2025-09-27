@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { userSchema } from "./FlowInstance.model.js";
 
 //depracated, departement tidak diperlukan lagi
 const departmentSchema = new mongoose.Schema({
@@ -7,17 +8,11 @@ const departmentSchema = new mongoose.Schema({
     required: true,
   },
   org: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: "Org",
+    //_id only
+    type: String,
     required: true,
   },
-  members: [
-    {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "UserRefrensi",
-      required: true,
-    },
-  ],
+  members: [userSchema],
 });
 
 const Department = mongoose.model("Department", departmentSchema);

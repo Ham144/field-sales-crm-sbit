@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { useUserInfo, useCoordinate } from "@/store";
+import { useCoordinate } from "@/store";
 import axiosInstance from "@/api/axiosInstance";
 import FileApi from "@/api/fileApi";
 import flowInstanceApi from "@/api/flowInstanceApi";
@@ -50,6 +50,7 @@ const AbsensiPage = () => {
   const { data: customerList, isPending: isPendingCustomerList } = useQuery({
     queryKey: ["customers", searchKey],
     queryFn: async () => {
+      if (searchKey?.length < 2) return [];
       const query = new URLSearchParams();
       query.append("searchKey", searchKey);
       query.append("skip", 0);
@@ -334,6 +335,10 @@ const AbsensiPage = () => {
                             : "bg-gray-50 border-gray-200 hover:bg-blue-50"
                         }`}
                         onClick={() => {
+                          if (customer.visited) {
+                            toast
+                            return;
+                          }
                           setSelectedCustomer(customer);
                           setSearchKey("");
                         }}
@@ -347,7 +352,13 @@ const AbsensiPage = () => {
                           </div>
                           <div className="flex-1">
                             <h3 className="font-semibold text-gray-900">
-                              {customer.Name}
+                              {customer.Name}{" "}
+                              {customer?.visited && (
+                                <span className="text-green-500 text-sm">
+                                  {" "}
+                                  (Tidak perlu visit)
+                                </span>
+                              )}
                             </h3>
                             <p className="text-sm text-gray-500">
                               No: {customer.No}

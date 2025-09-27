@@ -1,20 +1,21 @@
 import Counter from "./../models/Counter.model.js";
-import Org from "./../models/Organization.model.js";
+import { organizationService } from "./organizationService.js";
 
 const generateGlobalIndex = async (req, sequenceName) => {
   const currentYear = new Date().getFullYear().toString();
 
   // Ambil organisasi
-  const myOrg = await Org.findById(req.user.org)
-    .select("organizationName")
-    .lean();
+  const myOrg = await organizationService.findById(req.user.org);
+  if (!myOrg) {
+    throw new Error("gagal mendapatkan organisasi");
+  }
 
   let counter = await Counter.findOne({
     name: sequenceName,
     org: req.user.org,
   });
 
-  const abbreviation = myOrg.organizationName
+  const abbreviation = myOrg?.organizationName
     .split(" ")
     .map((word) => word.charAt(0).toUpperCase())
     .join("");
