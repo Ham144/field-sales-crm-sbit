@@ -21,6 +21,31 @@ const CustomerManagement = () => {
     lng: "",
   });
 
+  //print masal
+  const [selectedMultiCustomer, setSelectedMultiCustomer] = useState([]);
+  const [TSPLNo, setTSPLNo] = useState("");
+  
+
+  const { mutateAsync: handlePrintTSPL, isPending: isLoadingPrintTSPL } =
+    useMutation({
+      mutationKey: ["customers", "print"],
+      mutationFn: async () => {
+        const res = await CustomerApi.printTSPL({
+          Nos: selectedMultiCustomer.map((item) => item.No),
+          ip: mapping.ip,
+          port: mapping.port,
+        });
+        console.log(res);
+        return res.data
+      },
+      onSuccess: () => {
+        toast.success("Print Success");
+      },
+      onError: (err) => {
+        toast.error(err?.response?.data?.message || "Print TSPL Gagal");
+      },
+    });
+
   const [isFirstRowInclude, setIsFirstRowInclude] = useState(true);
 
   const [searchKey, setSearchKey] = useState("");
@@ -98,6 +123,18 @@ const CustomerManagement = () => {
           <h1 className="text-3xl font-light ">Customer Managegement</h1>
 
           <div className="flex gap-2 max-md:flex-col w-[700px]">
+            <button
+              disabled={
+                isLoadingPrintTSPL || selectedMultiCustomer.length === 0
+              }
+              onClick={() => {
+                if (isLoadingPrintTSPL) return;
+                handlePrintTSPL();
+              }}
+              className="btn"
+            >
+              Print QR code masal (TSC / TSPL)
+            </button>
             <label className="relative w-full max-w-lg">
               <Search className="absolute right-2 top-3" />
               <input
@@ -131,6 +168,28 @@ const CustomerManagement = () => {
                   <th>Nama Customer</th>
                   <th>Long</th>
                   <th>Latt</th>
+                  <th className="text-center items-center gap-x-2 flex">
+                    Select{" "}
+                    <input
+                      type="checkbox"
+                      checked={
+                        selectedMultiCustomer.length ===
+                        customerList?.data?.length
+                      }
+                      className="checkbox"
+                      onChange={(e) => {
+                        if (
+                          selectedCustomer.length === customerList?.data?.length
+                        ) {
+                          setSelectedMultiCustomer([]);
+                        } else {
+                          setSelectedMultiCustomer(
+                            customerList?.data.map((item) => item.No)
+                          );
+                        }
+                      }}
+                    />
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -152,19 +211,41 @@ const CustomerManagement = () => {
                 )}
                 {customerList?.data.map((item, index) => (
                   <tr
+                    key={item._id}
+                    className="hover:bg-primary-content cursor-pointer hover:text-primary"
                     onClick={() => {
                       document
                         .getElementById("Customer-Option-Menus")
                         .showModal();
                       setSelectedCustomer(item);
                     }}
-                    key={item._id}
-                    className="hover:bg-primary-content cursor-pointer hover:text-primary"
                   >
                     <th>{item.No}</th>
                     <td>{item.Name}</td>
                     <td>{item.location.coordinates[0]}</td>
                     <td>{item.location.coordinates[1]}</td>
+                    <td className="w-8 hover:bg-red-200">
+                      <input
+                        type="checkbox"
+                        className="checkbox"
+                        checked={selectedMultiCustomer.includes(item?.No)}
+                        onClick={(e) => e.stopPropagation()} // ⬅️ cegah klik row
+                        onChange={(e) => {
+                          if (e.target.checked) {
+                            setSelectedMultiCustomer([
+                              ...selectedMultiCustomer,
+                              item.No,
+                            ]);
+                          } else {
+                            setSelectedMultiCustomer(
+                              selectedMultiCustomer.filter(
+                                (cNo) => cNo !== item.No
+                              )
+                            );
+                          }
+                        }}
+                      />
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -356,7 +437,7 @@ const CustomerManagement = () => {
               }}
               className="btn"
             >
-              Print Customer QR
+              Print Customer QR (Esc/Pos)
             </button>{" "}
             <button
               className="btn w-full"

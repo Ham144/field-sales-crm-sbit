@@ -197,6 +197,7 @@ router.post("/request/new", async (req, res) => {
 });
 
 //untuk edit flow yg telah dibuat
+//MAIN
 router.put("/edit/:instanceId", async (req, res) => {
   try {
     const { instanceId } = req.params;
@@ -786,13 +787,13 @@ router.post("/submitStatusFulfillment/:instanceId", async (req, res) => {
     const flowInstance = await FlowInstance.findOne({
       _id: instanceId,
       org: req.user.org,
-    }).populate({ 
+    }).populate({
       path: "flowTemplate",
       populate: [
         { path: "request", model: "Input" },
         { path: "status.requirements", model: "Input" },
       ],
-     });
+    });
 
     if (!flowInstance) {
       return res.status(400).json({
@@ -887,6 +888,8 @@ router.post("/submitStatusFulfillment/:instanceId", async (req, res) => {
     if (verdictOfRequirement === "approved") {
       if (currentStatusIndex == flowInstance.flowTemplate.status.length - 1) {
         flowInstance.overallStatus = "completed";
+
+        //logic buat SO
       } else {
         // ✅ Periksa apakah ada logics yang relevan untuk status saat ini
         const currentStatus =
@@ -989,24 +992,6 @@ router.post("/submitStatusFulfillment/:instanceId", async (req, res) => {
     // --- Start Email Notification Logic ---
     if (verdictOfRequirement === "approved") {
       try {
-        // The `flowInstance` variable has the `flowTemplate` populated with authorized users (including email).
-
-        // 1. Notify users who were skipped on the step that was just completed.
-        // const completedStatusTemplate =
-        //   flowInstance.flowTemplate.status[currentStatusIndex]; // Use the original index
-        // const skippedUsers = completedStatusTemplate.authorized.filter(
-        //   (user) => !user._id.equals(userId)
-        // );
-
-        // if (skippedUsers.length > 0) {
-        //   await sendSkippedUserNotification(
-        //     skippedUsers,
-        //     flowInstance,
-        //     req.user.username,
-        //     flowInstance._id
-        //   );
-        // }
-
         // 2. Notify the next approvers if the flow is not yet complete.
         if (flowInstance.overallStatus === "in-progress") {
           let nextApprovers = selectedAuthorized;

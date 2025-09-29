@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import React, { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import SearchProductModal from "./SearchProductModal";
+import { Search } from "lucide-react";
 
 const PutOrderInput = ({ input, inputRefs, baseProps, isRequirementInput }) => {
   const { requestData, setRequestData, customer } = useResponseCollector();
@@ -246,31 +247,22 @@ const PutOrderInput = ({ input, inputRefs, baseProps, isRequirementInput }) => {
                         <div className="relative">
                           <input
                             type="text"
-                            {...baseProps}
-                            className="input input-bordered w-full pr-10"
+                            className={`input input-bordered w-full pr-10 bg-white  ${
+                              baseProps?.disabled ? "cursor-not-allowed" : ""
+                            }`}
                             value={values[0] || ""}
                             placeholder="No"
                             readOnly
-                            onClick={() => openProductModal(rIdx)}
+                            onClick={() => {
+                              if (baseProps?.disabled) return;
+                              openProductModal(rIdx);
+                            }}
                           />
                           <button
                             type="button"
                             className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-indigo-600"
-                            onClick={() => openProductModal(rIdx)}
                           >
-                            <svg
-                              className="w-4 h-4"
-                              fill="none"
-                              stroke="currentColor"
-                              viewBox="0 0 24 24"
-                            >
-                              <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={2}
-                                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-                              />
-                            </svg>
+                            <Search size={12} />
                           </button>
                         </div>
                       </td>
@@ -314,10 +306,12 @@ const PutOrderInput = ({ input, inputRefs, baseProps, isRequirementInput }) => {
                         <input
                           type="number"
                           min="1"
-                          {...baseProps}
-                          className="input input-bordered w-full text-right"
+                          className={`input input-bordered w-full pr-10 bg-white  ${
+                            baseProps?.disabled ? "cursor-not-allowed" : ""
+                          }`}
                           value={values[3] || ""}
                           onChange={(e) => {
+                            if (baseProps?.disabled) return;
                             const value = e.target.value;
                             handleChange(rIdx, 3, value);
                           }}
@@ -331,10 +325,12 @@ const PutOrderInput = ({ input, inputRefs, baseProps, isRequirementInput }) => {
                       <td className="px-4 py-3 align-top block md:table-cell">
                         <input
                           type="text"
-                          {...baseProps}
-                          className="input input-bordered w-full"
+                          className={`input input-bordered w-full pr-10 bg-white  ${
+                            baseProps?.disabled ? "cursor-not-allowed" : ""
+                          }`}
                           value={values[4] || ""}
                           onChange={(e) => {
+                            if (baseProps?.disabled) return;
                             handleChange(rIdx, 4, e.target.value);
                           }}
                           placeholder="Note"

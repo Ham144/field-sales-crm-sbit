@@ -224,7 +224,7 @@ function InputItem({
               className="select select-bordered w-full pl-10 bg-gray-50 dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors duration-200"
             >
               {tipeInputs
-                .filter((t) => t !== "put order" || isForRequest)
+                .filter((t) => t !== "putOrder" || isForRequest)
                 .map((t) => (
                   <option key={t} value={t}>
                     {t.charAt(0).toUpperCase() +

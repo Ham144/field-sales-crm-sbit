@@ -1,8 +1,8 @@
-import axiosInstance from "@/api/axiosInstance";
 import { useQuery } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { Search, X, Package, Check } from "lucide-react";
 import ProductApi from "@/api/productApi";
+import { Toaster } from "sonner";
 
 const SearchProductModal = ({ handleProductSelect }) => {
   const [searchKey, setSearchKey] = useState("");
@@ -36,6 +36,7 @@ const SearchProductModal = ({ handleProductSelect }) => {
 
   return (
     <dialog id="searchProductModal" className="modal">
+      <Toaster position="top-center" />
       <div className="modal-box w-11/12 max-w-4xl bg-gradient-to-br from-indigo-50 to-purple-50">
         <div className="flex justify-between items-center mb-6">
           <div className="flex items-center gap-3">

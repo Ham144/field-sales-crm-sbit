@@ -123,7 +123,7 @@ const AbsensiPage = () => {
       });
     } catch (error) {
       console.log(error);
-      toast.error("Gagal melakukan clock-in");
+      toast.error(error?.response?.data?.message || "Gagal melakukan clock-in");
     }
   };
 
@@ -335,10 +335,10 @@ const AbsensiPage = () => {
                             : "bg-gray-50 border-gray-200 hover:bg-blue-50"
                         }`}
                         onClick={() => {
-                          if (customer.visited) {
-                            toast
-                            return;
-                          }
+                          // if (customer.visited) {
+                          //   toast.error("telah di kunjungi hari ini")
+                          //   return;
+                          // }
                           setSelectedCustomer(customer);
                           setSearchKey("");
                         }}

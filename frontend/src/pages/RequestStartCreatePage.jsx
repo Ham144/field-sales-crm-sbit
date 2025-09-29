@@ -5,7 +5,7 @@ import flowInstanceApi from "@/api/flowInstanceApi";
 import flowApi from "@/api/flowApi";
 import PreviewFlow from "@/components/PreviewFlow";
 import { toast } from "sonner";
-import { CheckCheck, CheckCircle, Save, Trash } from "lucide-react";
+import { CheckCheck, CheckCircle, Save } from "lucide-react";
 import { useEffect, useState } from "react";
 import ClockOut from "@/components/ClockOut";
 import FileApi from "@/api/fileApi";
@@ -119,6 +119,7 @@ export default function RequestStartCreatePage() {
       },
       onError: (err) => {
         console.log(err);
+        console.log(err);
         toast.error(err?.response?.data?.message);
       },
     });
@@ -171,7 +172,7 @@ export default function RequestStartCreatePage() {
         <button
           disabled={sendingEmail}
           onClick={async () => {
-            await handleSubmitContinueRequest();
+            await handleSubmitContinueRequest({ forceFinished: true });
           }}
           className="rounded-sm flex-1 min-w-[150px] sm:min-w-[180px] px-6 py-3
           bg-indigo-500 hover:bg-indigo-600 text-white font-semibold 

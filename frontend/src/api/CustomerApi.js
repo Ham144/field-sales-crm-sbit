@@ -57,6 +57,25 @@ const CustomerApi = {
     );
     return response.data;
   },
+  printEscPos: async ({ No, ip, port, printerModel }) => {
+    const res = await axiosInstance.post(
+      "/api/customer/print-esc-pos/" + selectedCustomer?.No,
+      {
+        ip,
+        port,
+        printerModel,
+      }
+    );
+    return res.data;
+  },
+  printTSPL: async ({ Nos, ip, port }) => {
+    const res = await axiosInstance.post("/api/customer/print-tspl", {
+      Nos,
+      ip,
+      port,
+    });
+    return res.data;
+  },
 };
 
 export default CustomerApi;

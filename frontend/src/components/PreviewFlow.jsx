@@ -54,7 +54,9 @@ export default function PreviewFlow({
   const putOrderFoundIndex = jsonFlow?.request?.findIndex(
     (r) => r.tipe === "putOrder"
   );
-  const putOrderData = requestData[putOrderFoundIndex];
+  if (putOrderFoundIndex !== -1) {
+    console.log("ada requestData tipe putOrder");
+  }
 
   const flatInputs = jsonFlow
     ? [
@@ -119,10 +121,10 @@ export default function PreviewFlow({
               type="text"
               {...baseProps}
               placeholder={input.help}
-              className={`input input-bordered w-full ${
+              className={`p-4 rounded-md  w-full ${
                 baseProps.disabled
-                  ? "bg-white text-primary opacity-100 cursor-default"
-                  : "bg-white text-black"
+                  ? "bg-white font-bold text-black"
+                  : "input input-bordered"
               }`}
               value={displayValue}
               onChange={(e) => {
@@ -151,10 +153,10 @@ export default function PreviewFlow({
             <textarea
               {...baseProps}
               placeholder={input.help}
-              className={`p-2 textarea-bordered w-full min-h-[120px] resize-y font-sans ${
+              className={`p-4 rounded-md   w-full ${
                 baseProps.disabled
-                  ? "bg-white  cursor-default text-black"
-                  : "bg-white font-semibold text-black"
+                  ? "bg-white font-bold text-black"
+                  : "textarea-primary textarea"
               }`}
               value={
                 isRequirementInput
@@ -221,7 +223,11 @@ export default function PreviewFlow({
             <input
               type="date"
               {...baseProps}
-              className="input input-bordered w-full"
+              className={`p-4 rounded-md  w-full ${
+                baseProps.disabled
+                  ? "bg-white font-bold text-black"
+                  : "input input-bordered"
+              }`}
               style={
                 baseProps.disabled
                   ? {
@@ -478,11 +484,11 @@ export default function PreviewFlow({
             inputRefs={inputRefs}
             initialRows={tableData[input._id] || []}
             baseProps={baseProps}
-            isRequirementIn
-            put={isRequirementInput}
+            isRequirementInput={isRequirementInput}
             statusIndex={statusIndex}
           />
         );
+
       case "putOrder":
         return (
           <PutOrderInput

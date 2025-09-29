@@ -2,7 +2,10 @@ import { Router } from "express";
 import Customer from "../models/Customer.model.js";
 import crypto from "node:crypto";
 import FlowInstance from "../models/FlowInstance.model.js";
-import { printImage, testPrintToThermalPrinter } from "../utils/printerUtil.js";
+import {
+  printImage,
+  testPrintToThermalPrinter,
+} from "../utils/printerUtilEscPOS.js";
 import bingkaiQR from "../utils/bingkaiQR.js";
 
 const router = Router();
@@ -186,6 +189,7 @@ router.put("/updateOne", async (req, res) => {
   );
   return res.json(customer);
 });
+
 // Generate QR payload (optionally encrypted) and a QR image URL
 router.get("/getQR/:No", async (req, res) => {
   try {
@@ -481,7 +485,7 @@ router.get("/collectCustomerAround", async (req, res) => {
   }
 });
 
-router.post("/print/:No", async (req, res) => {
+router.post("/print-esc-pos/:No", async (req, res) => {
   const { No } = req.params;
   try {
     const { ip, port, printerModel } = req.body;
@@ -496,6 +500,85 @@ router.post("/print/:No", async (req, res) => {
     if (!customer) {
       return res.status(404).json({ message: "Customer tidak ditemukan" });
     }
+
+    // Build QR payload
+    // compact payload keys to reduce length
+    const basePayload = {
+      t: "c", // type: customer
+      n: customer.No,
+      nm: customer.Name,
+      ts: Date.now(),
+    };
+
+    let payload = JSON.stringify(basePayload);
+
+    // Optional encryption using CUSTOMER_QR_ENCRYPT (symmetric key)
+    const secret = process.env.CUSTOMER_QR_ENCRYPT;
+    if (secret && typeof secret === "string" && secret.length > 0) {
+      // Derive a 32-byte key from secret (sha256)
+      const key = crypto.createHash("sha256").update(secret).digest();
+      const iv = crypto.randomBytes(12); // GCM 96-bit IV
+      const cipher = crypto.createCipheriv("aes-256-gcm", key, iv);
+      const encrypted = Buffer.concat([
+        cipher.update(payload, "utf8"),
+        cipher.final(),
+      ]);
+      const authTag = cipher.getAuthTag();
+      // Pack as base64 to shorten
+      const packed = Buffer.concat([iv, authTag, encrypted]).toString("base64");
+      payload = `encb64:${packed}`;
+    } else {
+      // base64 for shorter URL length
+      const b64 = Buffer.from(payload, "utf8").toString("base64");
+      payload = `plainb64:${b64}`;
+    }
+
+    //Oper payload hasil ke bingkaiQR util untuk jadikan QR yang cantik
+    const polishedQR = await bingkaiQR(payload, customer);
+
+    const isSuccess = await printImage({
+      ip,
+      port,
+      printerModel,
+      img: polishedQR,
+    });
+
+    if (!isSuccess) {
+      return res.status(400).json({ message: "Gagal mencetak QR" });
+    } else {
+      return res.json({ message: "Berhasil" });
+    }
+  } catch (error) {
+    console.error("Error in /print endpoint:", error);
+    return res.status(500).json({
+      message: "Internal server error",
+      error: error.message,
+    });
+  }
+});
+
+router.post("/print-tspl", async (req, res) => {
+  try {
+    const { ip, port, Nos } = req.body;
+
+    console.log(req.body);
+
+    if (!Nos?.length) {
+      return res.status(400).json({
+        message: "No customer diperlukan",
+      });
+    }
+
+    // Validate required parameters
+    if (!ip || !port) {
+      return res.status(400).json({
+        message: "IP, port, diperlukan",
+      });
+    }
+
+    const customer = await Customer.find({
+      $in: [Nos],
+    }).select("_id No Name");
 
     // Build QR payload
     // compact payload keys to reduce length

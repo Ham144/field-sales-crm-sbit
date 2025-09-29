@@ -1,4 +1,5 @@
 import axiosInstance from "@/api/axiosInstance";
+import CustomerApi from "@/api/CustomerApi";
 import React, { useEffect, useState } from "react";
 import { toast } from "sonner";
 
@@ -10,14 +11,15 @@ const PrinterDialog = ({ selectedCustomer }) => {
 
   async function handlePrint() {
     setIsLoadingPrinting(true);
-    const res = await axiosInstance.post(
-      "/api/customer/print/" + selectedCustomer?.No,
+    const res = await CustomerApi.printEscPos(
       {
+        No: selectedCustomer?.No,
         ip,
         port,
         printerModel,
       }
-    );
+    )
+    console.log(res)
     setIsLoadingPrinting(false);
     if (res.status !== 200) {
       return toast.error("Print gagal");
@@ -55,7 +57,7 @@ const PrinterDialog = ({ selectedCustomer }) => {
             <input
               type="text"
               placeholder="IP Printer"
-              className="input w-full "
+              className="input w-full"
               value={ip}
               onChange={(e) => setIp(e.target.value)}
             />
@@ -77,7 +79,7 @@ const PrinterDialog = ({ selectedCustomer }) => {
               value={printerModel}
               className="select w-full max-w-xs"
             >
-              <option value="">Pick your favorite</option>
+              <option value="">Pick your Vendor</option>
               <option value="DARUMA">DARUMA</option>
               <option value="EPSON">EPSON</option>
               <option value="STAR">STAR</option>

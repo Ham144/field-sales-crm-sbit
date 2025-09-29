@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useResponseCollector } from "@/store";
-import { CheckCircle2, XCircle } from "lucide-react";
+import { ArrowDown, ArrowUp, CheckCircle2, XCircle } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 
 export default function ApprovalButton({
@@ -49,7 +49,7 @@ export default function ApprovalButton({
   return (
     <div
       id={"verdict"}
-      className="space-y-4 p-9 rounded-lg backdrop border border-gray-200 dark:border-gray-700 shadow-sm"
+      className="space-y-4 p-9 rounded-lg backdrop border border-gray-200 dark:border-gray-700 shadow-sm max-lg:pb-20 transition-all duration-300"
     >
       {/* Bagian Deskripsi dan Info Badge */}
       {verdict != "rejected" && currentStatusIndex < statuses.length - 1 && (
@@ -64,20 +64,14 @@ export default function ApprovalButton({
               <span className="font-medium">
                 {isVisible ? "Sembunyikan" : "Tampilkan"} Pilihan Pemberitahuan
               </span>
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                className={`h-5 w-5 transition-transform ${
-                  isVisible ? "rotate-180" : ""
-                }`}
-                viewBox="0 0 20 20"
-                fill="currentColor"
-              >
-                <path
-                  fillRule="evenodd"
-                  d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
-                  clipRule="evenodd"
-                />
-              </svg>
+              {
+                // Icon
+                isVisible ? (
+                  <ArrowDown className="w-4 h-4" />
+                ) : (
+                  <ArrowUp className="w-4 h-4" />
+                )
+              }
             </button>
 
             {/* Content */}
