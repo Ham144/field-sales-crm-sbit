@@ -11,6 +11,7 @@ import checkOperator from "../utils/checkingOperator.js";
 import ExcelJS from "exceljs";
 import Customer from "../models/Customer.model.js";
 import { userService } from "../utils/userServices.js";
+import salesOrderService from "../utils/sendSalesOrderService.js";
 
 const router = Router();
 
@@ -787,13 +788,15 @@ router.post("/submitStatusFulfillment/:instanceId", async (req, res) => {
     const flowInstance = await FlowInstance.findOne({
       _id: instanceId,
       org: req.user.org,
-    }).populate({
-      path: "flowTemplate",
-      populate: [
-        { path: "request", model: "Input" },
-        { path: "status.requirements", model: "Input" },
-      ],
-    });
+    })
+      .populate({
+        path: "flowTemplate",
+        populate: [
+          { path: "request", model: "Input" },
+          { path: "status.requirements", model: "Input" },
+        ],
+      })
+      .populate("customer", "Name No location");
 
     if (!flowInstance) {
       return res.status(400).json({
@@ -887,128 +890,188 @@ router.post("/submitStatusFulfillment/:instanceId", async (req, res) => {
 
     if (verdictOfRequirement === "approved") {
       if (currentStatusIndex == flowInstance.flowTemplate.status.length - 1) {
-        flowInstance.overallStatus = "completed";
-
-        //logic buat SO
-      } else {
-        // ✅ Periksa apakah ada logics yang relevan untuk status saat ini
-        const currentStatus =
-          flowInstance.flowTemplate.status[flowInstance.currentStatusIndex];
-        const relevantLogics = flowInstance.flowTemplate?.logics?.filter(
-          (logic) => {
-            // Hanya ambil logics yang requirementId-nya ada di status saat ini
-            return currentStatus.requirements.some(
-              (requirement) => String(requirement._id) === logic.requirementId
-            );
-          }
+        // logic kirim SO ke .24
+        const putOrderInput = (flowInstance.flowTemplate.request || []).find(
+          (r) => r.tipe === "putOrder"
         );
+        if (putOrderInput) {
+          const putOrderIdStr = putOrderInput._id.toString();
+          const putOrderTable =
+            flowInstance.requestData?.[putOrderIdStr] &&
+            Array.isArray(flowInstance.requestData[putOrderIdStr])
+              ? flowInstance.requestData[putOrderIdStr]
+              : [];
 
-        if (relevantLogics && relevantLogics.length > 0) {
-          // ✅ Gunakan relevantLogics yang sudah difilter
-          const matchingLogicRequirement = relevantLogics[0]; // Ambil logic pertama yang relevan
+          if (putOrderTable.length === 0) {
+            return res.status(400).json({
+              message: "Gagal mengirim SO: data putOrder kosong",
+            });
+          }
 
-          //extract jawaban saat ini
-          const actual =
-            flowInstance.statuses[currentStatusIndex].requirementsData[
-              matchingLogicRequirement?.requirementId
-            ];
+          const safeGet = (row, idx) =>
+            row && row.values && Array.isArray(row.values)
+              ? row.values[idx]
+              : undefined;
 
-          //mulai logic routing
-          if (matchingLogicRequirement?.logicType === "jumpTo") {
-            console.log(
-              actual,
-              matchingLogicRequirement.value,
-              matchingLogicRequirement.operator
-            );
-            const actualToCheck =
-              typeof actual === "object" ? JSON.stringify(actual) : actual;
-            const isOperatorSatisfied = checkOperator({
-              actual: actualToCheck,
-              operator: matchingLogicRequirement.operator,
-              expected: matchingLogicRequirement.value,
+          const notesMerged = putOrderTable
+            .map((row) => safeGet(row, 4))
+            .filter((v) => typeof v === "string" && v.trim() !== "")
+            .join("\n -");
+
+          const customerNo = flowInstance?.customer?.No;
+          if (!customerNo) {
+            return res.status(400).json({
+              message: "Gagal mengirim SO: customer No tidak tersedia",
             });
-            if (isOperatorSatisfied) {
-              const targetLogicIndex =
-                flowInstance.flowTemplate.status.findIndex(
-                  (status) =>
-                    status.uuid === matchingLogicRequirement.jumpToStatusUuid
-                );
-              flowInstance.currentStatusIndex = targetLogicIndex;
-            } else {
-              flowInstance.currentStatusIndex += 1;
-            }
-          } else if (matchingLogicRequirement?.logicType === "completedIf") {
-            const isOperatorSatisfied = checkOperator({
-              actual,
-              operator: matchingLogicRequirement.operator,
-              expected: matchingLogicRequirement.value,
+          }
+
+          const products = putOrderTable
+            .map((row) => ({
+              No: safeGet(row, 0),
+              qty: safeGet(row, 3),
+              brand: safeGet(row, 1),
+              description: safeGet(row, 2),
+            }))
+            .filter((p) => p.No);
+
+          const isSuccess = await salesOrderService.sendSalesOrder({
+            customerNo,
+            keterangan: `${flowInstance.globalIndex}\n ${notesMerged}`,
+            products,
+            userInfo: req.user,
+          });
+          if (isSuccess) {
+            flowInstance.overallStatus = "completed";
+            return res.status(300).json({
+              message: "Berhasil mengirim SO, ubah overStatus Please",
             });
-            if (isOperatorSatisfied) {
-              flowInstance.overallStatus = "completed";
-              flowInstance.currentStatusIndex =
-                flowInstance.flowTemplate.status.length;
-            } else {
-              flowInstance.currentStatusIndex += 1;
-            }
-          } else if (matchingLogicRequirement?.logicType === "rejectedIf") {
-            const isOperatorSatisfied = checkOperator({
-              actual,
-              operator: matchingLogicRequirement.operator,
-              expected: matchingLogicRequirement.value,
-            });
-            if (isOperatorSatisfied) {
-              flowInstance.overallStatus = "rejected";
-            } else {
-              flowInstance.currentStatusIndex += 1;
-            }
-          } else if (matchingLogicRequirement?.logicType === "preventNextIf") {
-            const isOperatorSatisfied = checkOperator({
-              actual,
-              operator: matchingLogicRequirement.operator,
-              expected: matchingLogicRequirement.value,
-            });
-            if (isOperatorSatisfied) {
-              return res.status(403).json({
-                message:
-                  "logic preventNextIf terpenuhi, anda tidak boleh mengisi input demikian: " +
-                  actual,
-              });
-            } else {
-              flowInstance.currentStatusIndex += 1;
-            }
           } else {
             return res.status(400).json({
-              message: "Terdapat logicType yang tidak dikenali ",
+              message: "SO tidak valid",
             });
           }
         } else {
-          flowInstance.currentStatusIndex += 1;
-        }
-      }
-    }
+          // ✅ Periksa apakah ada logics yang relevan untuk status saat ini
+          const currentStatus =
+            flowInstance.flowTemplate.status[flowInstance.currentStatusIndex];
+          const relevantLogics = flowInstance.flowTemplate?.logics?.filter(
+            (logic) => {
+              // Hanya ambil logics yang requirementId-nya ada di status saat ini
+              return currentStatus.requirements.some(
+                (requirement) => String(requirement._id) === logic.requirementId
+              );
+            }
+          );
 
-    await flowInstance.save();
+          if (relevantLogics && relevantLogics.length > 0) {
+            // ✅ Gunakan relevantLogics yang sudah difilter
+            const matchingLogicRequirement = relevantLogics[0]; // Ambil logic pertama yang relevan
 
-    // --- Start Email Notification Logic ---
-    if (verdictOfRequirement === "approved") {
-      try {
-        // 2. Notify the next approvers if the flow is not yet complete.
-        if (flowInstance.overallStatus === "in-progress") {
-          let nextApprovers = selectedAuthorized;
+            //extract jawaban saat ini
+            const actual =
+              flowInstance.statuses[currentStatusIndex].requirementsData[
+                matchingLogicRequirement?.requirementId
+              ];
 
-          nextApprovers = await userService.findManyByIds(nextApprovers);
-
-          if (nextApprovers.length > 0) {
-            await sendApprovalRequestEmail(
-              nextApprovers,
-              flowInstance,
-              req?.user?.username
-            );
+            //mulai logic routing
+            if (matchingLogicRequirement?.logicType === "jumpTo") {
+              console.log(
+                actual,
+                matchingLogicRequirement.value,
+                matchingLogicRequirement.operator
+              );
+              const actualToCheck =
+                typeof actual === "object" ? JSON.stringify(actual) : actual;
+              const isOperatorSatisfied = checkOperator({
+                actual: actualToCheck,
+                operator: matchingLogicRequirement.operator,
+                expected: matchingLogicRequirement.value,
+              });
+              if (isOperatorSatisfied) {
+                const targetLogicIndex =
+                  flowInstance.flowTemplate.status.findIndex(
+                    (status) =>
+                      status.uuid === matchingLogicRequirement.jumpToStatusUuid
+                  );
+                flowInstance.currentStatusIndex = targetLogicIndex;
+              } else {
+                flowInstance.currentStatusIndex += 1;
+              }
+            } else if (matchingLogicRequirement?.logicType === "completedIf") {
+              const isOperatorSatisfied = checkOperator({
+                actual,
+                operator: matchingLogicRequirement.operator,
+                expected: matchingLogicRequirement.value,
+              });
+              if (isOperatorSatisfied) {
+                flowInstance.overallStatus = "completed";
+                flowInstance.currentStatusIndex =
+                  flowInstance.flowTemplate.status.length;
+              } else {
+                flowInstance.currentStatusIndex += 1;
+              }
+            } else if (matchingLogicRequirement?.logicType === "rejectedIf") {
+              const isOperatorSatisfied = checkOperator({
+                actual,
+                operator: matchingLogicRequirement.operator,
+                expected: matchingLogicRequirement.value,
+              });
+              if (isOperatorSatisfied) {
+                flowInstance.overallStatus = "rejected";
+              } else {
+                flowInstance.currentStatusIndex += 1;
+              }
+            } else if (
+              matchingLogicRequirement?.logicType === "preventNextIf"
+            ) {
+              const isOperatorSatisfied = checkOperator({
+                actual,
+                operator: matchingLogicRequirement.operator,
+                expected: matchingLogicRequirement.value,
+              });
+              if (isOperatorSatisfied) {
+                return res.status(403).json({
+                  message:
+                    "logic preventNextIf terpenuhi, anda tidak boleh mengisi input demikian: " +
+                    actual,
+                });
+              } else {
+                flowInstance.currentStatusIndex += 1;
+              }
+            } else {
+              return res.status(400).json({
+                message: "Terdapat logicType yang tidak dikenali ",
+              });
+            }
+          } else {
+            flowInstance.currentStatusIndex += 1;
           }
         }
-      } catch (emailError) {
-        // Log the error but don't fail the request
-        console.error("Email notification failed:", emailError);
+      }
+
+      await flowInstance.save();
+
+      // --- Start Email Notification Logic ---
+      if (verdictOfRequirement === "approved") {
+        try {
+          // 2. Notify the next approvers if the flow is not yet complete.
+          if (flowInstance.overallStatus === "in-progress") {
+            let nextApprovers = selectedAuthorized;
+
+            nextApprovers = await userService.findManyByIds(nextApprovers);
+
+            if (nextApprovers.length > 0) {
+              await sendApprovalRequestEmail(
+                nextApprovers,
+                flowInstance,
+                req?.user?.username
+              );
+            }
+          }
+        } catch (emailError) {
+          // Log the error but don't fail the request
+          console.error("Email notification failed:", emailError);
+        }
       }
     }
     // --- End Email Notification Logic ---
@@ -1191,7 +1254,7 @@ router.get("/my-tasks", async (req, res) => {
       {
         $match: {
           overallStatus: "in-progress",
-          org: new mongoose.Types.ObjectId(orgId),
+          org: String(orgId),
           isRequestFinished: true,
         },
       },
@@ -1219,26 +1282,27 @@ router.get("/my-tasks", async (req, res) => {
           },
         },
       },
-      // Stage 5: Filter documents to only include those where the current user is in the authorized array of the current status
+      // Stage 5: Normalize authorized into array of string IDs and match current user
+      {
+        $addFields: {
+          authorizedIdsAsString: {
+            $map: {
+              input: { $ifNull: ["$currentStatusObject.authorized", []] },
+              as: "a",
+              in: {
+                $toString: {
+                  $ifNull: ["$$a._id", "$$a"], // supports either embedded {_id} or raw ObjectId
+                },
+              },
+            },
+          },
+        },
+      },
       {
         $match: {
-          "currentStatusObject.authorized": new mongoose.Types.ObjectId(userId),
-        },
-      },
-      // Stage 6: Lookup to get the requester's username
-      {
-        $lookup: {
-          from: "userrefrensis", // The collection name for the UserRefrensi model
-          localField: "requestedBy",
-          foreignField: "_id",
-          as: "requestedByInfo",
-        },
-      },
-      // Stage 7: Unwind the requestedByInfo array
-      {
-        $unwind: {
-          path: "$requestedByInfo",
-          preserveNullAndEmptyArrays: true, // Keep instances even if requester is not found
+          $expr: {
+            $in: [{ $literal: String(userId) }, "$authorizedIdsAsString"],
+          },
         },
       },
       // Stage 8: Sort documents by creation date in descending order
@@ -1255,7 +1319,7 @@ router.get("/my-tasks", async (req, res) => {
           createdAt: 1,
           debugTitle: 1,
           currentStatusTitle: "$currentStatusObject.title",
-          requestedByUsername: "$requestedByInfo.username",
+          requestedByUsername: "$requestedBy.username",
           flowTemplateTitle: "$flowTemplateDetails.title",
           globalIndex: 1, // << langsung ambil dari FlowInstance
         },
