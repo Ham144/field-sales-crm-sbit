@@ -1,7 +1,7 @@
 import axios from "axios";
 
 const client = axios.create({
-  baseURL: `${process.env.MIDCSI_BASE_URL}/api/v1/sot/organization`,
+  baseURL: `${process.env.NODE_ENV == "production" ? process.env.MIDCSI_BASE_URL_PROD : process.env.MIDCSI_BASE_URL_DEV}/api/v1/sot/organization`,
   headers: {
     "x-api-key": process.env.MIDCSI_API_KEY,
   },

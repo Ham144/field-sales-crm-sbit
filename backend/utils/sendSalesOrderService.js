@@ -1,15 +1,22 @@
 import axios from "axios";
 
 const salesOrderService = {
-  sendSalesOrder: async ({ customerNo, keterangan, products, userInfo }) => {
+  sendSalesOrder: async ({
+    customerNo,
+    keterangan,
+    products,
+    userInfo,
+    requestDeliveryDate,
+  }) => {
     try {
-      const url = `${process.env.MIDCSI_BASE_URL}/api/v1/salesOrder/new`;
+      const url = `${process.env.NODE_ENV == "production" ? process.env.MIDCSI_BASE_URL_PROD : process.env.MIDCSI_BASE_URL_DEV}/api/v1/salesOrder/new`;
       const response = await axios.post(
         url,
         {
           customer: customerNo,
           products,
           keterangan,
+          requestDeliveryDate,
         },
         {
           headers: {
@@ -19,7 +26,6 @@ const salesOrderService = {
           },
         }
       );
-      console.log(response.data);
       if (response.status < 300) {
         return true;
       } else {

@@ -34,9 +34,12 @@ export const InputSchema = new mongoose.Schema({
     sourceDataList: [mongoose.Schema.Types.ObjectId],
   },
   putOrder: {
-    keys: ["no", "brand", "description", "qty", "note"],
-    keysType: ["text", "text", "text", "text", "text"],
+    keys: ["no", "brand", "description", "qty"],
+    keysType: ["text", "text", "text", "text"],
+    RequestDeliveryDate: String,
+    Keterangan: String,
   },
+
   isNullable: Boolean,
   uuid: String,
 });

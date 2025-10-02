@@ -21,8 +21,6 @@
 #fitur dari bizom
 [x] highlight status kunjungan 5 bulan terakhir
 
-[] modify: lengkapi customer-detail untuk menunjukan histori kunjungan, barang yang yang telah ada ditoko dan qty, brand2 apa saja di customer tersebut.
-
 #16-09-25
 [x] add: percantik print QR code dan sudah bisa di print thermal
 #yuli
@@ -32,10 +30,14 @@
 [x] add: buat tipe put order untuk membuat SO dan jika completed maka jadi SO
 [x] add: tidak bisa mendatangi customer yang sama pada satu hari oleh SMD manapun
 [x] add: ganti catatan tambahan Clock-in menjadi planning (wajib)
-[] add: notif WA untuk rangkuman target kunjungan tiap SMD, yang berisikan [DurationStamp satu hari, data clock-in, jumlah kunjungan tercapai dan target kunjungan, produk yang SO qty jika ada]
-[] add: fitur approve masal untuk hasil kunjungan dan konfirmasi put order
+[x] add: fitur approve masal untuk hasil kunjungan dan konfirmasi put order
+[x] add: semua SMD tidak bisa mengunjungi customer sama dalam hari sama
 
+[] add: SMD sama tidak bisa kunjungi toko sama dalam 1 bulan kecuali sudah di approve
+[] add: notif email untuk rangkuman target kunjungan tiap SMD, yang berisikan [DurationStamp satu hari, data clock-in, jumlah kunjungan tercapai dan target kunjungan, produk yang SO qty jika ada]
 [] add: fitur print QR customer massal
+[] modify: lengkapi customer-detail untuk menunjukan histori kunjungan, barang yang telah ada ditoko dan qty, brand2 apa saja di customer tersebut.
+
 
 #ambil fitur dari midcsi lama
 [x] add: semua UI config sudah dipindahkan
@@ -44,4 +46,3 @@
 [x] add: overdue page
 [x] add: 2fa activation, input otp page dll
 [x] komplit (semua fitur&page midcsi sudah ada di sini)
-

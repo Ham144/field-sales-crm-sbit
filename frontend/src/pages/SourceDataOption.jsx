@@ -120,9 +120,6 @@ export default function SourceDataOption() {
                   <tr className="bg-indigo-600 dark:bg-indigo-800 text-white text-sm font-semibold uppercase tracking-wider">
                     <th className="p-4 sm:p-5 whitespace-nowrap">Judul</th>
                     <th className="p-4 sm:p-5">Deskripsi</th>
-                    <th className="p-4 sm:p-5 whitespace-nowrap">
-                      Dibuat Oleh
-                    </th>
                     <th className="p-4 sm:p-5 text-center">Aksi</th>
                   </tr>
                 </thead>
@@ -154,9 +151,6 @@ export default function SourceDataOption() {
                         </td>
                         <td className="p-4 sm:p-5 text-gray-700 dark:text-gray-300">
                           {opt.desc || "-"}
-                        </td>
-                        <td className="p-4 sm:p-5 text-gray-700 dark:text-gray-300">
-                          {opt.createdBy?.username || "-"}
                         </td>
                         <td className="p-4 sm:p-5 text-center whitespace-nowrap flex gap-2">
                           <button

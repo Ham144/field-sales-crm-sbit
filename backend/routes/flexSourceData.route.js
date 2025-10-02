@@ -112,7 +112,6 @@ router.get("/getAllSourceData/:search?", async (req, res) => {
 
   try {
     const flexSourceData = await FlexSourceData.find(query)
-      .populate("createdBy", "username")
       .select("-keys");
 
     return res.json(flexSourceData);

@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { toast, Toaster } from "sonner";
 import Item from "./Item";
 import ProductApi from "@/api/productApi";
+import { Search } from "lucide-react";
 
 const OnlyAsk = ({ setSalesOrder, salesOrder, locationCode }) => {
   const [askedProduct, setAskedProduct] = useState([]);
@@ -102,7 +103,7 @@ const OnlyAsk = ({ setSalesOrder, salesOrder, locationCode }) => {
 
     setSalesOrder((prev) => ({
       ...prev,
-      products: [ ...askedProductOn, ...remainingUniqueSalesOrderProd],
+      products: [...askedProductOn, ...remainingUniqueSalesOrderProd],
     }));
 
     setAskedProduct([]);
@@ -192,20 +193,7 @@ const OnlyAsk = ({ setSalesOrder, salesOrder, locationCode }) => {
         {/* Search Section */}
         <div className="mb-6">
           <div className="relative">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              className="h-4 w-4 text-gray-400 absolute left-3 top-3.5"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-              />
-            </svg>
+            <Search />
             <input
               disabled={!salesOrder.customer?.No}
               placeholder={

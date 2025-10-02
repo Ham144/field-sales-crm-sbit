@@ -67,6 +67,13 @@ const flowInstanceApi = {
     );
     return res.data;
   },
+  bulkApprove: async (instanceIds, selectedAuthorized) => {
+    const res = await axiosInstance.post(`/api/flowInstance/bulk-approve`, {
+      instanceIds,
+      selectedAuthorized,
+    });
+    return res.data;
+  },
   delete: async (instanceId) => {
     const res = await axiosInstance.delete(
       `/api/flowInstance/delete/${instanceId}`

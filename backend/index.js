@@ -5,7 +5,6 @@ import cors from "cors";
 import authenticate from "./middlewares/authenticate.js";
 import cookieParser from "cookie-parser";
 import path from "path";
-import configRoutes from "./routes/config.route.js";
 import FlexSourceDataRoutes from "./routes/flexSourceData.route.js";
 import flowAndPointRoutes from "./routes/flowAndPoint.route.js";
 import flowInstanceroutes from "./routes/flowInstance.route.js";
@@ -28,7 +27,9 @@ if (!fs.existsSync(uploadPath)) {
 
 const isProduction = process.env.NODE_ENV === "production";
 
-const corsOrigin = isProduction ? [""] : ["https://192.168.169.12:1991"];
+const corsOrigin = isProduction
+  ? [""]
+  : ["https://192.168.169.12", "https://192.168.169.12:1991"];
 
 const app = express();
 

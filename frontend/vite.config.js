@@ -18,6 +18,11 @@ export default defineConfig({
         changeOrigin: false,
         secure: false,
       },
+      "/uploads": {
+        target: "http://192.168.169.12:1990",
+        changeOrigin: false,
+        secure: false,
+      },
     },
     https: {
       key: fs.readFileSync("./192.168.169.12-key.pem"),

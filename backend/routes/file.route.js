@@ -33,7 +33,9 @@ router.post("/upload/img", upload.single("file"), async (req, res) => {
     //  hapus file asli supaya hemat storage
     fs.unlinkSync(inputPath);
 
-    const url = `${req.protocol}://${req.get("host")}/${outputPath}`;
+    // const url = `${req.protocol}://${req.get("host")}/${outputPath}`;
+    const url = `${process.env.FRONTEND_BASE_URL}/${outputPath}`;
+
     res.json({ url });
   } catch (err) {
     console.error(err);

@@ -9,7 +9,7 @@ router.get("/list", async (req, res) => {
 
   try {
     const products = await axios.get(
-      process.env.MIDCSI_BASE_URL + "/api/v1/product/list",
+      process.env.NODE_ENV == "production" ? process.env.MIDCSI_BASE_URL_PROD : process.env.MIDCSI_BASE_URL_DEV + "/api/v1/product/list",
       {
         params: {
           searchKey,

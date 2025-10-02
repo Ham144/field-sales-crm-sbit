@@ -23,34 +23,58 @@ const PutOrderInput = ({ input, inputRefs, baseProps, isRequirementInput }) => {
     enabled: !!requestData,
   });
 
-  const keys = ["no", "brand", "description", "qty", "note"];
+  const keys = ["no", "brand", "description", "qty"];
 
   const addLine = () => {
     const newRow = { values: keys.map(() => "") };
-    const currentData = requestData[input._id] || [];
-    setRequestData(input._id, [...currentData, newRow]);
+    const currentData = requestData[input._id] || {};
+    const tableData = Array.isArray(currentData)
+      ? currentData
+      : currentData.tableData || [];
+    const updatedData = {
+      ...currentData,
+      tableData: [...tableData, newRow],
+    };
+    setRequestData(input._id, updatedData);
   };
 
   const removeRow = (index) => {
-    const currentData = requestData[input._id] || [];
-    const newData = currentData.filter((_, i) => i !== index);
-    setRequestData(input._id, newData);
+    const currentData = requestData[input._id] || {};
+    const tableData = Array.isArray(currentData)
+      ? currentData
+      : currentData.tableData || [];
+    const newTableData = tableData.filter((_, i) => i !== index);
+    const updatedData = {
+      ...currentData,
+      tableData: newTableData,
+    };
+    setRequestData(input._id, updatedData);
   };
 
   const handleChange = (rowIndex, colIndex, value) => {
-    const currentData = requestData[input._id] || [];
-    const newData = [...currentData];
-    if (!newData[rowIndex]) {
-      newData[rowIndex] = { values: keys.map(() => "") };
+    const currentData = requestData[input._id] || {};
+    const tableData = Array.isArray(currentData)
+      ? currentData
+      : currentData.tableData || [];
+    const newTableData = [...tableData];
+    if (!newTableData[rowIndex]) {
+      newTableData[rowIndex] = { values: keys.map(() => "") };
     }
-    newData[rowIndex].values[colIndex] = value;
-    setRequestData(input._id, newData);
+    newTableData[rowIndex].values[colIndex] = value;
+    const updatedData = {
+      ...currentData,
+      tableData: newTableData,
+    };
+    setRequestData(input._id, updatedData);
   };
 
   const addRecommendedProduct = (product) => {
-    const existing = requestData[input._id]?.find(
-      (item) => item.values[0] === product.No
-    );
+    const currentData = requestData[input._id] || {};
+    const tableData = Array.isArray(currentData)
+      ? currentData
+      : currentData.tableData || [];
+    const existing = tableData.find((item) => item.values[0] === product.No);
+
     if (existing) {
       const newRow = {
         values: [
@@ -61,10 +85,14 @@ const PutOrderInput = ({ input, inputRefs, baseProps, isRequirementInput }) => {
           "", // note
         ],
       };
-      requestData[input._id] = requestData[input._id].map((item) =>
+      const newTableData = tableData.map((item) =>
         item.values[0] === product.No ? newRow : item
       );
-      setRequestData(input._id, requestData[input._id]);
+      const updatedData = {
+        ...currentData,
+        tableData: newTableData,
+      };
+      setRequestData(input._id, updatedData);
       return;
     }
 
@@ -77,14 +105,20 @@ const PutOrderInput = ({ input, inputRefs, baseProps, isRequirementInput }) => {
         "", // note
       ],
     };
-    const currentData = requestData[input._id] || [];
-    setRequestData(input._id, [...currentData, newRow]);
+    const updatedData = {
+      ...currentData,
+      tableData: [...tableData, newRow],
+    };
+    setRequestData(input._id, updatedData);
   };
 
   const addAgendaProduct = (product) => {
-    const existing = requestData[input._id]?.find(
-      (item) => item.values[0] === product.No
-    );
+    const currentData = requestData[input._id] || {};
+    const tableData = Array.isArray(currentData)
+      ? currentData
+      : currentData.tableData || [];
+    const existing = tableData.find((item) => item.values[0] === product.No);
+
     if (existing) {
       const newRow = {
         values: [
@@ -95,10 +129,14 @@ const PutOrderInput = ({ input, inputRefs, baseProps, isRequirementInput }) => {
           "", // note
         ],
       };
-      requestData[input._id] = requestData[input._id].map((item) =>
+      const newTableData = tableData.map((item) =>
         item.values[0] === product.No ? newRow : item
       );
-      setRequestData(input._id, requestData[input._id]);
+      const updatedData = {
+        ...currentData,
+        tableData: newTableData,
+      };
+      setRequestData(input._id, updatedData);
     } else {
       const newRow = {
         values: [
@@ -109,30 +147,44 @@ const PutOrderInput = ({ input, inputRefs, baseProps, isRequirementInput }) => {
           "", // note
         ],
       };
-      const currentData = requestData[input._id] || [];
-      setRequestData(input._id, [...currentData, newRow]);
+      const currentData = requestData[input._id] || {};
+      const tableData = Array.isArray(currentData)
+        ? currentData
+        : currentData.tableData || [];
+      const updatedData = {
+        ...currentData,
+        tableData: [...tableData, newRow],
+      };
+      setRequestData(input._id, updatedData);
     }
   };
 
   const handleProductSelectFromModal = (product, rowIndex) => {
     if (rowIndex !== null && rowIndex !== undefined) {
       // Update existing row
-      const currentData = requestData[input._id] || [];
-      const newData = [...currentData];
+      const currentData = requestData[input._id] || {};
+      const tableData = Array.isArray(currentData)
+        ? currentData
+        : currentData.tableData || [];
+      const newTableData = [...tableData];
 
-      if (!newData[rowIndex]) {
-        newData[rowIndex] = { values: keys.map(() => "") };
+      if (!newTableData[rowIndex]) {
+        newTableData[rowIndex] = { values: keys.map(() => "") };
       }
 
-      newData[rowIndex].values[0] =
+      newTableData[rowIndex].values[0] =
         product.No || product.no || product.sku || "";
-      newData[rowIndex].values[1] = product.Brand || product.brand || "";
-      newData[rowIndex].values[2] =
+      newTableData[rowIndex].values[1] = product.Brand || product.brand || "";
+      newTableData[rowIndex].values[2] =
         product.Description || product.description || product.name || "";
-      newData[rowIndex].values[3] = product.PreviousQuantity || 1;
-      newData[rowIndex].values[4] = ""; // note
+      newTableData[rowIndex].values[3] = product.PreviousQuantity || 1;
+      newTableData[rowIndex].values[4] = ""; // note
 
-      setRequestData(input._id, newData);
+      const updatedData = {
+        ...currentData,
+        tableData: newTableData,
+      };
+      setRequestData(input._id, updatedData);
     } else {
       // Add new row
       const newRow = {
@@ -144,8 +196,15 @@ const PutOrderInput = ({ input, inputRefs, baseProps, isRequirementInput }) => {
           "", // note
         ],
       };
-      const currentData = requestData[input._id] || [];
-      setRequestData(input._id, [...currentData, newRow]);
+      const currentData = requestData[input._id] || {};
+      const tableData = Array.isArray(currentData)
+        ? currentData
+        : currentData.tableData || [];
+      const updatedData = {
+        ...currentData,
+        tableData: [...tableData, newRow],
+      };
+      setRequestData(input._id, updatedData);
     }
 
     toast.success(`Produk ${product.No || product.sku} berhasil ditambahkan`);
@@ -229,145 +288,157 @@ const PutOrderInput = ({ input, inputRefs, baseProps, isRequirementInput }) => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-200">
-                {(requestData[input._id] || []).map((row, rIdx) => {
-                  const values = Array.isArray(row.values)
-                    ? row.values
-                    : keys.map(() => "");
+                {(() => {
+                  const currentData = requestData[input._id] || {};
+                  const tableData = Array.isArray(currentData)
+                    ? currentData
+                    : currentData.tableData || [];
+                  return tableData.map((row, rIdx) => {
+                    const values = Array.isArray(row.values)
+                      ? row.values
+                      : keys.map(() => "");
 
-                  return (
-                    <tr
-                      key={rIdx}
-                      className="hover:bg-indigo-50 block md:table-row mb-4 md:mb-0"
-                    >
-                      {/* Header seluler untuk setiap baris */}
-                      <td className="block md:hidden px-4 py-2 bg-indigo-100 font-semibold text-indigo-900 md:px-4 md:py-3 align-top">
-                        No
-                      </td>
-                      <td className="px-4 py-3 align-top block md:table-cell">
-                        <div className="relative">
+                    return (
+                      <tr
+                        key={rIdx}
+                        className="hover:bg-indigo-50 block md:table-row mb-4 md:mb-0"
+                      >
+                        {/* Header seluler untuk setiap baris */}
+                        <td className="block md:hidden px-4 py-2 bg-indigo-100 font-semibold text-indigo-900 md:px-4 md:py-3 align-top">
+                          No
+                        </td>
+                        <td className="px-4 py-3 align-top block md:table-cell">
+                          <div className="relative">
+                            <input
+                              type="text"
+                              className={`input input-bordered w-full pr-10 bg-white  ${
+                                baseProps?.disabled ? "cursor-not-allowed" : ""
+                              }`}
+                              value={values[0] || ""}
+                              placeholder="No"
+                              readOnly
+                              onClick={() => {
+                                if (baseProps?.disabled) return;
+                                openProductModal(rIdx);
+                              }}
+                            />
+                            <button
+                              type="button"
+                              className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-indigo-600"
+                            >
+                              <Search size={12} />
+                            </button>
+                          </div>
+                        </td>
+
+                        <td className="block md:hidden px-4 py-2 bg-indigo-100 font-semibold text-indigo-900 md:px-4 md:py-3 align-top">
+                          Brand
+                        </td>
+                        <td className="px-4 py-3 align-top block md:table-cell">
+                          <input
+                            type="text"
+                            disabled
+                            className="input input-bordered text-black bg-white w-full"
+                            value={values[1] || ""}
+                            onChange={(e) => {
+                              handleChange(rIdx, 1, e.target.value);
+                            }}
+                            placeholder="Brand"
+                          />
+                        </td>
+
+                        <td className="block md:hidden px-4 py-2 bg-indigo-100 font-semibold text-indigo-900 md:px-4 md:py-3 align-top">
+                          Description
+                        </td>
+                        <td className="px-4 py-3 align-top block md:table-cell">
+                          <input
+                            type="text"
+                            disabled
+                            className="input input-bordered w-full"
+                            value={values[2] || ""}
+                            onChange={(e) => {
+                              handleChange(rIdx, 2, e.target.value);
+                            }}
+                            placeholder="Description"
+                          />
+                        </td>
+
+                        <td className="block md:hidden px-4 py-2 bg-indigo-100 font-semibold text-indigo-900 md:px-4 md:py-3 align-top">
+                          Qty
+                        </td>
+                        <td className="px-4 py-3 align-top block md:table-cell">
+                          <input
+                            type="number"
+                            min="1"
+                            className={`input input-bordered w-full pr-10 bg-white  ${
+                              baseProps?.disabled ? "cursor-not-allowed" : ""
+                            }`}
+                            value={values[3] || ""}
+                            onChange={(e) => {
+                              if (baseProps?.disabled) return;
+                              const value = e.target.value;
+                              handleChange(rIdx, 3, value);
+                            }}
+                            placeholder="Qty"
+                          />
+                        </td>
+
+                        <td className="block md:hidden px-4 py-2 bg-indigo-100 font-semibold text-indigo-900 md:px-4 md:py-3 align-top">
+                          Note
+                        </td>
+                        <td className="px-4 py-3 align-top block md:table-cell">
                           <input
                             type="text"
                             className={`input input-bordered w-full pr-10 bg-white  ${
                               baseProps?.disabled ? "cursor-not-allowed" : ""
                             }`}
-                            value={values[0] || ""}
-                            placeholder="No"
-                            readOnly
-                            onClick={() => {
+                            value={values[4] || ""}
+                            onChange={(e) => {
                               if (baseProps?.disabled) return;
-                              openProductModal(rIdx);
+                              handleChange(rIdx, 4, e.target.value);
                             }}
+                            placeholder="Note"
                           />
-                          <button
-                            type="button"
-                            className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-indigo-600"
-                          >
-                            <Search size={12} />
-                          </button>
-                        </div>
-                      </td>
+                        </td>
 
-                      <td className="block md:hidden px-4 py-2 bg-indigo-100 font-semibold text-indigo-900 md:px-4 md:py-3 align-top">
-                        Brand
-                      </td>
-                      <td className="px-4 py-3 align-top block md:table-cell">
-                        <input
-                          type="text"
-                          disabled
-                          className="input input-bordered text-black bg-white w-full"
-                          value={values[1] || ""}
-                          onChange={(e) => {
-                            handleChange(rIdx, 1, e.target.value);
-                          }}
-                          placeholder="Brand"
-                        />
-                      </td>
-
-                      <td className="block md:hidden px-4 py-2 bg-indigo-100 font-semibold text-indigo-900 md:px-4 md:py-3 align-top">
-                        Description
-                      </td>
-                      <td className="px-4 py-3 align-top block md:table-cell">
-                        <input
-                          type="text"
-                          disabled
-                          className="input input-bordered w-full"
-                          value={values[2] || ""}
-                          onChange={(e) => {
-                            handleChange(rIdx, 2, e.target.value);
-                          }}
-                          placeholder="Description"
-                        />
-                      </td>
-
-                      <td className="block md:hidden px-4 py-2 bg-indigo-100 font-semibold text-indigo-900 md:px-4 md:py-3 align-top">
-                        Qty
-                      </td>
-                      <td className="px-4 py-3 align-top block md:table-cell">
-                        <input
-                          type="number"
-                          min="1"
-                          className={`input input-bordered w-full pr-10 bg-white  ${
-                            baseProps?.disabled ? "cursor-not-allowed" : ""
-                          }`}
-                          value={values[3] || ""}
-                          onChange={(e) => {
-                            if (baseProps?.disabled) return;
-                            const value = e.target.value;
-                            handleChange(rIdx, 3, value);
-                          }}
-                          placeholder="Qty"
-                        />
-                      </td>
-
-                      <td className="block md:hidden px-4 py-2 bg-indigo-100 font-semibold text-indigo-900 md:px-4 md:py-3 align-top">
-                        Note
-                      </td>
-                      <td className="px-4 py-3 align-top block md:table-cell">
-                        <input
-                          type="text"
-                          className={`input input-bordered w-full pr-10 bg-white  ${
-                            baseProps?.disabled ? "cursor-not-allowed" : ""
-                          }`}
-                          value={values[4] || ""}
-                          onChange={(e) => {
-                            if (baseProps?.disabled) return;
-                            handleChange(rIdx, 4, e.target.value);
-                          }}
-                          placeholder="Note"
-                        />
-                      </td>
-
-                      {!baseProps?.disabled && (
-                        <>
-                          <td className="block md:hidden px-4 py-2 bg-indigo-100 font-semibold text-indigo-900 md:px-4 md:py-3 align-top">
-                            Aksi
-                          </td>
-                          <td className="px-4 py-3 text-right whitespace-nowrap block md:table-cell">
-                            <button
-                              onClick={() => removeRow(rIdx)}
-                              className="btn btn-sm btn-error btn-outline w-full md:w-auto"
-                            >
-                              <span className="md:hidden">✕</span>
-                              <span className="hidden md:inline">✕ Hapus</span>
-                            </button>
-                          </td>
-                        </>
-                      )}
-                    </tr>
-                  );
-                })}
+                        {!baseProps?.disabled && (
+                          <>
+                            <td className="block md:hidden px-4 py-2 bg-indigo-100 font-semibold text-indigo-900 md:px-4 md:py-3 align-top">
+                              Aksi
+                            </td>
+                            <td className="px-4 py-3 text-right whitespace-nowrap block md:table-cell">
+                              <button
+                                onClick={() => removeRow(rIdx)}
+                                className="btn btn-sm btn-error btn-outline w-full md:w-auto"
+                              >
+                                <span className="md:hidden">✕</span>
+                                <span className="hidden md:inline">
+                                  ✕ Hapus
+                                </span>
+                              </button>
+                            </td>
+                          </>
+                        )}
+                      </tr>
+                    );
+                  });
+                })()}
               </tbody>
             </table>
-
             {/* Empty state */}
-            {(requestData[input._id] || []).length === 0 && (
+            {(() => {
+              const currentData = requestData[input._id] || {};
+              const tableData = Array.isArray(currentData)
+                ? currentData
+                : currentData.tableData || [];
+              return tableData.length === 0;
+            })() && (
               <div className="text-center py-8 text-gray-500">
                 Tidak ada data yang ditampilkan
               </div>
             )}
           </div>
         </div>
-
         {!baseProps?.disabled && (
           <button
             className="btn btn-sm btn-outline mt-2 flex items-center gap-2"
@@ -376,6 +447,62 @@ const PutOrderInput = ({ input, inputRefs, baseProps, isRequirementInput }) => {
             <span className="i-ph-plus-bold" /> Add Line
           </button>
         )}
+        {/* Properti Tambahan */}
+        <div className="mt-6 p-4 bg-gray-50 rounded-lg border border-gray-200">
+          <div className="flex items-center gap-2 mb-4">
+            <div className="w-1 h-6 bg-blue-500 rounded-full"></div>
+            <h3 className="text-lg font-semibold text-gray-800">
+              Properti Tambahan
+            </h3>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="form-control">
+              <label className="label">
+                <span className="label-text font-medium text-gray-700">
+                  Request Delivery Date
+                </span>
+              </label>
+              <input
+                type="date"
+                className="input input-bordered w-full focus:input-primary transition-colors"
+                value={requestData[input._id]?.RequestDeliveryDate || ""}
+                {...baseProps}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  const currentData = requestData[input._id] || {};
+                  const updatedData = {
+                    ...currentData,
+                    RequestDeliveryDate: value,
+                  };
+                  setRequestData(input._id, updatedData);
+                }}
+                placeholder="Pilih tanggal delivery"
+              />
+            </div>
+
+            <div className="form-control">
+              <label className="label">
+                <span className="label-text font-medium text-gray-700">
+                  Keterangan
+                </span>
+              </label>
+              <textarea
+                className="textarea textarea-bordered w-full focus:textarea-primary transition-colors resize-none"
+                rows={3}
+                value={requestData[input._id]?.Keterangan || ""}
+                {...baseProps}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  const currentData = requestData[input._id] || {};
+                  const updatedData = { ...currentData, Keterangan: value };
+                  setRequestData(input._id, updatedData);
+                }}
+                placeholder="Masukkan keterangan tambahan..."
+              />
+            </div>
+          </div>
+        </div>
 
         {/* Product Recomendation area */}
         <div className="flex w-full flex-col gap-y-1 max-h-[500px] overflow-y-auto">
@@ -510,8 +637,11 @@ const PutOrderInput = ({ input, inputRefs, baseProps, isRequirementInput }) => {
       <SearchProductModal
         key="searchProductModal"
         handleProductSelect={(product) => {
-          const currentData = requestData[input._id] || [];
-          const existing = currentData.find(
+          const currentData = requestData[input._id] || {};
+          const tableData = Array.isArray(currentData)
+            ? currentData
+            : currentData.tableData || [];
+          const existing = tableData.find(
             (item) => item.values[0] === product.No
           );
           if (existing) {
@@ -523,10 +653,14 @@ const PutOrderInput = ({ input, inputRefs, baseProps, isRequirementInput }) => {
           const updatedRow = {
             values: [product.No, product.Brand, product.Description, 1, ""],
           };
-          requestData[input._id][currentRowIndex] = updatedRow;
-          const newData = [...requestData[input._id]];
+          const newTableData = [...tableData];
+          newTableData[currentRowIndex] = updatedRow;
+          const updatedData = {
+            ...currentData,
+            tableData: newTableData,
+          };
 
-          setRequestData(input._id, newData);
+          setRequestData(input._id, updatedData);
           document.getElementById("searchProductModal").close();
         }}
       />
