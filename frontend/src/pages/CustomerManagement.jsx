@@ -23,23 +23,31 @@ const CustomerManagement = () => {
 
   //print masal
   const [selectedMultiCustomer, setSelectedMultiCustomer] = useState([]);
-  const [TSPLNo, setTSPLNo] = useState("");
-  
+  const [printerConfig, setPrinterConfig] = useState({
+    ip: "192.168.169.12",
+    port: "9100",
+  });
 
   const { mutateAsync: handlePrintTSPL, isPending: isLoadingPrintTSPL } =
     useMutation({
       mutationKey: ["customers", "print"],
       mutationFn: async () => {
         const res = await CustomerApi.printTSPL({
-          Nos: selectedMultiCustomer.map((item) => item.No),
-          ip: mapping.ip,
-          port: mapping.port,
+          Nos: selectedMultiCustomer,
+          ip: printerConfig.ip,
+          port: printerConfig.port,
         });
-        console.log(res);
-        return res.data
+        return res.data;
       },
-      onSuccess: () => {
-        toast.success("Print Success");
+      onSuccess: (data) => {
+        const { summary } = data;
+        if (summary.failed === 0) {
+          toast.success(`Print berhasil untuk ${summary.success} customer`);
+        } else {
+          toast.warning(
+            `Print selesai: ${summary.success} berhasil, ${summary.failed} gagal`
+          );
+        }
       },
       onError: (err) => {
         toast.error(err?.response?.data?.message || "Print TSPL Gagal");
@@ -129,7 +137,7 @@ const CustomerManagement = () => {
               }
               onClick={() => {
                 if (isLoadingPrintTSPL) return;
-                handlePrintTSPL();
+                document.getElementById("printer_config_dialog").showModal();
               }}
               className="btn"
             >
@@ -179,7 +187,8 @@ const CustomerManagement = () => {
                       className="checkbox"
                       onChange={(e) => {
                         if (
-                          selectedCustomer.length === customerList?.data?.length
+                          selectedMultiCustomer.length ===
+                          customerList?.data?.length
                         ) {
                           setSelectedMultiCustomer([]);
                         } else {
@@ -479,6 +488,68 @@ const CustomerManagement = () => {
         key={"printer_dialog"}
         selectedCustomer={selectedCustomer}
       />
+
+      {/* Printer Configuration Dialog for TSPL */}
+      <dialog id="printer_config_dialog" className="modal">
+        <div className="modal-box">
+          <h3 className="font-bold text-lg mb-4">Konfigurasi Printer TSPL</h3>
+
+          <div className="form-control mb-4">
+            <label className="label">
+              <span className="label-text">IP Address Printer</span>
+            </label>
+            <input
+              type="text"
+              placeholder="192.168.1.100"
+              className="input input-bordered"
+              value={printerConfig.ip}
+              onChange={(e) =>
+                setPrinterConfig((prev) => ({ ...prev, ip: e.target.value }))
+              }
+            />
+          </div>
+
+          <div className="form-control mb-4">
+            <label className="label">
+              <span className="label-text">Port</span>
+            </label>
+            <input
+              type="number"
+              placeholder="9100"
+              className="input input-bordered"
+              value={printerConfig.port}
+              onChange={(e) =>
+                setPrinterConfig((prev) => ({ ...prev, port: e.target.value }))
+              }
+            />
+          </div>
+
+          <div className="mb-4">
+            <p className="text-sm text-gray-600">
+              Akan mencetak QR untuk {selectedMultiCustomer.length} customer
+              yang dipilih
+            </p>
+          </div>
+
+          <div className="modal-action">
+            <form method="dialog" className="flex gap-2">
+              <button className="btn">Batal</button>
+              <button
+                className="btn btn-primary"
+                disabled={
+                  !printerConfig.ip || !printerConfig.port || isLoadingPrintTSPL
+                }
+                onClick={() => {
+                  document.getElementById("printer_config_dialog").close();
+                  handlePrintTSPL();
+                }}
+              >
+                {isLoadingPrintTSPL ? "Mencetak..." : "Cetak QR"}
+              </button>
+            </form>
+          </div>
+        </div>
+      </dialog>
     </PengelolaSideBarMenu>
   );
 };

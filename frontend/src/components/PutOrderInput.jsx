@@ -546,7 +546,7 @@ const PutOrderInput = ({ input, inputRefs, baseProps, isRequirementInput }) => {
           )}
 
           {/* product wajib */}
-          {productWajibAllAgenda.length > 0 && (
+          {productWajibAllAgenda?.length > 0 && (
             <div>
               <h4 className="font-semibold text-gray-700 mb-2">
                 Produk Wajib Tersisa dari agenda

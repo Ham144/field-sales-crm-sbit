@@ -17,6 +17,7 @@ export const useEditor = create((set) => {
     allowedDepartmentToRequest: [],
     allowedSpecificUserToRequest: [],
     mode: "public",
+    noApprovalNeeded: false
   };
 
   return {

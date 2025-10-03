@@ -182,7 +182,6 @@ export default function FlowCreation() {
             <Info size={20} className="text-blue-500" /> Properti Alur
           </span>
         </div>
-
         <div className="space-y-4">
           {/* Input Judul Alur */}
           <div className="form-control w-full">
@@ -496,6 +495,57 @@ export default function FlowCreation() {
             )}
           </div>
         </div>
+        <div className="form-control">
+          <label className="cursor-pointer flex flex-col lg:flex-row lg:items-start gap-4 p-6 bg-gradient-to-br from-white to-purple-50 rounded-2xl border border-purple-100 hover:border-purple-200 transition-all duration-300 shadow-sm hover:shadow-md">
+            {/* Checkbox Section */}
+            <div className="flex items-center justify-center lg:justify-start">
+              <div className="relative">
+                <input
+                  type="checkbox"
+                  checked={flow?.noApprovalNeeded}
+                  className="w-6 h-6 text-purple-600 bg-white border-2 border-purple-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 focus:ring-offset-white transition-all duration-200 cursor-pointer checked:border-purple-600"
+                  onChange={() => {
+                    setFlow((prevFlow) => ({
+                      ...prevFlow,
+                      noApprovalNeeded: !prevFlow.noApprovalNeeded,
+                    }));
+                  }} // Add your handler here
+                />
+              </div>
+            </div>
+
+            {/* Content Section */}
+            <div className="flex-1 text-center lg:text-left">
+              <div className="flex items-center justify-center lg:justify-start gap-2 mb-2">
+                <span className="text-lg font-semibold text-purple-900">
+                  Auto Completion
+                </span>
+                <span className="px-2 py-1 bg-purple-100 text-purple-700 text-xs font-medium rounded-full border border-purple-200">
+                  noApprovalNeeded
+                </span>
+              </div>
+              <p className="text-purple-700/80 leading-relaxed">
+                Jika diaktifkan, hasil request{" "}
+                <span className="font-medium text-purple-900">
+                  overallStatus
+                </span>{" "}
+                untuk flow ini akan otomatis{" "}
+                <span className="font-medium text-purple-900">completed</span>{" "}
+                tanpa memerlukan approval tambahan
+              </p>
+            </div>
+
+            {/* Status Indicator */}
+            <div className="flex justify-center lg:justify-end">
+              <div className="inline-flex items-center gap-2 px-3 py-2 bg-green-50 border border-green-200 rounded-lg">
+                <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                <span className="text-sm font-medium text-green-700">
+                  Aktif
+                </span>
+              </div>
+            </div>
+          </label>
+        </div>
       </div>
       <div className="divider text-primary-content">Flow Request</div>
       {/* REQUEST */}
@@ -689,6 +739,7 @@ export default function FlowCreation() {
 
         <button
           className="bg-primary text-white px-4 py-2 rounded"
+          disabled={flow?.noApprovalNeeded == true}
           onClick={handleAddStatus}
         >
           + Add Status

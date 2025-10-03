@@ -20,6 +20,7 @@ router.post("/createFlow", async (req, res) => {
     allowedSpecificUserToRequest,
     mode,
     logics, //todo
+    noApprovalNeeded,
   } = req.body;
 
   if (!title || !desc) {
@@ -32,10 +33,19 @@ router.post("/createFlow", async (req, res) => {
       .json({ message: "Form request setidaknya 1 input aktif" });
   }
 
-  if (!status || status.length === 0) {
+  if ((!status || status.length === 0) && !noApprovalNeeded) {
     return res
       .status(400)
       .json({ message: "Status setidaknya 1 status aktif" });
+  }
+
+  //jika noApprovalNeeded: tidak boleh ada approval/status
+  if (noApprovalNeeded) {
+    if (status.length !== 0) {
+      return res.status(400).json({
+        message: "tidak boleh ada status dalam flow jika noApprovalNeeded",
+      });
+    }
   }
 
   try {
@@ -243,6 +253,7 @@ router.post("/createFlow", async (req, res) => {
     newFlowAndPoint.request = inputRequest;
     newFlowAndPoint.status = statuses;
     newFlowAndPoint.logics = logics;
+    newFlowAndPoint.noApprovalNeeded = noApprovalNeeded;
     const userId = req.user._id;
 
     if (!userId) return res.status(401).json({ message: "Unauthorized" });
@@ -475,6 +486,7 @@ router.put("/update/:id", async (req, res) => {
     allowedSpecificUserToRequest,
     mode,
     logics,
+    noApprovalNeeded,
   } = req.body;
 
   // Validasi input dasar
@@ -488,10 +500,18 @@ router.put("/update/:id", async (req, res) => {
     });
   }
 
-  if (!status || status.length === 0) {
+  if ((!status || status.length === 0) && !noApprovalNeeded) {
     return res.status(400).json({
       message: "Harus ada setidaknya 1 status dalam flow.",
     });
+  }
+
+  if (noApprovalNeeded) {
+    if (status.length !== 0) {
+      return res.status(400).json({
+        message: "tidak boleh ada status dalam flow jika noApprovalNeeded",
+      });
+    }
   }
 
   try {
@@ -654,6 +674,7 @@ router.put("/update/:id", async (req, res) => {
     existingFlow.request = sanitizedInputs;
     existingFlow.status = updatedStatuses;
     existingFlow.logics = logics;
+    existingFlow.noApprovalNeeded = noApprovalNeeded;
 
     // Tambahkan desainer baru jika belum ada
     if (!youAreTheDesigner) {

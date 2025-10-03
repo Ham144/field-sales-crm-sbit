@@ -7,7 +7,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import flowApi from "@/api/flowApi";
 import { Trash, StepBack, Globe } from "lucide-react";
 import { useNavigate } from "react-router";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { NavigasiCepat } from "@/components/NavigasiCepat";
 import SetupExternalOption from "@/components/setupExternalOption";
 

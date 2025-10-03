@@ -63,6 +63,11 @@ const flowSchema = new mongoose.Schema(
         jumpToStatusUuid: String,
       },
     ],
+    noApprovalNeeded: {
+      type: Boolean,
+      default: false,
+      required: true
+    },
     org: {
       //_id only
       type: String,

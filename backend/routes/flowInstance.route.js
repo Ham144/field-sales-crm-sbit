@@ -892,7 +892,7 @@ router.post("/bulk-approve", async (req, res) => {
                   userInfo: req.user,
                 });
 
-                console.log("is success maka overallStatus completed")
+                console.log("is success maka overallStatus completed");
                 if (isSuccess) {
                   flowInstance.overallStatus = "completed";
                 }
@@ -1411,20 +1411,33 @@ router.delete("/delete/:instanceId", async (req, res) => {
 router.get("/my-tasks", async (req, res) => {
   const userId = req.user._id;
   const orgId = req.user.org;
+  const { searchKey } = req.query;
 
   if (!userId || !orgId) {
     return res.status(400).json({ message: "User or organization not found" });
   }
 
   try {
+    // Build match query with optional search filter
+    const matchQuery = {
+      overallStatus: "in-progress",
+      org: String(orgId),
+      isRequestFinished: true,
+    };
+
+    // Add search filter if searchKey is provided
+    if (searchKey && searchKey.trim() !== "") {
+      const searchRegex = new RegExp(searchKey.trim(), "i");
+      matchQuery.$or = [
+        { globalIndex: { $regex: searchRegex } },
+        { instanceTitle: { $regex: searchRegex } },
+      ];
+    }
+
     const tasks = await FlowInstance.aggregate([
       // Stage 1: Match initial documents that are in-progress and belong to the user's org
       {
-        $match: {
-          overallStatus: "in-progress",
-          org: String(orgId),
-          isRequestFinished: true,
-        },
+        $match: matchQuery,
       },
       // Stage 2: Lookup to join with the flowandpoints collection to get template details
       {

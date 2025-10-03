@@ -11,6 +11,7 @@ import {
   Package2,
   CheckCircle2,
   Check,
+  Search,
 } from "lucide-react";
 import { APP_DESC, APP_NAME } from "@/api/constant";
 import { useNavigate } from "react-router-dom";
@@ -29,6 +30,7 @@ const Home = () => {
   const queryClient = useQueryClient();
 
   const [selectedCustomer, setSelectedCustomer] = useState("");
+  const [myTaskSearchKey, setMyTaskSearchKey] = useState("");
 
   const { data: orgList } = useQuery({
     queryKey: ["orgList"],
@@ -164,8 +166,8 @@ const Home = () => {
   ];
 
   const { data: myTasksQuery, isLoading } = useQuery({
-    queryKey: ["myTasks"],
-    queryFn: flowInstanceApi.getMyTasks,
+    queryKey: ["myTasks", myTaskSearchKey],
+    queryFn: () => flowInstanceApi.getMyTasks(myTaskSearchKey),
   });
 
   if (switching) {
@@ -490,6 +492,16 @@ const Home = () => {
                   </svg>
                 </div>
               </div>
+            </div>
+            <div className="flex relative p-2 max-md:w-full">
+              <Search className="absolute top-1/2 left-3 transform -translate-y-1/2" />
+              <input
+                type="text"
+                placeholder="Search My Task"
+                className="input pl-7 input-bordered w-full md:max-w-xs"
+                onChange={(e) => setMyTaskSearchKey(e.target.value)}
+                value={myTaskSearchKey}
+              />
             </div>
           </div>
 
