@@ -172,7 +172,7 @@ export default function RequestStartCreatePage() {
         <button
           disabled={sendingEmail}
           onClick={async () => {
-            await handleSubmitContinueRequest({ forceFinished: true });
+            await handleSubmitContinueRequest({ forceFinished: false });
           }}
           className="rounded-sm flex-1 min-w-[150px] sm:min-w-[180px] px-6 py-3
           bg-indigo-500 hover:bg-indigo-600 text-white font-semibold 

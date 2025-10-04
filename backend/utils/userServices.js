@@ -1,4 +1,5 @@
 import axios from "axios";
+import "dotenv/config";
 
 export const externalGetUserInfo = async (req, res) => {
   if (!req?.user._id) {
@@ -11,7 +12,11 @@ export const externalGetUserInfo = async (req, res) => {
   //ambil data user dari source of truth  external
   const response = await axios({
     method: "GET",
-    url: `${process.env.NODE_ENV == "production" ? process.env.MIDCSI_BASE_URL_PROD : process.env.MIDCSI_BASE_URL_DEV}/api/auth/getUserInfo`,
+    url: `${
+      process.env.NODE_ENV == "production"
+        ? process.env.MIDCSI_BASE_URL_PROD
+        : process.env.MIDCSI_BASE_URL_DEV
+    }/api/auth/getUserInfo`,
     headers: {
       ...req.headers,
       host: undefined, // jangan kirim header host
@@ -28,7 +33,11 @@ export const externalGetUserInfo = async (req, res) => {
 };
 
 const client = axios.create({
-  baseURL: `${process.env.NODE_ENV == "production" ? process.env.MIDCSI_BASE_URL_PROD : process.env.MIDCSI_BASE_URL_DEV}/api/v1/sot/user`,
+  baseURL: `${
+    process.env.NODE_ENV == "production"
+      ? process.env.MIDCSI_BASE_URL_PROD
+      : process.env.MIDCSI_BASE_URL_DEV
+  }/api/v1/sot/user`,
   headers: {
     "x-api-key": process.env.MIDCSI_API_KEY,
   },

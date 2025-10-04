@@ -173,7 +173,7 @@ router.get("/getByCoordinates", async (req, res) => {
           type: "Point",
           coordinates: [longtitude, lattitude],
         },
-        $maxDistance: 1000,
+        $maxDistance: 1000, // radius 1 km (overidden)
       },
     },
   });
@@ -628,7 +628,6 @@ router.post("/print-tspl", async (req, res) => {
             customerNo: customer.No,
           });
 
-          console.log(tsplCommands);
           const isSuccess = await printQRTOTSPL({
             printerIp: ip,
             data: tsplCommands,

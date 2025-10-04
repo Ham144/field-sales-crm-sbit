@@ -82,7 +82,6 @@ const PutOrderInput = ({ input, inputRefs, baseProps, isRequirementInput }) => {
           existing.values[1], // brand
           existing.values[2], // description
           existing.values[3] + 1, // qty
-          "", // note
         ],
       };
       const newTableData = tableData.map((item) =>
@@ -126,7 +125,6 @@ const PutOrderInput = ({ input, inputRefs, baseProps, isRequirementInput }) => {
           existing.values[1], // brand
           existing.values[2], // description
           existing.values[3] + 1, // qty
-          "", // note
         ],
       };
       const newTableData = tableData.map((item) =>
@@ -144,7 +142,6 @@ const PutOrderInput = ({ input, inputRefs, baseProps, isRequirementInput }) => {
           product.Brand, // brand
           product.Description, // description
           product.targetQty - product.realQty, // remaining qty
-          "", // note
         ],
       };
       const currentData = requestData[input._id] || {};
@@ -193,7 +190,6 @@ const PutOrderInput = ({ input, inputRefs, baseProps, isRequirementInput }) => {
           product.Brand || product.brand || "", // brand
           product.Description || product.description || product.name || "", // description
           product.PreviousQuantity || 1, // qty
-          "", // note
         ],
       };
       const currentData = requestData[input._id] || {};
@@ -276,9 +272,6 @@ const PutOrderInput = ({ input, inputRefs, baseProps, isRequirementInput }) => {
                   </th>
                   <th className="px-3 py-2 md:px-4 md:py-3 text-left text-sm font-semibold text-indigo-900">
                     Qty
-                  </th>
-                  <th className="px-3 py-2 md:px-4 md:py-3 text-left text-sm font-semibold text-indigo-900">
-                    Note
                   </th>
                   {!baseProps?.disabled && (
                     <th className="px-3 py-2 md:px-4 md:py-3 text-right text-sm font-semibold text-indigo-900">
@@ -385,20 +378,6 @@ const PutOrderInput = ({ input, inputRefs, baseProps, isRequirementInput }) => {
 
                         <td className="block md:hidden px-4 py-2 bg-indigo-100 font-semibold text-indigo-900 md:px-4 md:py-3 align-top">
                           Note
-                        </td>
-                        <td className="px-4 py-3 align-top block md:table-cell">
-                          <input
-                            type="text"
-                            className={`input input-bordered w-full pr-10 bg-white  ${
-                              baseProps?.disabled ? "cursor-not-allowed" : ""
-                            }`}
-                            value={values[4] || ""}
-                            onChange={(e) => {
-                              if (baseProps?.disabled) return;
-                              handleChange(rIdx, 4, e.target.value);
-                            }}
-                            placeholder="Note"
-                          />
                         </td>
 
                         {!baseProps?.disabled && (
@@ -516,7 +495,12 @@ const PutOrderInput = ({ input, inputRefs, baseProps, isRequirementInput }) => {
                   <div
                     key={index}
                     className="bg-green-50 p-3 rounded-lg cursor-pointer hover:bg-green-100 transition-colors"
-                    onClick={() => addRecommendedProduct(product)}
+                    onClick={() => {
+                      if (baseProps.disabled) {
+                        return;
+                      }
+                      addRecommendedProduct(product);
+                    }}
                   >
                     <div className="flex justify-between items-start">
                       <div>
@@ -556,7 +540,12 @@ const PutOrderInput = ({ input, inputRefs, baseProps, isRequirementInput }) => {
                   <div
                     key={index}
                     className="bg-green-50 p-3 rounded-lg cursor-pointer hover:bg-green-100 transition-colors"
-                    onClick={() => addAgendaProduct(product)}
+                    onClick={() => {
+                      if (baseProps.disabled) {
+                        return;
+                      }
+                      addAgendaProduct(product);
+                    }}
                   >
                     <div className="flex justify-between items-start">
                       <div>
@@ -600,7 +589,12 @@ const PutOrderInput = ({ input, inputRefs, baseProps, isRequirementInput }) => {
                   <div
                     key={index}
                     className="bg-blue-50 p-3 rounded-lg cursor-pointer hover:bg-blue-100 transition-colors"
-                    onClick={() => addAgendaProduct(product)}
+                    onClick={() => {
+                      if (baseProps.disabled) {
+                        return;
+                      }
+                      addAgendaProduct(product);
+                    }}
                   >
                     <div className="flex justify-between items-start">
                       <div>

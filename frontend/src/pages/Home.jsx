@@ -28,6 +28,7 @@ const Home = () => {
   const navigate = useNavigate();
   const { userInfo } = useUserInfo();
   const queryClient = useQueryClient();
+  const [maxDistance, setMaxDistance] = useState(1); // 1km
 
   const [selectedCustomer, setSelectedCustomer] = useState("");
   const [myTaskSearchKey, setMyTaskSearchKey] = useState("");
@@ -79,7 +80,7 @@ const Home = () => {
     isFetching: isFetchingCustomerAround,
     error: customerAroundError,
   } = useQuery({
-    queryKey: ["collectCustomerAround"],
+    queryKey: ["collectCustomerAround", maxDistance],
     queryFn: async () => {
       const position = await new Promise((resolve, reject) => {
         window.navigator.geolocation.getCurrentPosition(resolve, reject, {
@@ -94,14 +95,14 @@ const Home = () => {
           params: {
             latitude: position.coords.latitude,
             longitude: position.coords.longitude,
-            maxDistance: 1000, // 1km radius (sesuai default backend)
+            maxDistance: Number(maxDistance) * 1000, // 5km radius (sesuai default backend)
           },
         }
       );
       return res.data;
     },
     enabled: !!userInfo._id, // Hanya jalankan jika user sudah login
-    refetchInterval: 60000, // Refresh setiap  1 menit
+    refetchInterval: 2 * 60000, // Refresh setiap  2 menit
     retry: 2,
   });
 
@@ -207,18 +208,54 @@ const Home = () => {
                 Daftar customer dalam radius 1km dari lokasi Anda
               </p>
             </div>
+            <div className="flex items-center gap-3 bg-gradient-to-r from-blue-50 to-indigo-50 px-4 py-3 rounded-xl border border-blue-200/60 max-md:w-full backdrop-blur-sm">
+              {/* Status Indicator */}
+              <div className="relative flex-shrink-0">
+                <div
+                  className={`w-3 h-3 rounded-full animate-pulse ${
+                    isFetchingCustomerAround ? "bg-blue-500" : "bg-green-500"
+                  }`}
+                ></div>
+                <div
+                  className={`w-3 h-3 rounded-full absolute top-0 left-0 animate-ping ${
+                    isFetchingCustomerAround ? "bg-blue-400" : "bg-green-400"
+                  }`}
+                ></div>
+              </div>
 
-            <div className="flex items-center gap-2 bg-blue-50 px-3 py-2 rounded-sm max-md:w-full">
-              <div
-                className={`w-2 h-2 rounded-sm animate-pulse ${
-                  isFetchingCustomerAround ? "bg-blue-500" : "bg-green-500"
-                }`}
-              ></div>
-              <span className="text-xs font-medium text-blue-800">
-                {isFetchingCustomerAround
-                  ? "Memuat..."
-                  : `${customerAround?.data?.length || 0} Customer`}
-              </span>
+              {/* Range Input */}
+              <div className="flex-1 min-w-0">
+                <label htmlFor="customer-around" className="block">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-sm font-medium text-gray-700">
+                      Radius:{" "}
+                      <span className="text-blue-600 font-semibold">
+                        {Number(maxDistance)}km
+                      </span>
+                    </span>
+                    <span className="text-xs text-gray-500">
+                      {isFetchingCustomerAround
+                        ? "Scanning..."
+                        : `${customerAround?.data?.length || 0} found`}
+                    </span>
+                  </div>
+
+                  <input
+                    id="customer-around"
+                    type="range"
+                    min={0}
+                    max="9"
+                    value={maxDistance}
+                    onChange={(e) => setMaxDistance(e.target.value)}
+                  />
+
+                  {/* Range Labels */}
+                  <div className="flex justify-between text-xs text-gray-400 mt-1">
+                    <span>0km</span>
+                    <span>9km</span>
+                  </div>
+                </label>
+              </div>
             </div>
           </div>
 
@@ -277,7 +314,7 @@ const Home = () => {
                   Jarak
                 </div>
                 <div className="col-span-5 text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Jumlah Kunjungan
+                  5d terakhir
                 </div>
               </div>
 

@@ -12,6 +12,8 @@ import ExcelJS from "exceljs";
 import Customer from "../models/Customer.model.js";
 import { userService } from "../utils/userServices.js";
 import salesOrderService from "../utils/sendSalesOrderService.js";
+import safeGet from "../utils/safeGetUtil.js";
+
 
 const router = Router();
 
@@ -146,14 +148,23 @@ router.post("/request/new", async (req, res) => {
 
     // 4. PENINGKATAN: Inisialisasi array `statuses` untuk FlowInstance baru
     // Berdasarkan `status` dari `flowTemplate`
-    const statusesFromTemplate = template.status.map((s) => ({
-      statusTitle: s.title,
-      statusDesc: s.desc,
-      requirementsData: {}, // Default kosong
-      completed: false,
-      verdict: "pending",
-      isPrivateAuthorized: template.isPrivateRequest,
-    }));
+
+    // Check if there's a putOrder field that requires no approval
+    const putOrderField = (template.request || []).find(
+      (r) => r.tipe === "putOrder"
+    );
+    const noApprovalNeeded = putOrderField && overallStatus === "in-progress";
+
+    const statusesFromTemplate = noApprovalNeeded
+      ? [] // No approval needed for putOrder with in-progress status
+      : template.status.map((s) => ({
+          statusTitle: s.title,
+          statusDesc: s.desc,
+          requirementsData: {}, // Default kosong
+          completed: false,
+          verdict: "pending",
+          isPrivateAuthorized: template.isPrivateRequest,
+        }));
 
     // 5. Jika semua validasi berhasil, buat instance baru
     const flowInstance = await FlowInstance.create({
@@ -391,58 +402,132 @@ router.put("/edit/:instanceId", async (req, res) => {
       const putOrderField = (template.request || []).find(
         (r) => r.tipe === "putOrder"
       );
-      const putOrderRows = putOrderField
-        ? getPutOrderRows(
-            flowInstance.requestData?.[putOrderField._id.toString()]
-          )
-        : [];
 
-      const normalizedRows = Array.isArray(putOrderRows)
-        ? putOrderRows.map((row) => {
-            if (row && Array.isArray(row.values)) {
-              const [no, brand, description, qty] = row.values;
-              return { no, brand, description, qty };
-            }
-            return row;
-          })
-        : [];
-
-      if (normalizedRows) {
-        //bersihkan recomendations > 90days
-        const recomendationSet = new Set(
-          flowInstance?.customer?.recomendations
-            ?.filter((item) => item.UpdatedAt > Date.now() - 90 * 24 * 60 * 60)
-            ?.map((item) => item.No)
+      if (putOrderField) {
+        const putOrderRows = getPutOrderRows(
+          flowInstance.requestData?.[putOrderField._id.toString()]
         );
-        normalizedRows.forEach((item) => {
-          if (!recomendationSet.has(item.no)) {
-            recomendationSet.add(item.no);
-          }
-        });
 
-        const newRecomendations = normalizedRows
-          .filter((item) => {
-            return !recomendationSet.has(item.no);
-          })
-          .map((item) => {
-            return {
-              No: item.no,
-              UpdatedAt: Date.now(),
-              Brand: item.brand,
-              Description: item.description,
-              PreviousQuantity: item.qty,
-            };
+        const putOrderMetadata =
+          flowInstance.requestData?.[putOrderField._id.toString()];
+
+        const normalizedRows = Array.isArray(putOrderRows)
+          ? putOrderRows.map((row) => {
+              if (row && Array.isArray(row.values)) {
+                const [no, brand, description, qty] = row.values;
+                return { no, brand, description, qty };
+              }
+              return row;
+            })
+          : [];
+
+        // Check if this is a putOrder that needs no approval
+        // Logic: if there's putOrder field and request is finished, process it directly
+        const noApprovalNeeded =
+          putOrderField &&
+          flowInstance.isRequestFinished &&
+          flowInstance.overallStatus === "in-progress";
+
+        if (normalizedRows.length > 0 && noApprovalNeeded) {
+          const customerNo = flowInstance?.customer?.No;
+          if (customerNo) {
+            const products = normalizedRows.map((row) => ({
+              No: row.no,
+              qty: row.qty,
+              brand: row.brand,
+              description: row.description,
+            }));
+
+            // Convert date format from YYYY-MM-DD to dd/mm/yyyy
+            let formattedDeliveryDate = putOrderMetadata?.RequestDeliveryDate;
+            if (formattedDeliveryDate) {
+              try {
+                const date = new Date(formattedDeliveryDate);
+                if (!isNaN(date.getTime())) {
+                  const day = String(date.getDate()).padStart(2, "0");
+                  const month = String(date.getMonth() + 1).padStart(2, "0");
+                  const year = date.getFullYear();
+                  formattedDeliveryDate = `${day}/${month}/${year}`;
+                }
+              } catch (error) {
+                console.error("Error formatting date:", error);
+                formattedDeliveryDate = null;
+              }
+            }
+
+            console.log(
+              "Original date:",
+              putOrderMetadata?.RequestDeliveryDate
+            );
+            console.log("Formatted date:", formattedDeliveryDate);
+
+            const isSuccess = await salesOrderService.sendSalesOrder({
+              customerNo,
+              keterangan:
+                putOrderMetadata?.Keterangan || flowInstance.globalIndex,
+              products,
+              requestDeliveryDate: formattedDeliveryDate,
+              userInfo: req.user,
+            });
+
+            if (!isSuccess) {
+              return res.status(400).json({
+                message: "Gagal mengirim SO: data putOrder kosong",
+              });
+            }
+
+            if (isSuccess) {
+              flowInstance.overallStatus = "completed";
+            } else {
+              console.log("GLAGLAGLALGL");
+              //batalkan muncul di process ada put order gagal
+              flowInstance.isRequestFinished = false;
+            }
+          }
+        }
+
+        // Update customer recommendations
+        if (normalizedRows.length > 0) {
+          //bersihkan recomendations > 90days
+          const recomendationSet = new Set(
+            flowInstance?.customer?.recomendations
+              ?.filter(
+                (item) => item.UpdatedAt > Date.now() - 90 * 24 * 60 * 60
+              )
+              ?.map((item) => item.No)
+          );
+          normalizedRows.forEach((item) => {
+            if (!recomendationSet.has(item.no)) {
+              recomendationSet.add(item.no);
+            }
           });
 
-        await Customer.updateOne(
-          { _id: flowInstance.customer._id, org: req.user.org },
-          {
-            recomendations: [
-              ...(flowInstance?.customer?.recomendations ?? []),
-              ...(newRecomendations ?? []),
-            ],
-          }
-        );
+          const newRecomendations = normalizedRows
+            .filter((item) => {
+              return !recomendationSet.has(item.no);
+            })
+            .map((item) => {
+              return {
+                No: item.no,
+                UpdatedAt: Date.now(),
+                Brand: item.brand,
+                Description: item.description,
+                PreviousQuantity: item.qty,
+              };
+            });
+
+          await Customer.updateOne(
+            { _id: flowInstance.customer._id, org: req.user.org },
+            {
+              recomendations: [
+                ...(flowInstance?.customer?.recomendations ?? []),
+                ...(newRecomendations ?? []),
+              ],
+            }
+          );
+        }
+      } else {
+        flowInstance.overallStatus = "completed";
       }
     }
 
@@ -1068,21 +1153,13 @@ router.post("/submitStatusFulfillment/:instanceId", async (req, res) => {
             flowInstance.requestData?.[putOrderIdStr]
           );
 
+          const putOrderMetadata = flowInstance.requestData?.[putOrderIdStr];
+
           if (putOrderTable.length === 0) {
             return res.status(400).json({
               message: "Gagal mengirim SO: data putOrder kosong",
             });
           }
-
-          const safeGet = (row, idx) =>
-            row && row.values && Array.isArray(row.values)
-              ? row.values[idx]
-              : undefined;
-
-          const notesMerged = putOrderTable
-            .map((row) => safeGet(row, 4))
-            .filter((v) => typeof v === "string" && v.trim() !== "")
-            .join("\n -");
 
           const customerNo = flowInstance?.customer?.No;
           if (!customerNo) {
@@ -1100,10 +1177,29 @@ router.post("/submitStatusFulfillment/:instanceId", async (req, res) => {
             }))
             .filter((p) => p.No);
 
+          // Convert date format from YYYY-MM-DD to dd/mm/yyyy
+          let formattedDeliveryDate = putOrderMetadata?.RequestDeliveryDate;
+          if (formattedDeliveryDate) {
+            try {
+              const date = new Date(formattedDeliveryDate);
+              if (!isNaN(date.getTime())) {
+                const day = String(date.getDate()).padStart(2, "0");
+                const month = String(date.getMonth() + 1).padStart(2, "0");
+                const year = date.getFullYear();
+                formattedDeliveryDate = `${day}/${month}/${year}`;
+              }
+            } catch (error) {
+              console.error("Error formatting date:", error);
+              formattedDeliveryDate = null;
+            }
+          }
+
           const isSuccess = await salesOrderService.sendSalesOrder({
             customerNo,
-            keterangan: `${flowInstance.globalIndex}\n ${notesMerged}`,
+            keterangan:
+              putOrderMetadata?.Keterangan || flowInstance.globalIndex,
             products,
+            requestDeliveryDate: formattedDeliveryDate,
             userInfo: req.user,
           });
           if (isSuccess) {

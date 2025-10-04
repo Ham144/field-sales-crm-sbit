@@ -36,7 +36,7 @@ export default function ProcessActionOption({ selectedInstance }) {
           res?.response?.data?.message || "berhasil mereset proses"
         );
         document.getElementById("modalprocessaction")?.close();
-        queryClient.invalidateQueries(["flowInstance", selectedInstance?._id])
+        queryClient.invalidateQueries(["flowInstance", selectedInstance?._id]);
       },
       onError: (er) => {
         document.getElementById("modalprocessaction")?.close();
@@ -67,7 +67,7 @@ export default function ProcessActionOption({ selectedInstance }) {
   const isInProgress = selectedInstance?.overallStatus == "in-progress";
   const isMyTurn = selectedInstance?.flowTemplate?.status[
     selectedInstance?.currentStatusIndex
-  ].authorized?.find((user) => user._id == userInfo._id);
+  ]?.authorized?.find((user) => user._id == userInfo._id);
 
   return (
     <dialog id="modalprocessaction" className="modal">

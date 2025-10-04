@@ -33,10 +33,10 @@
 [x] add: fitur approve masal untuk hasil kunjungan dan konfirmasi put order
 [x] add: semua SMD tidak bisa mengunjungi customer sama dalam hari sama
 
-[x] add: fitur print QR customer massal
-[x] fix: tambahkan filter tugas anda (home)
+[x] fix: tambahkan searchKey tugas anda (home)
 [x] fix: add fitur flow auto approve (untuk bisa di assign ke user.description == kao) artinya hanya request saja
-[] add: notif email untuk rangkuman target kunjungan tiap SMD, yang berisikan [DurationStamp satu hari, data clock-in, jumlah kunjungan tercapai dan target kunjungan, produk yang SO qty jika ada]
+[80%] add: fitur print QR customer massal
+[50%] add: kirim csv ke whatsapp untuk rangkuman target kunjungan tiap SMD, yang berisikan [DurationStamp satu hari, data clock-in, jumlah kunjungan tercapai dan target kunjungan, produk yang SO qty jika ada]
 [] add: SMD sama tidak bisa kunjungi toko sama dalam 1 bulan kecuali sudah di approve
 [] modify: lengkapi customer-detail untuk menunjukan histori kunjungan, barang yang telah ada ditoko dan qty, brand2 apa saja di customer tersebut.
 [] fix: foto tidak muncul karena ambil langsung dari be yg masih http
