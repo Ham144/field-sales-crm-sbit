@@ -33,6 +33,20 @@ const SalesOrderApi = {
     );
     return response;
   },
+  SOHistoryByCustomerNo: async ({ no, from, to }) => {
+    const searchParams = new URLSearchParams();
+
+    searchParams.append("from", from);
+    searchParams.append("to", to);
+
+    const res = await axiosInstance.get(
+      `/so/api/v1/salesOrder/SOHistoryByCustomerNo/${no}`,
+      {
+        params: searchParams,
+      }
+    );
+    return res.data;
+  },
   tempDeleteById: async (id) => {
     const response = await axiosInstance.delete(
       `/so/api/v1/salesOrder/temp/delete/${id}`

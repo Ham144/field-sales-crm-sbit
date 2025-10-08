@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { NavLink } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
 import {
   Cog,
   ChevronRight,
@@ -57,6 +57,7 @@ export default function PengelolaSideBarMenu({ children }) {
   const [sidebarWidth, setSidebarWidth] = useState(64);
   const [startX, setStartX] = useState(0);
   const [startWidth, setStartWidth] = useState(64);
+  const navigate = useNavigate();
 
   const toggleSidebar = () => {
     const newWidth = isOpen ? 64 : 256;

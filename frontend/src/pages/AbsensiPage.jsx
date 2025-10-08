@@ -410,9 +410,19 @@ const AbsensiPage = () => {
                     <div className="p-2 bg-green-100 rounded-lg">
                       <WarehouseIcon className="text-green-600" size={20} />
                     </div>
-                    <h3 className="text-lg font-semibold text-gray-800">
-                      Customer Terpilih
-                    </h3>
+                    <div className="flex  items-center justify-between w-full">
+                      <h3 className="text-lg font-semibold flex  text-gray-800">
+                        Customer Terpilih
+                      </h3>
+                      <p
+                        className="link"
+                        onClick={() =>
+                          navigate(`/customer-detail/${selectedCustomer.No}`)
+                        }
+                      >
+                        Customer Detail
+                      </p>
+                    </div>
                   </div>
                   <div className="grid grid-cols-1 gap-4">
                     <div className="bg-white p-4 rounded-lg border border-gray-200">

@@ -57,15 +57,16 @@ const CustomerApi = {
     );
     return response.data;
   },
+  getCustomerDetailInfo: async (No) => {
+    const res = await axiosInstance.get(`/api/customer/customer-detail/${No}`);
+    return res.data;
+  },
   printEscPos: async ({ No, ip, port, printerModel }) => {
-    const res = await axiosInstance.post(
-      "/api/customer/print-esc-pos/" + selectedCustomer?.No,
-      {
-        ip,
-        port,
-        printerModel,
-      }
-    );
+    const res = await axiosInstance.post("/api/customer/print-esc-pos/" + No, {
+      ip,
+      port,
+      printerModel,
+    }); 
     return res.data;
   },
   printTSPL: async ({ Nos, ip, port }) => {

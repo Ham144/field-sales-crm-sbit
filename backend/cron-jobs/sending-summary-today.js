@@ -8,6 +8,7 @@ import path from "path";
 //testing
 import { connectDB } from "../utils/connectDB.js";
 import "dotenv/config";
+import phoneFormating from "../utils/phoneFormating.js";
 
 // Fungsi untuk generate CSV data kunjungan SMD
 const generateSMDSummaryCSV = async () => {
@@ -224,7 +225,10 @@ const sendSummaryNow = async () => {
 
     // Kirim ke nomor yang diinginkan untuk testing
     const testPhone = "083854026650"; // Ganti dengan nomor testing
-    const success = await sendCSVToWhatsApp(csvContent, phoneFormating(testPhone));
+    const success = await sendCSVToWhatsApp(
+      csvContent,
+      phoneFormating(testPhone)
+    );
 
     if (success) {
       console.log("✅ Summary CSV berhasil dikirim ke WhatsApp");

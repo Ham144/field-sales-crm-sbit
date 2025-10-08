@@ -11,7 +11,11 @@ router.all("/*", async (req, res) => {
     // Kirim ke backend SO pakai axios
     const response = await axios({
       method: req.method,
-      url: `${process.env.NODE_ENV == "production" ? process.env.MIDCSI_BASE_URL_PROD : process.env.MIDCSI_BASE_URL_DEV}${path}`,
+      url: `${
+        process.env.NODE_ENV == "production"
+          ? process.env.MIDCSI_BASE_URL_PROD
+          : process.env.MIDCSI_BASE_URL_DEV
+      }${path}`,
       headers: {
         ...req.headers,
         host: undefined, // jangan kirim header host
@@ -24,24 +28,44 @@ router.all("/*", async (req, res) => {
     const refresh_token = response?.data?.refresh_token;
     const access_token = response?.data?.access_token;
 
-    // Set cookie hanya jika token valid string (bukan null/undefined)
-    if (typeof refresh_token === "string" && refresh_token.length > 0) {
-      res.cookie("refresh_token", refresh_token, {
+    // Check if this is logout request
+    const isLogout =
+      req.method === "DELETE" && req.originalUrl.includes("/logout");
+
+    if (isLogout) {
+      // HAPUS COOKIE SAAT LOGOUT - OPSI HARUS SAMA PERSIS DENGAN SAAT SET
+      res.clearCookie("refresh_token", {
         httpOnly: true,
         secure: true,
         sameSite: "None",
         path: "/",
-        maxAge: 7 * 24 * 60 * 60 * 1000,
       });
-    }
-    if (typeof access_token === "string" && access_token.length > 0) {
-      res.cookie("access_token", access_token, {
+      res.clearCookie("access_token", {
         httpOnly: true,
         secure: true,
         sameSite: "None",
         path: "/",
-        maxAge: 5 * 60 * 1000,
       });
+    } else {
+      // Set cookie hanya jika token valid string (bukan null/undefined)
+      if (typeof refresh_token === "string" && refresh_token.trim() !== "") {
+        res.cookie("refresh_token", refresh_token, {
+          httpOnly: true,
+          secure: true,
+          sameSite: "None",
+          path: "/",
+          maxAge: 7 * 24 * 60 * 60 * 1000,
+        });
+      }
+      if (typeof access_token === "string" && access_token.trim() !== "") {
+        res.cookie("access_token", access_token, {
+          httpOnly: true,
+          secure: true,
+          sameSite: "None",
+          path: "/",
+          maxAge: 5 * 60 * 1000,
+        });
+      }
     }
 
     // Terusin status dan data ke FE

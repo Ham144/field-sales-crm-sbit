@@ -1,9 +1,10 @@
 import net from "net";
 
-function printQRTOTSPL({ printerIp, data }) {
+function printQRTOTSPL({ printerIp, data, port }) {
   return new Promise((resolve, reject) => {
     const client = new net.Socket();
-    client.connect(9100, printerIp, () => {
+    console.log(client);
+    client.connect(port, printerIp, () => {
       client.write(data);
       client.end();
     });
@@ -28,6 +29,16 @@ PRINT 1
 `;
   return tsplCommands;
 }
+
+// printQRTOTSPL({
+//   printerIp: "192.168.21.160",
+//   port: 9100,
+//   data: generateTSPLCommands({
+//     qrData: "https://example.com/qr",
+//     customerName: "Ham",
+//     customerNo: "104280",
+//   }),
+// });
 
 export { printQRTOTSPL, generateTSPLCommands };
 export default printQRTOTSPL;

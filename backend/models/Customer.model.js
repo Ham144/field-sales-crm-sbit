@@ -29,6 +29,11 @@ const customerWithCoordinatesSchema = new mongoose.Schema(
         default: false,
       },
     },
+    images: [
+      {
+        type: String, //url
+      },
+    ],
   },
   { timestamps: true }
 );

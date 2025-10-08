@@ -129,9 +129,7 @@ const Profile = () => {
       toast.success("Berhasil logout.");
     },
     onError: (error) => {
-      console.log(error);
-      const errorMessage = error?.response?.data?.message || "Gagal logout.";
-      toast.error(errorMessage);
+      toast.loading("tunggu sebentar..");
     },
   });
 

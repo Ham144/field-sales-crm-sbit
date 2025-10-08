@@ -35,11 +35,13 @@
 
 [x] fix: tambahkan searchKey tugas anda (home)
 [x] fix: add fitur flow auto approve (untuk bisa di assign ke user.description == kao) artinya hanya request saja
-[80%] add: fitur print QR customer massal
-[50%] add: kirim csv ke whatsapp untuk rangkuman target kunjungan tiap SMD, yang berisikan [DurationStamp satu hari, data clock-in, jumlah kunjungan tercapai dan target kunjungan, produk yang SO qty jika ada]
-[] add: SMD sama tidak bisa kunjungi toko sama dalam 1 bulan kecuali sudah di approve
-[] modify: lengkapi customer-detail untuk menunjukan histori kunjungan, barang yang telah ada ditoko dan qty, brand2 apa saja di customer tersebut.
+[] add: fitur print QR customer massal tsc printer
+[x] modify: lengkapi customer-detail untuk menunjukan histori kunjungan, barang yang telah ada ditoko dan qty, brand2 apa saja di customer tersebut.
+[] add: SMD sama tidak bisa kunjungi toko sama dalam {config} weeks kecuali minta izin
 [] fix: foto tidak muncul karena ambil langsung dari be yg masih http
+[] add: fitur promo hanya untuk di apply dan tampil contekan, tidak mempengaruhi apa apa
+[] add: kirim csv ke email untuk rangkuman target kunjungan tiap SMD, yang berisikan [DurationStamp satu hari, data clock-in, jumlah kunjungan tercapai dan target kunjungan, produk yang SO qty jika ada]
+
 
 #ambil fitur dari midcsi lama
 [x] add: semua UI config sudah dipindahkan

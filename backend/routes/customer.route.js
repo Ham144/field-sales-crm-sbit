@@ -4,10 +4,7 @@ import crypto from "node:crypto";
 import FlowInstance from "../models/FlowInstance.model.js";
 import { printImage } from "../utils/printerUtilEscPOS.js";
 import bingkaiQR from "../utils/bingkaiQR.js";
-import {
-  printQRTOTSPL,
-  generateTSPLCommands,
-} from "../utils/printerUtilTSPL.js";
+import axios from "axios";
 
 const router = Router();
 router.post("/create", async (req, res) => {
@@ -488,6 +485,7 @@ router.get("/collectCustomerAround", async (req, res) => {
 
 router.post("/print-esc-pos/:No", async (req, res) => {
   const { No } = req.params;
+  console.log("print esc-pos feature");
   try {
     const { ip, port, printerModel } = req.body;
 
@@ -560,18 +558,12 @@ router.post("/print-esc-pos/:No", async (req, res) => {
 
 router.post("/print-tspl", async (req, res) => {
   try {
-    const { ip, port, Nos } = req.body;
+    const { Nos } = req.body;
 
-    if (!Nos?.length) {
-      return res.status(400).json({
-        message: "No customer diperlukan",
-      });
-    }
-
-    // Validate required parameters
-    if (!ip || !port) {
-      return res.status(400).json({
-        message: "IP, port, diperlukan",
+    // Validate print-server URL
+    if (!process.env.PRINTER_SERVICE_BASE_URL) {
+      return res.status(500).json({
+        message: "PRINTER_SERVICE_BASE_URL tidak dikonfigurasi",
       });
     }
 
@@ -621,30 +613,58 @@ router.post("/print-tspl", async (req, res) => {
             payload = `plainb64:${b64}`;
           }
 
-          // Generate TSPL commands for QR code printing
-          const tsplCommands = generateTSPLCommands({
-            qrData: payload,
+          const printData = {
+            // qrData: polishedQR,
             customerName: customer.Name,
             customerNo: customer.No,
-          });
+            // Add any additional label data if needed
+            label: {
+              title: "Customer QR Code",
+              customerName: customer.Name,
+              customerNo: customer.No,
+              timestamp: new Date().toISOString(),
+            },
+            //langsung
+            payload,
+            customer,
+          };
 
-          const isSuccess = await printQRTOTSPL({
-            printerIp: ip,
-            data: tsplCommands,
-          });
+          // Send to external print-server
+          const printRes = await axios.post(
+            `${process.env.PRINTER_SERVICE_BASE_URL}/api/tsc-200/print`,
+            {
+              data: printData, // Gunakan struktur yang sama dengan print-tspl-single
+            },
+            {
+              timeout: 10000, // 10 second timeout
+              headers: {
+                "Content-Type": "application/json",
+              },
+            }
+          );
+
+          const isSuccess = printRes.status === 200 && printRes.data?.success;
 
           return {
             customerNo: customer.No,
             customerName: customer.Name,
             success: isSuccess,
-            error: isSuccess ? null : "Failed to print",
+            error: isSuccess
+              ? null
+              : printRes.data?.message || "Failed to print",
+            response: printRes.data,
           };
         } catch (error) {
+          console.error(
+            `Print error for customer ${customer.No}:`,
+            error.message
+          );
           return {
             customerNo: customer.No,
             customerName: customer.Name,
             success: false,
-            error: error.message,
+            error: error.response?.data?.message || error.message,
+            details: error.response?.data || null,
           };
         }
       })
@@ -669,6 +689,164 @@ router.post("/print-tspl", async (req, res) => {
       error: error.message,
     });
   }
+});
+
+// Print single customer QR code using external print-server
+router.post("/print-tspl-single/:No", async (req, res) => {
+  try {
+    const { No } = req.params;
+    const { ip, port, printerModel = "TSC-200" } = req.body;
+
+    // Validate required parameters
+    if (!ip || !port) {
+      return res.status(400).json({
+        message: "IP, port, diperlukan",
+      });
+    }
+
+    // Validate print-server URL
+    if (!process.env.PRINTER_SERVICE_BASE_URL) {
+      return res.status(500).json({
+        message: "PRINTER_SERVICE_BASE_URL tidak dikonfigurasi",
+      });
+    }
+
+    const customer = await Customer.findOne({ No }).select("_id No Name");
+    if (!customer) {
+      return res.status(404).json({
+        message: "Customer tidak ditemukan",
+      });
+    }
+
+    // Build QR payload
+    const basePayload = {
+      t: "c", // type: customer
+      n: customer.No,
+      nm: customer.Name,
+      ts: Date.now(),
+    };
+
+    let payload = JSON.stringify(basePayload);
+
+    // Optional encryption using CUSTOMER_QR_ENCRYPT (symmetric key)
+    const secret = process.env.CUSTOMER_QR_ENCRYPT;
+    if (secret && typeof secret === "string" && secret.length > 0) {
+      // Derive a 32-byte key from secret (sha256)
+      const key = crypto.createHash("sha256").update(secret).digest();
+      const iv = crypto.randomBytes(12); // GCM 96-bit IV
+      const cipher = crypto.createCipheriv("aes-256-gcm", key, iv);
+      const encrypted = Buffer.concat([
+        cipher.update(payload, "utf8"),
+        cipher.final(),
+      ]);
+      const authTag = cipher.getAuthTag();
+      // Pack as base64 to shorten
+      const packed = Buffer.concat([iv, authTag, encrypted]).toString("base64");
+      payload = `encb64:${packed}`;
+    } else {
+      // base64 for shorter URL length
+      const b64 = Buffer.from(payload, "utf8").toString("base64");
+      payload = `plainb64:${b64}`;
+    }
+
+    // Prepare data for external print-server
+    const printData = {
+      qrData: payload,
+      customerName: customer.Name,
+      customerNo: customer.No,
+      label: {
+        title: "Customer QR Code",
+        customerName: customer.Name,
+        customerNo: customer.No,
+        timestamp: new Date().toISOString(),
+      },
+    };
+
+    // Send to external print-server
+    const printRes = await axios.post(
+      `${process.env.PRINTER_SERVICE_BASE_URL}/api/tsc-200/print`,
+      {
+        data: printData,
+        printerConfig: {
+          ip: ip,
+          port: port,
+          model: printerModel,
+        },
+      },
+      {
+        timeout: 10000, // 10 second timeout
+        headers: {
+          "Content-Type": "application/json",
+        },
+      }
+    );
+
+    const isSuccess = printRes.status === 200 && printRes.data?.success;
+
+    if (isSuccess) {
+      return res.json({
+        message: "QR code berhasil dicetak",
+        data: {
+          customerNo: customer.No,
+          customerName: customer.Name,
+          success: true,
+          response: printRes.data,
+        },
+      });
+    } else {
+      return res.status(500).json({
+        message: "Gagal mencetak QR code",
+        data: {
+          customerNo: customer.No,
+          customerName: customer.Name,
+          success: false,
+          error: printRes.data?.message || "Failed to print",
+          response: printRes.data,
+        },
+      });
+    }
+  } catch (error) {
+    console.error("Error in /print-tspl-single endpoint:", error);
+    return res.status(500).json({
+      message: "Internal server error",
+      error: error.response?.data?.message || error.message,
+      details: error.response?.data || null,
+    });
+  }
+});
+
+router.get("/customer-detail/:no", async (req, res) => {
+  const { no } = req.params;
+  const customer = await Customer.findOne({ No: no });
+
+  if (!customer) {
+    return res.status(404).json({
+      message: "Customer tidak ditemukan",
+    });
+  }
+
+  const aggregate = await FlowInstance.aggregate([
+    {
+      $match: {
+        "customer.No": no,
+      },
+    },
+    {
+      $group: {
+        _id: null,
+        totalVisit: { $sum: 1 },
+        totalClockIn: { $sum: 1 },
+        totalClockOut: { $sum: 1 },
+      },
+    },
+  ]);
+
+  const customerDetail = {
+    customerData: customer,
+    overview: aggregate,
+  };
+
+  return res.json(customerDetail);
 });
 
 export default router;

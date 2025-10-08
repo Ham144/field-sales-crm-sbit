@@ -9,6 +9,7 @@ import CustomerApi from "@/api/CustomerApi";
 import ModalConfirmation from "@/components/ModalConfirmation";
 import { useNavigate } from "react-router";
 import PrinterDialog from "@/components/PrinterDialog";
+import axios from "axios";
 
 //setup coordinate
 const CustomerManagement = () => {
@@ -40,16 +41,11 @@ const CustomerManagement = () => {
         return res.data;
       },
       onSuccess: (data) => {
-        const { summary } = data;
-        if (summary.failed === 0) {
-          toast.success(`Print berhasil untuk ${summary.success} customer`);
-        } else {
-          toast.warning(
-            `Print selesai: ${summary.success} berhasil, ${summary.failed} gagal`
-          );
-        }
+        // document.getElementById("print-tspl").close();
+        toast.success(data?.message || "Print TSPL Berhasil");
       },
       onError: (err) => {
+        console.log(err);
         toast.error(err?.response?.data?.message || "Print TSPL Gagal");
       },
     });
@@ -132,12 +128,26 @@ const CustomerManagement = () => {
 
           <div className="flex gap-2 max-md:flex-col w-[700px]">
             <button
+              onClick={async () => {
+                const res = await axios.get(
+                  "http://192.168.21.193:9100/api/tsc-200/calibrate"
+                );
+                if(res.status > 299){
+                  return toast.error(res?.data?.message || "Gagal calibrate printer");
+                }
+                toast.success("Printer Calibrated");
+              }}
+              className="btn btn-warning"
+            >
+              Calibrate Printer
+            </button>
+            <button
               disabled={
                 isLoadingPrintTSPL || selectedMultiCustomer.length === 0
               }
-              onClick={() => {
+              onClick={async () => {
                 if (isLoadingPrintTSPL) return;
-                document.getElementById("printer_config_dialog").showModal();
+                await handlePrintTSPL();
               }}
               className="btn"
             >
@@ -490,14 +500,14 @@ const CustomerManagement = () => {
       />
 
       {/* Printer Configuration Dialog for TSPL */}
-      <dialog id="printer_config_dialog" className="modal">
+      {/* <dialog id="printer_config_dialog" className="modal">
         <div className="modal-box">
           <h3 className="font-bold text-lg mb-4">Konfigurasi Printer TSPL</h3>
-
           <div className="form-control mb-4">
             <label className="label">
               <span className="label-text">IP Address Printer</span>
             </label>
+
             <input
               type="text"
               placeholder="192.168.1.100"
@@ -532,15 +542,16 @@ const CustomerManagement = () => {
           </div>
 
           <div className="modal-action">
+            <Toaster position="top-center" />
             <form method="dialog" className="flex gap-2">
               <button className="btn">Batal</button>
               <button
                 className="btn btn-primary"
+                type="button"
                 disabled={
                   !printerConfig.ip || !printerConfig.port || isLoadingPrintTSPL
                 }
                 onClick={() => {
-                  document.getElementById("printer_config_dialog").close();
                   handlePrintTSPL();
                 }}
               >
@@ -549,7 +560,7 @@ const CustomerManagement = () => {
             </form>
           </div>
         </div>
-      </dialog>
+      </dialog> */}
     </PengelolaSideBarMenu>
   );
 };
