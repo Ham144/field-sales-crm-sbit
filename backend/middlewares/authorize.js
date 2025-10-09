@@ -13,7 +13,7 @@ const authorize = async (req, res, next) => {
     }
 
     // Opsional: Validasi role jika hanya pemilik/owner yang boleh lihat
-    if (userInfo.role !== "owner" && userInfo.role !== "supertenant") {
+    if (userInfo.description !== "IT" && userInfo.role !== "supertenant") {
       return res.status(401).json({
         success: false,
         message: "Akses ditolak. Hanya owner yang bisa melihat semua akun.",

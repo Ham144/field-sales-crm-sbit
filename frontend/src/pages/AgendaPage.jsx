@@ -1,8 +1,18 @@
 import { useState, useEffect, useRef } from "react";
-import { Plus, RefreshCw, X, Edit, Trash2, Trash, Pencil } from "lucide-react";
+import {
+  Plus,
+  RefreshCw,
+  X,
+  Edit,
+  Trash2,
+  Trash,
+  Pencil,
+  PencilIcon,
+  TrashIcon,
+} from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import axiosInstance from "@/api/axiosInstance";
-import { toast } from "sonner";
+import { toast, Toaster } from "sonner";
 import { getAllAccount } from "@/api/authApi";
 import { useUserInfo } from "@/store";
 
@@ -354,9 +364,9 @@ export default function AgendaPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-indigo-900 via-indigo-800 to-purple-900 text-white p-4">
+    <div className="min-h-screen ">
       {/* Main Content */}
-      <div className="backdrop-blur-md bg-indigo-900/30 rounded-xl p-6 max-w-6xl mx-auto border border-indigo-700/50 shadow-xl">
+      <div className="backdrop p-6 max-w-6xl mx-auto border border-indigo-700/50 shadow-xl">
         <header className="flex flex-col md:flex-row items-center justify-between mb-8 gap-4">
           <button
             onClick={() => queryClient.invalidateQueries(["agenda"])}
@@ -370,7 +380,7 @@ export default function AgendaPage() {
           </button>
 
           <div className="w-full md:max-w-md">
-            <label className="block text-sm font-medium text-indigo-100 mb-1">
+            <label className="block text-sm font-medium text-primary mb-1">
               Cari berdasarkan highlight
             </label>
             <input
@@ -401,7 +411,7 @@ export default function AgendaPage() {
             {agendaList.data.map((agenda) => (
               <div
                 key={agenda._id}
-                className="bg-indigo-800/30 backdrop-blur-sm rounded-xl p-5 border cursor-pointer border-indigo-700/30 hover:border-indigo-500/50 transition-all duration-300"
+                className="bg-primary rounded-xl p-5 border cursor-pointer border-indigo-700/30 hover:border-indigo-500/50 transition-all duration-300"
                 onClick={() => {
                   setSelectedAgenda(agenda);
                   document.getElementById("agendaOptionModal").showModal();
@@ -947,7 +957,8 @@ export default function AgendaPage() {
         </div>
       )}
       <dialog id="agendaOptionModal" className="modal">
-        <div className="modal-box">
+        <Toaster position="top-center" />
+        <div className="modal-box backdrop">
           <h3 className="font-semibold text-lg text-primary text-center ">
             Agenda Option Modal
           </h3>
@@ -990,13 +1001,16 @@ export default function AgendaPage() {
                 setShowEditModal(true);
                 document.getElementById("agendaOptionModal").close();
               }}
-              className="btn bg-primary"
+              className="btn bg-primary text-white "
             >
-              <Pencil />
+              <PencilIcon className="h-6 w-6" />
               Edit
             </button>
-            <button className="btn bg-primary" onClick={handleDelete}>
-              <Trash />
+            <button
+              className="btn bg-primary text-white "
+              onClick={handleDelete}
+            >
+              <TrashIcon className="h-6 w-6" />
               Delete
             </button>
           </div>

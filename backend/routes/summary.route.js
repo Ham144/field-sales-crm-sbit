@@ -4,39 +4,31 @@ import {
   sendCSVToWhatsApp,
 } from "../cron-jobs/sending-summary-today.js";
 import { connectDB } from "../utils/connectDB.js";
+import FlowInstance from "../models/FlowInstance.model.js";
+import makeCsvSummary from "../utils/makeCsvSummary.js";
 
 const router = Router();
 
 // Route untuk testing manual pengiriman summary CSV
 router.post("/send-csv-summary", async (req, res) => {
   try {
-    const { phoneNumber } = req.body;
-
-    if (!phoneNumber) {
-      return res.status(400).json({
-        success: false,
-        message: "Nomor telepon wajib diisi",
-      });
-    }
-
-    await connectDB();
-    const csvContent = await generateSMDSummaryCSV();
-    const success = await sendCSVToWhatsApp(csvContent, phoneNumber);
-
-    if (success) {
+    const isSuccess = await makeCsvSummary();
+    if(isSuccess){
       return res.json({
         success: true,
-        message: "Summary CSV berhasil dikirim ke WhatsApp",
+        message: "Summary CSV berhasil dikirim",
         data: {
-          phoneNumber,
           timestamp: new Date().toISOString(),
-          csvLength: csvContent.length,
         },
       });
-    } else {
-      return res.status(500).json({
+    }
+    else{
+      return res.json({
         success: false,
-        message: "Gagal mengirim CSV ke WhatsApp",
+        message: "Summary CSV gagal dikirim",
+        data: {
+          timestamp: new Date().toISOString(),
+        },
       });
     }
   } catch (error) {

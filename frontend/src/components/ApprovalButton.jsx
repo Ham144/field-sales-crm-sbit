@@ -163,7 +163,7 @@ export default function ApprovalButton({
             {isLoadinghandleSubmitStatus && (
               <div className="text-sm text-gray-600 dark:text-gray-300 text-center">
                 <span className="loading loading-spinner loading-sm mr-2 text-blue-500"></span>
-                Mengirim email...
+                Memeriksa...
               </div>
             )}
 

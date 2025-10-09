@@ -35,13 +35,14 @@
 
 [x] fix: tambahkan searchKey tugas anda (home)
 [x] fix: add fitur flow auto approve (untuk bisa di assign ke user.description == kao) artinya hanya request saja
-[] add: fitur print QR customer massal tsc printer
 [x] modify: lengkapi customer-detail untuk menunjukan histori kunjungan, barang yang telah ada ditoko dan qty, brand2 apa saja di customer tersebut.
-[] add: SMD sama tidak bisa kunjungi toko sama dalam {config} weeks kecuali minta izin
-[] fix: foto tidak muncul karena ambil langsung dari be yg masih http
-[] add: fitur promo hanya untuk di apply dan tampil contekan, tidak mempengaruhi apa apa
-[] add: kirim csv ke email untuk rangkuman target kunjungan tiap SMD, yang berisikan [DurationStamp satu hari, data clock-in, jumlah kunjungan tercapai dan target kunjungan, produk yang SO qty jika ada]
-
+[x] add: SMD sama tidak bisa kunjungi toko sama dalam {config} weeks kecuali minta izin
+[x] fix: foto tidak muncul karena ambil langsung dari be yg masih http
+[x] add: fitur target individu
+[x] add: kirim csv ke email untuk rangkuman target kunjungan tiap SMD, yang berisikan [DurationStamp satu hari, data clock-in, jumlah kunjungan tercapai dan target kunjungan, produk yang SO qty jika ada]
+[] add: whatsapp otp login
+[] add: fitur print QR customer massal tsc printer
+[tunda] add: fitur promo hanya untuk di apply dan tampil contekan, tidak mempengaruhi apa apa
 
 #ambil fitur dari midcsi lama
 [x] add: semua UI config sudah dipindahkan
@@ -50,3 +51,19 @@
 [x] add: overdue page
 [x] add: 2fa activation, input otp page dll
 [x] komplit (semua fitur&page midcsi sudah ada di sini)
+
+
+//berikut format kolom tiap sheet  :
+    //- account name (fixed)
+    //- Customer
+    //- instanceTitle
+    //- flow Template
+    //- waktu clock-in
+    //- photo Clock-in link
+    //- todo yang dikerjakan
+    //- customer dan barang-barang apa saja dan qty
+    
+    //overview:
+    //- jumlah kunjungan hari ini
+    //- total waktu kunjungan DurationStamp
+    //- progress target individu

@@ -44,6 +44,8 @@ import OverduePage from "./pages/OverduePage";
 import OverdueStatistics from "./pages/OverdueStatistics";
 import DownloadSoPage from "./pages/DownloadSoPage";
 import OverdueDownloader from "./pages/OverdueDownloader";
+import ApplicationPreference from "./pages/ApplicationPreference";
+import IndividuTargetPage from "./pages/IndividuTargetPage";
 // import RegisterPage from "./pages/RegisterPage";
 
 const router = createBrowserRouter(
@@ -63,6 +65,7 @@ const router = createBrowserRouter(
           path="/request/create/:id" //templateId
           element={<RequestStartCreatePage />}
         />
+        <Route path="/individu-target" element={<IndividuTargetPage />} />
         <Route
           path="/request/absensi/:id" //templateId
           element={<AbsensiPage />}
@@ -106,6 +109,10 @@ const router = createBrowserRouter(
         <Route path="/management/user" element={<UserManagement />} />
         <Route path="/management/customer" element={<CustomerManagement />} />
         <Route path="/management/config/app" element={<Config />} />
+        <Route
+          path="/management/app/preference"
+          element={<ApplicationPreference />}
+        />
         <Route path="/management/flow" element={<FlowManagement />} />
         <Route
           path="/management/department"

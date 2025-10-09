@@ -13,7 +13,7 @@ import Customer from "../models/Customer.model.js";
 import { userService } from "../utils/userServices.js";
 import salesOrderService from "../utils/sendSalesOrderService.js";
 import safeGet from "../utils/safeGetUtil.js";
-
+import checkSameCustomerAgain from "../utils/checkSameCustomerAgain.js";
 
 const router = Router();
 
@@ -425,8 +425,10 @@ router.put("/edit/:instanceId", async (req, res) => {
         // Logic: if there's putOrder field and request is finished, process it directly
         const noApprovalNeeded =
           putOrderField &&
-          flowInstance.isRequestFinished &&
-          flowInstance.overallStatus === "in-progress";
+          flowInstance.overallStatus === "in-progress" &&
+          template.noApprovalNeeded;
+
+        console.log(noApprovalNeeded);
 
         if (normalizedRows.length > 0 && noApprovalNeeded) {
           const customerNo = flowInstance?.customer?.No;
@@ -454,12 +456,6 @@ router.put("/edit/:instanceId", async (req, res) => {
                 formattedDeliveryDate = null;
               }
             }
-
-            console.log(
-              "Original date:",
-              putOrderMetadata?.RequestDeliveryDate
-            );
-            console.log("Formatted date:", formattedDeliveryDate);
 
             const isSuccess = await salesOrderService.sendSalesOrder({
               customerNo,
@@ -1204,14 +1200,66 @@ router.post("/submitStatusFulfillment/:instanceId", async (req, res) => {
           });
           if (isSuccess) {
             flowInstance.overallStatus = "completed";
-            //tambah menjadi reko
+            // Update customer recommendations
 
-            return res.status(300).json({
-              message: "Berhasil mengirim SO, ubah overStatus Please",
-            });
+            const putOrderField = (
+              flowInstance.flowTemplate.request || []
+            ).find((r) => r.tipe === "putOrder");
+            const putOrderRows = getPutOrderRows(
+              flowInstance.requestData?.[putOrderField._id.toString()]
+            );
+            const normalizedRows = Array.isArray(putOrderRows)
+              ? putOrderRows.map((row) => {
+                  if (row && Array.isArray(row.values)) {
+                    const [no, brand, description, qty] = row.values;
+                    return { no, brand, description, qty };
+                  }
+                  return row;
+                })
+              : [];
+
+            if (normalizedRows.length > 0) {
+              //bersihkan recomendations > 90days
+              const recomendationSet = new Set(
+                flowInstance?.customer?.recomendations
+                  ?.filter(
+                    (item) => item.UpdatedAt > Date.now() - 90 * 24 * 60 * 60
+                  )
+                  ?.map((item) => item.No)
+              );
+              normalizedRows.forEach((item) => {
+                if (!recomendationSet.has(item.no)) {
+                  recomendationSet.add(item.no);
+                }
+              });
+
+              const newRecomendations = normalizedRows
+                .filter((item) => {
+                  return !recomendationSet.has(item.no);
+                })
+                .map((item) => {
+                  return {
+                    No: item.no,
+                    UpdatedAt: Date.now(),
+                    Brand: item.brand,
+                    Description: item.description,
+                    PreviousQuantity: item.qty,
+                  };
+                });
+
+              await Customer.updateOne(
+                { _id: flowInstance.customer._id, org: req.user.org },
+                {
+                  recomendations: [
+                    ...(flowInstance?.customer?.recomendations ?? []),
+                    ...(newRecomendations ?? []),
+                  ],
+                }
+              );
+            }
           } else {
             return res.status(400).json({
-              message: "SO tidak valid",
+              message: "SO Gagal dibuat",
             });
           }
         } else {
@@ -2567,6 +2615,14 @@ router.post("/create-absensi", async (req, res) => {
       return res.status(400).json({
         success: false,
         message: "Customer tidak bisa dikunjungi hari ini",
+      });
+    }
+
+    if (
+      await checkSameCustomerAgain({ customerNo: customer, org: req.user.org })
+    ) {
+      return res.status(400).json({
+        message: "Anda mengunjungi customer ini lagi dalam waktu terlalu dekat",
       });
     }
 

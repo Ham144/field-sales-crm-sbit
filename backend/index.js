@@ -17,6 +17,8 @@ import agendaRoute from "./routes/agenda.route.js";
 import productRoute from "./routes/product.route.js";
 import externalRoutesSo from "./routes/externalSO.route.js";
 import summaryRoute from "./routes/summary.route.js";
+import applicationSetttingsRoutes from "./routes/ApplicationSettings.route.js";
+import IndividuTargetRoutes from "./routes/individuTarget.route.js"
 
 const __dirname = path.resolve();
 
@@ -65,6 +67,8 @@ app.use("/api/whatsapp", authenticate, whatappRoute);
 app.use("/api/agenda", authenticate, agendaRoute);
 app.use("/api/product", authenticate, productRoute);
 app.use("/api/summary", authenticate, summaryRoute);
+app.use("/api/applicationSettings", authenticate, applicationSetttingsRoutes);
+app.use('/api/individu-target', authenticate, IndividuTargetRoutes);
 
 // Izinkan CORS untuk static uploads (jika frontend beda origin/port)
 app.use("/uploads", (req, res, next) => {

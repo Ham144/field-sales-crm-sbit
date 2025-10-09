@@ -136,11 +136,15 @@ export default function KunjunganPage() {
                 {/* Header */}
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                   <div className="flex-1">
-                    <h2 className="text-lg sm:text-xl font-bold text-primary leading-snug">
-                      {flow.title}
-                    </h2>
+                    <div className="flex max-md:flex-col items-start sm:items-center gap-x-5">
+                      <h2 className="text-lg sm:text-xl font-bold text-primary leading-snug">
+                        {flow.title}
+                      </h2>
+                      {flow.noApprovalNeeded && (
+                        <div className="badge badge-secondary">No Approval</div>
+                      )}
+                    </div>
                     <p className="text-sm  mt-1 italic">{flow.desc}</p>
-
                     {/* Department */}
                     <div className="flex flex-wrap mt-2 gap-2">
                       {flow?.isAllowanceModeRequest ? (

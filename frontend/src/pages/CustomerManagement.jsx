@@ -132,8 +132,10 @@ const CustomerManagement = () => {
                 const res = await axios.get(
                   "http://192.168.21.193:9100/api/tsc-200/calibrate"
                 );
-                if(res.status > 299){
-                  return toast.error(res?.data?.message || "Gagal calibrate printer");
+                if (res.status > 299) {
+                  return toast.error(
+                    res?.data?.message || "Gagal calibrate printer"
+                  );
                 }
                 toast.success("Printer Calibrated");
               }}
@@ -291,7 +293,16 @@ const CustomerManagement = () => {
 
               <div className="modal-action">
                 <form method="dialog " className="flex gap-4">
-                  <button className="btn">Close Customer Paste</button>
+                  <button
+                    onClick={() => {
+                      setParsed([]);
+                      document.getElementById("modal_customer_paste").close();
+                    }}
+                    type="button"
+                    className="btn"
+                  >
+                    Batal
+                  </button>
                   <button
                     disabled={isPendingAddingCustomer}
                     onClick={handleAddCustomer}
@@ -462,6 +473,7 @@ const CustomerManagement = () => {
               className="btn w-full"
               onClick={() => {
                 document.getElementById("modal_customer_paste").showModal();
+                document.getElementById("Customer-Option-Menus").close();
               }}
             >
               Edit Customer

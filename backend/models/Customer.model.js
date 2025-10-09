@@ -29,11 +29,10 @@ const customerWithCoordinatesSchema = new mongoose.Schema(
         default: false,
       },
     },
-    images: [
-      {
-        type: String, //url
-      },
-    ],
+    kondisiToko: {
+      type: [String],
+      default: "normal",
+    }
   },
   { timestamps: true }
 );

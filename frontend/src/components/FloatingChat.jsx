@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Rocket, X, RefreshCw, Calendar } from "lucide-react";
 import { useNavigate } from "react-router";
 import { useQuery } from "@tanstack/react-query";
+import individuTargetApi from "@/api/individuTargetApi";
 import axiosInstance from "@/api/axiosInstance";
 import AgendaDetailModal from "./AgendaDetailModal";
 
@@ -59,6 +60,13 @@ const FloatingChat = () => {
       const res = await axiosInstance.get(`/api/agenda/my-agenda-today`);
       return res.data;
     },
+    enabled: !!userInfo,
+  });
+
+  // Individu target (barometer)
+  const { data: individuTarget } = useQuery({
+    queryKey: ["individu-target"],
+    queryFn: individuTargetApi.get,
     enabled: !!userInfo,
   });
 
@@ -202,9 +210,21 @@ const FloatingChat = () => {
                   <div className="h-full flex flex-col">
                     {/* Agenda Header */}
                     <div className="p-4 border-b bg-gray-50">
-                      <h3 className="font-semibold text-gray-800">
-                        Agenda Bersama (hari ini)
-                      </h3>
+                      <div className="flex items-center justify-between">
+                        <h3 className="font-semibold text-gray-800">
+                          Agenda Bersama (hari ini)
+                        </h3>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            navigate("/agenda/create");
+                            setIsOpen(false);
+                          }}
+                          className="btn btn-primary"
+                        >
+                          Buat Agenda
+                        </button>
+                      </div>
                       {myAgendaToday &&
                         myAgendaToday.data &&
                         myAgendaToday.data.length > 0 && (
@@ -270,16 +290,6 @@ const FloatingChat = () => {
                             Belum ada agenda
                           </p>
                           <p className="text-sm mb-4">Buat agenda baru SMD</p>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              navigate("/agenda/create");
-                              setIsOpen(false);
-                            }}
-                            className="btn btn-primary btn-sm"
-                          >
-                            Buat Agenda
-                          </button>
                         </div>
                       )}
                     </div>
@@ -287,23 +297,39 @@ const FloatingChat = () => {
                 )}
               </div>
 
-              <button
-                type="button"
-                onClick={() => {
-                  navigate("/agenda/create");
-                  setIsOpen(false);
-                }}
-                className="btn btn-primary py-2 btn-sm"
-              >
-                Buat Agenda
-              </button>
               {/* Footer */}
               <div className="p-4 border-t bg-gray-50 rounded-b-xl">
-                <div className="flex justify-between items-center">
+                <div className="flex w-full items-center justify-between gap-x-3 relative mb-2">
+                  <span className="text-sm text-gray-700">Target Saya</span>
+                  {individuTarget?.data ? (
+                    <span className="text-xs text-gray-500">
+                      {individuTarget.data.mode === "byVisitQuantity"
+                        ? `Visit ${individuTarget.data.targetNumber}`
+                        : `Produk ${individuTarget.data.targetNumber}`}
+                    </span>
+                  ) : (
+                    <span className="text-xs text-gray-400">Belum diatur</span>
+                  )}
+                </div>
+
+                {/* Progress bar */}
+                <div className="w-full h-3 bg-gray-200 rounded-md overflow-hidden">
+                  <div
+                    className="h-3 bg-green-500 transition-all duration-500"
+                    style={{
+                      width: `${Math.min(
+                        individuTarget?.data?.progress || 0,
+                        100
+                      )}%`,
+                    }}
+                  ></div>
+                </div>
+
+                <div className="flex justify-between items-center mt-1">
                   <div className="text-xs text-gray-500">
-                    {activeTab === "kunjungan"
-                      ? `${unfinished?.length || 0} kunjungan`
-                      : "Agenda hari ini"}
+                    {individuTarget?.data
+                      ? `${individuTarget.data.progress.toFixed(1)}% tercapai`
+                      : "Belum ada target"}
                   </div>
                   <button
                     onClick={toggleChat}

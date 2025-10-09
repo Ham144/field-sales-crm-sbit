@@ -351,7 +351,7 @@ router.get("/list/forRequest", async (req, res) => {
 
     const rawList = await FlowAndPoint.find(query)
       .select(
-        "title desc isAllowanceModeRequest designedBy mode allowedDepartmentToRequest allowedSpecificUserToRequest status "
+        "title desc isAllowanceModeRequest designedBy mode allowedDepartmentToRequest allowedSpecificUserToRequest status noApprovalNeeded"
       )
       .populate("allowedDepartmentToRequest", "_id name")
       .sort({ createdAt: -1 })

@@ -167,7 +167,7 @@ export default function RequestStartCreatePage() {
 
   return (
     <div className="flex flex-col relative mx-auto max-w-4xl max-h-screen ">
-      <div className="flex sticky top-3  flex-wrap items-center justify-center gap-4 p-4 bg-gray-50 dark:bg-gray-800 rounded-b-xl shadow-md border-t border-gray-200 dark:border-gray-700">
+      <div className="flex z-50 sticky top-3  flex-wrap items-center justify-center gap-4 p-4 bg-gray-50 dark:bg-gray-800 rounded-b-xl shadow-md border-t border-gray-200 dark:border-gray-700">
         {/* Save/Update Button */}
         <button
           disabled={sendingEmail}

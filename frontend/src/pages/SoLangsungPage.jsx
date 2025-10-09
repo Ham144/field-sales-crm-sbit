@@ -652,13 +652,12 @@ const SoLangsungPage = () => {
 
           <div>
             <label className="block text-sm font-medium text-indigo-700 mb-1">
-              Request Delivery Date (dd/mm/yyyy)
+              Request Delivery Date
             </label>
             <div className="flex flex-col md:flex-row gap-3">
               <div className="relative flex-1">
                 <input
-                  type="text"
-                  placeholder="(dd/mm/yyyy) RDD"
+                  type="date"
                   value={salesOrder.requestDeliveryDate}
                   onChange={(e) =>
                     setSalesOrder((prev) => ({
@@ -666,53 +665,8 @@ const SoLangsungPage = () => {
                       requestDeliveryDate: e.target.value,
                     }))
                   }
-                  className="w-full px-4 py-3 bg-white border border-indigo-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 pr-28"
+                  className="w-full px-4 py-3 bg-white border border-indigo-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
                 />
-                <div className="absolute right-2 top-1/2 -translate-y-1/2 flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const today = new Date();
-                      const day = String(today.getDate()).padStart(2, "0");
-                      const month = String(today.getMonth() + 1).padStart(
-                        2,
-                        "0"
-                      );
-                      const year = today.getFullYear();
-                      const formatted = `${day}/${month}/${year}`;
-
-                      setSalesOrder((prev) => ({
-                        ...prev,
-                        requestDeliveryDate: formatted,
-                      }));
-                    }}
-                    className="bg-indigo-100 hover:bg-indigo-200 text-indigo-700 px-3 py-1 rounded-lg text-xs transition"
-                  >
-                    Hari ini
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const tomorrow = new Date();
-                      tomorrow.setDate(tomorrow.getDate() + 1);
-                      const day = String(tomorrow.getDate()).padStart(2, "0");
-                      const month = String(tomorrow.getMonth() + 1).padStart(
-                        2,
-                        "0"
-                      );
-                      const year = tomorrow.getFullYear();
-                      const formatted = `${day}/${month}/${year}`;
-
-                      setSalesOrder((prev) => ({
-                        ...prev,
-                        requestDeliveryDate: formatted,
-                      }));
-                    }}
-                    className="bg-indigo-100 hover:bg-indigo-200 text-indigo-700 px-3 py-1 rounded-lg text-xs transition"
-                  >
-                    Besok
-                  </button>
-                </div>
               </div>
 
               <button

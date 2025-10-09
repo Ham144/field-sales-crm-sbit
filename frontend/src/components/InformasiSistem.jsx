@@ -22,7 +22,15 @@ const InformasiSistem = ({ flowInstanceData, flowData }) => {
           <p>{flowInstanceData?.data?.requestedBy?.username || "-"}</p>
 
           <p className="font-medium">Customer:</p>
-          <p>{flowInstanceData?.data?.customer?.Name || "-"}</p>
+          <p>
+            {flowInstanceData?.data?.customer?.Name || "-"}{" "}
+            <a
+              className="link"
+              href={`/customer-detail/${flowInstanceData?.data?.customer?.No}`}
+            >
+              Lihat detail {flowInstanceData?.data?.customer?.No || "-"}
+            </a>
+          </p>
 
           <p className="font-medium">Overall Status:</p>
           <p>{flowInstanceData?.data?.overallStatus || "-"}</p>

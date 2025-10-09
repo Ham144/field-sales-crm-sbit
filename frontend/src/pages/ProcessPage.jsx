@@ -1,6 +1,6 @@
 import { getAllAccount } from "@/api/authApi";
 import flowApi from "@/api/flowApi";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import {
   ArrowBigRight,
@@ -14,6 +14,8 @@ import { useParams, useSearchParams } from "react-router-dom";
 import flowInstanceApi from "@/api/flowInstanceApi";
 import ProcessActionOption from "@/components/ProcessActionOption";
 import { useUserInfo } from "@/store";
+import axiosInstance from "@/api/axiosInstance";
+import { toast } from "sonner";
 
 // Nilai awal untuk filter, berguna untuk reset
 const initialFilterState = {
@@ -41,6 +43,22 @@ export default function ProcessPage() {
   const isMyRequestOnlyQuery = searchParams.get("isMyRequestOnlyQuery");
 
   const [isExpanded, setIsExpanded] = useState(false);
+
+  //summary
+  const { mutateAsync: handleSummarize, isPending: isPendingSummary } =
+    useMutation({
+      mutationKey: ["summary"],
+      mutationFn: async () => {
+        const res = await axiosInstance.post("/api/summary/send-csv-summary");
+        return res.data;
+      },
+      onError: (err) => {
+        return res.status(400).json({ message: err.message });
+      },
+      onSuccess: (res) => {
+        toast.success("Berhasil mengirim ke email SMD management");
+      },
+    });
 
   const toggleExpand = () => {
     setIsExpanded(!isExpanded);
@@ -326,6 +344,7 @@ export default function ProcessPage() {
             >
               Request Saya
             </button>
+
             <a
               className="text-primary-content hover:link flex items-center gap-1"
               href="/process/download"
@@ -333,6 +352,13 @@ export default function ProcessPage() {
               Ingin Mendownload data menjadi csv? <ArrowBigRight />
             </a>
           </div>
+          <button
+            onClick={handleSummarize}
+            disabled={isPendingSummary}
+            className="btn btn-neutral"
+          >
+            Summarize Today
+          </button>
 
           <div className="flex items-center gap-4 p-4 w-full bg-primary-content rounded-sm shadow-sm border border-gray-200">
             {/* Search Input */}

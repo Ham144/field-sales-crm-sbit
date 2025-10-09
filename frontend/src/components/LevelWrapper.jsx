@@ -92,14 +92,9 @@ const LevelWrapper = () => {
       !isLoading &&
       userInfo &&
       isAdminOnlyPath &&
-      userInfo.role !== "owner" &&
-      userInfo.role !== "supertenant"
+      userInfo?.description !== "IT" &&
+      userInfo?.description !== "supertenant"
     ) {
-      console.log(
-        "Redirecting due to insufficient role:",
-        userInfo.role,
-        currentPath
-      );
       toast.error("Anda tidak memiliki izin untuk mengakses halaman ini.");
       navigate("/not-found"); //jangan -1 potensi di akalin dari history
       return;
@@ -134,8 +129,8 @@ const LevelWrapper = () => {
   if (
     userInfo &&
     isAdminOnlyPath &&
-    userInfo.role !== "owner" &&
-    userInfo.role !== "supertenant"
+    userInfo?.description !== "IT" &&
+    userInfo?.role !== "supertenant"
   ) {
     return null; // Ini mengembalikan null, tidak me-redirect ke /
   }

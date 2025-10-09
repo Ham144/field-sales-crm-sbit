@@ -15,6 +15,7 @@ import {
   CogIcon,
   CrownIcon,
   Link2Icon,
+  Settings2Icon,
 } from "lucide-react";
 import { useUserInfo } from "@/store";
 import { IconBrandWhatsappFilled, IconHome } from "@tabler/icons-react";
@@ -35,6 +36,11 @@ export default function PengelolaSideBarMenu({ children }) {
     { name: "User Manager", path: "/management/user", icon: Users2 },
     { name: "Customer Manager", path: "/management/customer", icon: Warehouse },
     { name: "Config Manager", path: "/management/config/app", icon: Cog },
+    {
+      name: "Application Preference",
+      path: "/management/app/preference",
+      icon: Settings2Icon,
+    },
     {
       name: "Whatsapp Session",
       path: "/management/config/whatsapp/session",

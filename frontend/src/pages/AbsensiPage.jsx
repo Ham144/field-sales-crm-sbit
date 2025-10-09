@@ -17,8 +17,10 @@ import {
   CheckCircle,
   AlertCircle,
   QrCodeIcon,
+  LucideFileWarning,
 } from "lucide-react";
 import Koordinat from "@/components/Koordinat";
+import { IconQuestionMark } from "@tabler/icons-react";
 
 const AbsensiPage = () => {
   const { id: flowTemplateId } = useParams();
@@ -301,7 +303,6 @@ const AbsensiPage = () => {
                   </label>
                 </button>
               </div>
-
               <div className="relative mb-4">
                 <Search
                   className="absolute left-3 top-3.5 text-gray-400"
@@ -315,7 +316,6 @@ const AbsensiPage = () => {
                   className="pl-10 pr-4 py-3 w-full border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-300 focus:border-blue-400 transition-colors"
                 />
               </div>
-
               {/* Customer Results */}
               <div className="max-h-80 overflow-y-auto">
                 {isPendingCustomerList ? (
@@ -356,10 +356,15 @@ const AbsensiPage = () => {
                               {customer?.visited && (
                                 <span className="text-green-500 text-sm">
                                   {" "}
-                                  (Tidak perlu visit)
+                                  (hari ini sudah)
                                 </span>
                               )}
                             </h3>
+                            {customer?.kondisiToko?.length > 0 && (
+                              <p className="text-sm text-gray-500">
+                                Laporan: {customer?.kondisiToko?.join(", ")}
+                              </p>
+                            )}
                             <p className="text-sm text-gray-500">
                               No: {customer.No}
                             </p>
@@ -444,6 +449,13 @@ const AbsensiPage = () => {
                   </div>
                 </div>
               )}
+              <div role="alert" className="alert mt-4 alert-warning">
+                <IconQuestionMark />
+                <span>
+                  hanya info: Kamu tidak bisa mengunjungi customer yang sama
+                  dalam waktu terlalu dekat
+                </span>
+              </div>
             </div>
           </div>
 

@@ -5,6 +5,8 @@ import FlowInstance from "../models/FlowInstance.model.js";
 import { printImage } from "../utils/printerUtilEscPOS.js";
 import bingkaiQR from "../utils/bingkaiQR.js";
 import axios from "axios";
+import checkSameCustomerAgain from "../utils/checkSameCustomerAgain.js";
+import Input from "../models/Input.model.js";
 
 const router = Router();
 router.post("/create", async (req, res) => {
@@ -815,6 +817,285 @@ router.post("/print-tspl-single/:No", async (req, res) => {
   }
 });
 
+router.get("/customer-gallery/:No", async (req, res) => {
+  const { No } = req.params;
+  const { page = 1 } = req.query;
+  try {
+    // First, find the customer by No
+    const customer = await Customer.findOne({ No }).select("_id No Name");
+    if (!customer) {
+      return res.json({
+        message: "Customer not found",
+        customerNo: No,
+        total: 0,
+        page: parseInt(page),
+      });
+    }
+
+    // Then find FlowInstances using the customer's _id
+    const flowInstances = await FlowInstance.find({
+      customer: customer._id,
+    })
+      .populate({
+        path: "flowTemplate",
+        select: "inputs", // Get the flow template inputs
+      })
+      .skip((page - 1) * 20)
+      .limit(20)
+      .lean();
+
+    // Extract images from all flow instances
+    const allImages = [];
+
+    flowInstances.forEach((flowInstance) => {
+      // Get the flow template inputs to understand the structure
+      const flowTemplateInputs = flowInstance.flowTemplate?.inputs || [];
+
+      // Check requestData for images
+      if (flowInstance.requestData) {
+        Object.keys(flowInstance.requestData).forEach((inputId) => {
+          const inputData = flowInstance.requestData[inputId];
+
+          // Find matching template input
+          const templateInput = flowTemplateInputs.find(
+            (input) => input._id.toString() === inputId
+          );
+          if (!templateInput) {
+            // If no template found, try to detect image data anyway
+
+            // Check if inputData contains image data
+            if (Array.isArray(inputData)) {
+              inputData.forEach((item, index) => {
+                if (item.values && Array.isArray(item.values)) {
+                  item.values.forEach((value, valueIndex) => {
+                    if (
+                      value &&
+                      typeof value === "string" &&
+                      (value.startsWith("data:image/") ||
+                        value.startsWith("http"))
+                    ) {
+                      allImages.push({
+                        src: value,
+                        title: `Gambar ${index + 1} - ${valueIndex + 1}`,
+                        flowInstanceTitle: flowInstance.instanceTitle,
+                        statusTitle: "Request Data",
+                        createdAt: flowInstance.createdAt,
+                        timeClockIn: flowInstance.timeClockIn,
+                      });
+                    }
+                  });
+                }
+              });
+            }
+            return; // Skip template-based processing
+          }
+
+          // Check if this input contains image data
+          if (templateInput && templateInput.tipe === "image" && inputData) {
+            console.log("Processing image input:", templateInput.title);
+
+            // Handle direct image data - check if it's array format
+            if (Array.isArray(inputData)) {
+              inputData.forEach((item, index) => {
+                console.log(`Processing array item ${index}:`, item);
+
+                if (item.values && Array.isArray(item.values)) {
+                  // Look for image data in values array
+                  item.values.forEach((value, valueIndex) => {
+                    console.log(
+                      `Checking value ${valueIndex}:`,
+                      typeof value,
+                      value?.substring(0, 50)
+                    );
+
+                    if (
+                      value &&
+                      typeof value === "string" &&
+                      (value.startsWith("data:image/") ||
+                        value.startsWith("http"))
+                    ) {
+                      console.log("Found image data!");
+                      allImages.push({
+                        src: value,
+                        title: `${templateInput.title || "Gambar"} - ${
+                          index + 1
+                        }`,
+                        flowInstanceTitle: flowInstance.instanceTitle,
+                        statusTitle: "Request Data",
+                        createdAt: flowInstance.createdAt,
+                        timeClockIn: flowInstance.timeClockIn,
+                      });
+                    }
+                  });
+                }
+              });
+            } else if (
+              typeof inputData === "string" &&
+              (inputData.startsWith("data:image/") ||
+                inputData.startsWith("http"))
+            ) {
+              console.log("Found direct string image data!");
+              // Direct string image data
+              allImages.push({
+                src: inputData,
+                title: templateInput.title || "Gambar",
+                flowInstanceTitle: flowInstance.instanceTitle,
+                statusTitle: "Request Data",
+                createdAt: flowInstance.createdAt,
+                timeClockIn: flowInstance.timeClockIn,
+              });
+            }
+          } else if (
+            templateInput &&
+            templateInput.tipe === "table" &&
+            templateInput.table?.keysType?.includes("image") &&
+            inputData
+          ) {
+            console.log("Processing table input:", templateInput.title);
+
+            // Table with image columns
+            if (Array.isArray(inputData)) {
+              inputData.forEach((row, rowIndex) => {
+                console.log(`Processing table row ${rowIndex}:`, row);
+
+                if (row.values && Array.isArray(row.values)) {
+                  templateInput.table.keys.forEach((key, keyIndex) => {
+                    if (
+                      templateInput.table.keysType[keyIndex] === "image" &&
+                      row.values[keyIndex] &&
+                      typeof row.values[keyIndex] === "string" &&
+                      (row.values[keyIndex].startsWith("data:image/") ||
+                        row.values[keyIndex].startsWith("http"))
+                    ) {
+                      console.log("Found table image data!");
+                      allImages.push({
+                        src: row.values[keyIndex],
+                        title: `${
+                          templateInput.title || "Gambar"
+                        } - ${key} - Row ${rowIndex + 1}`,
+                        flowInstanceTitle: flowInstance.instanceTitle,
+                        statusTitle: "Request Data",
+                        createdAt: flowInstance.createdAt,
+                        timeClockIn: flowInstance.timeClockIn,
+                      });
+                    }
+                  });
+                }
+              });
+            }
+          }
+        });
+      }
+
+      // Also check statuses for any additional images
+      flowInstance.statuses?.forEach((status) => {
+        if (status.requirementsData) {
+          flowTemplateInputs.forEach((templateInput) => {
+            const inputData = status.requirementsData[templateInput._id];
+
+            if (templateInput.tipe === "image" && inputData) {
+              // Direct image data
+              allImages.push({
+                src: inputData,
+                title: `${templateInput.title || "Gambar"} (${
+                  status.statusTitle
+                })`,
+                flowInstanceTitle: flowInstance.instanceTitle,
+                statusTitle: status.statusTitle,
+                createdAt: flowInstance.createdAt,
+                timeClockIn: flowInstance.timeClockIn,
+              });
+            } else if (
+              templateInput.tipe === "table" &&
+              templateInput.table?.keysType?.includes("image") &&
+              inputData
+            ) {
+              // Table with image columns
+              if (Array.isArray(inputData)) {
+                inputData.forEach((row, rowIndex) => {
+                  templateInput.table.keys.forEach((key, keyIndex) => {
+                    if (
+                      templateInput.table.keysType[keyIndex] === "image" &&
+                      row[key]
+                    ) {
+                      allImages.push({
+                        src: row[key],
+                        title: `${templateInput.title} - ${key} - Row ${
+                          rowIndex + 1
+                        } (${status.statusTitle})`,
+                        flowInstanceTitle: flowInstance.instanceTitle,
+                        statusTitle: status.statusTitle,
+                        createdAt: flowInstance.createdAt,
+                        timeClockIn: flowInstance.timeClockIn,
+                      });
+                    }
+                  });
+                });
+              }
+            }
+          });
+        }
+      });
+    });
+    // Sort by creation date (newest first)
+    allImages.sort(
+      (a, b) =>
+        new Date(b.createdAt || b.timeClockIn) -
+        new Date(a.createdAt || a.timeClockIn)
+    );
+
+    return res.json({
+      message: "Gallery data retrieved successfully",
+      data: allImages,
+      total: allImages.length,
+      page: parseInt(page),
+    });
+  } catch (error) {
+    console.error("Error in customer-gallery:", error);
+    return res.status(400).json({ message: error.message });
+  }
+});
+
+router.post("/laporan/push/:No", async (req, res) => {
+  try {
+    const { No } = req.params;
+    const { laporan } = req.body;
+
+    if (!laporan || typeof laporan !== "string") {
+      return res.status(400).json({ message: "laporan harus string" });
+    }
+
+    const customer = await Customer.findOne({ No });
+    if (!customer) {
+      return res.status(404).json({ message: "Customer tidak ditemukan" });
+    }
+
+    // Pastikan kondisiToko selalu berupa array
+    if (!Array.isArray(customer.kondisiToko)) {
+      customer.kondisiToko = customer.kondisiToko
+        ? [String(customer.kondisiToko)]
+        : [];
+    }
+
+    const exists = customer.kondisiToko.includes(laporan);
+    if (exists) {
+      customer.kondisiToko = customer.kondisiToko.filter((k) => k !== laporan);
+    } else {
+      customer.kondisiToko.push(laporan);
+    }
+
+    await customer.save();
+
+    return res.json({
+      message: "success",
+      data: customer.kondisiToko,
+    });
+  } catch (err) {
+    return res.status(500).json({ message: err.message });
+  }
+});
+
+//yang ringan saja, pisahkan yang berat
 router.get("/customer-detail/:no", async (req, res) => {
   const { no } = req.params;
   const customer = await Customer.findOne({ No: no });
@@ -847,6 +1128,86 @@ router.get("/customer-detail/:no", async (req, res) => {
   };
 
   return res.json(customerDetail);
+});
+
+//collect so dari be .24 & putOrder tipe. dan aggregate berapa qty nya
+router.get("/history-so-customer/:No", async (req, res) => {
+  const { No } = req.params;
+  try {
+    // 1) Resolve customer by No
+    const customer = await Customer.findOne({ No }).select("_id No Name");
+    if (!customer) {
+      return res.status(404).json({ message: "Customer tidak ditemukan" });
+    }
+
+    // 2) Find completed FlowInstances for this customer (lean for speed)
+    const flowInstances = await FlowInstance.find({
+      customer: customer._id,
+      overallStatus: "completed",
+    })
+      .select("requestData instanceTitle createdAt")
+      .lean();
+
+    // 3) Parse requestData like customer-gallery style (without relying on template)
+    const mapByItemNo = new Map(); // key: values[0]
+    let totalQty = 0;
+
+    for (const inst of flowInstances) {
+      const rd = inst?.requestData;
+      if (!rd || typeof rd !== "object") continue;
+
+      for (const inputId of Object.keys(rd)) {
+        const raw = rd[inputId];
+        if (!raw) continue;
+
+        // Normalize to rows: array of { values: [...] }
+        let rows = [];
+        if (Array.isArray(raw)) {
+          rows = raw.filter((r) => r && Array.isArray(r.values));
+        } else if (raw && typeof raw === "object") {
+          if (Array.isArray(raw.tableData)) {
+            rows = raw.tableData.filter((r) => r && Array.isArray(r.values));
+          } else {
+            rows = Object.values(raw).filter(
+              (r) => r && Array.isArray(r.values)
+            );
+          }
+        }
+
+        for (const row of rows) {
+          const values = row.values || [];
+          const itemNo = values[0];
+          const brand = values[1];
+          const description = values[2];
+          const qtyNum = Number(values[3]) || 0;
+          if (!itemNo || qtyNum === 0) continue;
+
+          const agg = mapByItemNo.get(itemNo) || {
+            itemNo,
+            brand,
+            description,
+            qty: 0,
+          };
+          agg.qty += qtyNum;
+          mapByItemNo.set(itemNo, agg);
+          totalQty += qtyNum;
+        }
+      }
+    }
+
+    const data = Array.from(mapByItemNo.values()).sort((a, b) =>
+      a.itemNo.localeCompare(b.itemNo)
+    );
+
+    return res.json({
+      message: "success",
+      data,
+      total: data.length,
+      totalQty,
+    });
+  } catch (error) {
+    return res.status(400).json({ message: error.message });
+  }
 });
 
 export default router;

@@ -12,6 +12,7 @@ import {
   CheckCircle2,
   Check,
   Search,
+  Target,
 } from "lucide-react";
 import { APP_DESC, APP_NAME } from "@/api/constant";
 import { useNavigate } from "react-router-dom";
@@ -134,6 +135,13 @@ const Home = () => {
       icon: <Route className="w-6 h-6" />,
       color: "bg-yellow-400100 text-yellow-600",
       path: "/agenda/create",
+    },
+    {
+      title: "Atur Target Individu",
+      description: "Lihat dan atur Target Individu yang telah dibuat",
+      icon: <Target className="w-6 h-6" />,
+      color: "bg-black text-yellow-600",
+      path: "/individu-target",
     },
 
     {
