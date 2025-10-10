@@ -4,6 +4,7 @@
 */
 
 import mongoose from "mongoose";
+import { userSchema } from "./FlowInstance.model.js";
 
 const applicationSettingsSchema = new mongoose.Schema({
   org: {
@@ -18,12 +19,7 @@ const applicationSettingsSchema = new mongoose.Schema({
     required: true,
     default: 28,
   },
-  SMDManagement: [
-    {
-      email: String,
-      username: String,
-    },
-  ],
+  SMDManagement: [userSchema],
 });
 
 const ApplicationSettings = mongoose.model(

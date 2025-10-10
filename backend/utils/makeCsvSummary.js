@@ -4,8 +4,10 @@ import Customer from "../models/Customer.model.js";
 import Agenda from "../models/Agenda.model.js";
 import IndividuTarget from "../models/IndividuTarget.model.js";
 import { userService } from "../utils/userServices.js";
+import path from "path";
+import fs from "fs";
 
-const makeCsvSummary = async () => {
+const makeCsvSummary = async ({org}) => {
   try {
     console.log("🚀 Starting CSV Summary generation...");
 
@@ -14,14 +16,6 @@ const makeCsvSummary = async () => {
     const startOfDay = new Date(today.setHours(0, 0, 0, 0));
     const endOfDay = new Date(today.setHours(23, 59, 59, 999));
 
-    console.log("📅 Date range:", { startOfDay, endOfDay });
-
-    // ========================================
-    // OVERVIEW SECTION
-    // ========================================
-    console.log("📊 Generating overview data...");
-
-    // 1. Jumlah kunjungan hari ini
     const totalVisitsToday = await FlowInstance.countDocuments({
       createdAt: {
         $gte: startOfDay,

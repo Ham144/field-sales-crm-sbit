@@ -40,7 +40,7 @@
 [x] fix: foto tidak muncul karena ambil langsung dari be yg masih http
 [x] add: fitur target individu
 [x] add: kirim csv ke email untuk rangkuman target kunjungan tiap SMD, yang berisikan [DurationStamp satu hari, data clock-in, jumlah kunjungan tercapai dan target kunjungan, produk yang SO qty jika ada]
-[] add: whatsapp otp login
+[x] add: whatsapp otp login
 [] add: fitur print QR customer massal tsc printer
 [tunda] add: fitur promo hanya untuk di apply dan tampil contekan, tidak mempengaruhi apa apa
 

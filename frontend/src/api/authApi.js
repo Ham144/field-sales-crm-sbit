@@ -1,5 +1,4 @@
 import axiosInstance from "./axiosInstance";
-import { NODE_ENV } from "./constant";
 
 //login LDAP
 export const loginLdap = async (body) => {
@@ -38,8 +37,12 @@ export const getUserInfo = async () => {
   }
 };
 
-export const getAllAccount = async () => {
-  const response = await axiosInstance.get(`/so/api/auth/getAllAccount`);
+export const getAllAccount = async ({ username }) => {
+  const params = new URLSearchParams();
+  params.append("username", username);
+  const response = await axiosInstance.get(`/so/api/auth/getAllAccount`, {
+    params,
+  });
   return response.data;
 };
 

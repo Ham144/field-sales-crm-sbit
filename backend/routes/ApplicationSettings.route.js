@@ -4,15 +4,28 @@ import ApplicationSettings from "../models/ApplicationSettings.model.js";
 const router = Router();
 
 router.put("/updateSetting", async (req, res) => {
-  const { days } = req.body;
+  const { days, SMDManagement } = req.body;
 
   try {
     let applicationSetting = await ApplicationSettings.findOne({
       org: req.user.org,
     });
 
+    // Jika tidak ada setting, buat baru
+    if (!applicationSetting) {
+      applicationSetting = await ApplicationSettings.create({
+        org: req.user.org,
+        days: 28,
+        SMDManagement: [],
+      });
+    }
+
     if (typeof days === "number") {
       applicationSetting.days = days;
+    }
+
+    if (typeof SMDManagement === "object") {
+      applicationSetting.SMDManagement = SMDManagement;
     }
 
     await applicationSetting.save();
@@ -34,6 +47,7 @@ router.get("/", async (req, res) => {
     //initialize
     applicationSetting = await ApplicationSettings.create({
       org: req.user.org,
+      SMDManagement: [],
     });
   }
 

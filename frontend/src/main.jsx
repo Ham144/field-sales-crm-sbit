@@ -10,7 +10,6 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import Profile from "./pages/Profile.jsx";
 import NotFound from "./pages/not-found.jsx";
 import LevelWrapper from "./components/LevelWrapper";
-import UserManagement from "./pages/UserManagement";
 import Config from "./pages/Config";
 import InventoryManagement from "./pages/InventoryManagement";
 import KunjunganPage from "./pages/KunjunganPage";
@@ -106,7 +105,6 @@ const router = createBrowserRouter(
         <Route path="/overdue/downloader" element={<OverdueDownloader />} />
         <Route path="/download/so/data" element={<DownloadSoPage />} />
         {/* menu IT and admin */}
-        <Route path="/management/user" element={<UserManagement />} />
         <Route path="/management/customer" element={<CustomerManagement />} />
         <Route path="/management/config/app" element={<Config />} />
         <Route

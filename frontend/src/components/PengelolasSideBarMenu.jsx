@@ -12,8 +12,6 @@ import {
   ShoppingBag,
   Warehouse,
   Package,
-  CogIcon,
-  CrownIcon,
   Link2Icon,
   Settings2Icon,
 } from "lucide-react";
@@ -33,7 +31,6 @@ export default function PengelolaSideBarMenu({ children }) {
       path: "/management/sourceData/options",
       icon: List,
     },
-    { name: "User Manager", path: "/management/user", icon: Users2 },
     { name: "Customer Manager", path: "/management/customer", icon: Warehouse },
     { name: "Config Manager", path: "/management/config/app", icon: Cog },
     {

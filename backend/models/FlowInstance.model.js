@@ -4,7 +4,6 @@ export const userSchema = {
   username: String,
   _id: String,
   email: String,
-  description: String,
 };
 
 const flowInstanceSchema = new mongoose.Schema(

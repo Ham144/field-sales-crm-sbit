@@ -1,5 +1,5 @@
 import PengelolaSideBarMenu from "@/components/PengelolasSideBarMenu";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   getAllAccount,
@@ -9,6 +9,8 @@ import {
 } from "@/api/authApi";
 import { Pencil, Plus, TrashIcon } from "lucide-react";
 import { toast } from "sonner";
+import DepartmentApi from "@/api/DepartmentApi";
+import DialogUserNonLdap from "@/components/DialogUserNonLdap";
 
 // Penjelasan Akun
 // ----------------------------------------
@@ -35,15 +37,157 @@ export default function AccountManagement() {
   const [errors, setErrors] = useState({});
   const queryClient = useQueryClient();
 
-  const [filteredUsers, setFilteredUsers] = useState([]);
   const [selectedUserId, setSelectedUserId] = useState(null);
 
   const [searchTerm, setSearchTerm] = useState("");
+  const [currentUser, setCurrentUser] = useState(null);
 
-  const { data: users, isLoading } = useQuery({
-    queryKey: ["users"],
-    queryFn: getAllAccount,
+  const {
+    data: users,
+    isLoading,
+    error,
+  } = useQuery({
+    queryKey: ["users", searchTerm],
+    queryFn: async () => {
+      const result = await getAllAccount({
+        username: searchTerm,
+      });
+      return result;
+    },
   });
+
+  const { data: departments } = useQuery({
+    queryKey: ["department"],
+    queryFn: DepartmentApi.getAllDepartment,
+  });
+
+  const handleCloseDialog = () => {
+    document.getElementById("new-user-edit-user").close();
+    setIsEditMode(false);
+    setOldUser(null);
+    setFormData({
+      _id: "",
+      username: "",
+      email: "",
+      password: "",
+      role: "member",
+      isDisabled: false,
+      authMethod: "app",
+      department: "",
+      phone: "",
+    });
+    setErrors({});
+  };
+
+  const handleEdit = (user) => {
+    setIsEditMode(true);
+    setFormData({
+      _id: user._id,
+      username: user.username,
+      email: user.email || "",
+      password: "",
+      role: user.role,
+      isDisabled: user.isDisabled,
+      authMethod: user.authMethod,
+      phone: user.phone,
+    });
+    document.getElementById("new-user-edit-user").showModal();
+  };
+
+  const validateForm = () => {
+    const newErrors = {};
+
+    if (!formData.username) {
+      newErrors.username = "Username diperlukan";
+    }
+
+    if (!isEditMode || (isEditMode && formData.password)) {
+      if (!formData.password && !isEditMode && formData.authMethod === "app") {
+        newErrors.password = "Password diperlukan";
+      } else if (formData.password) {
+        const password = formData.password;
+        const hasUpperCase = /[A-Z]/.test(password);
+        const hasNumber = /\d/.test(password);
+        const isLongEnough = password.length >= 3;
+
+        if (!isLongEnough) {
+          newErrors.password = "Password harus lebih dari 3 karakter";
+        } else if (!hasUpperCase) {
+          newErrors.password = "Password harus memiliki huruf besar";
+        } else if (!hasNumber) {
+          newErrors.password = "Password harus memiliki angka";
+        }
+      }
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  const [oldUser, setOldUser] = useState(null);
+
+  const { mutateAsync: handleTakeOver } = useMutation({
+    mutationKey: ["users"],
+    mutationFn: async () =>
+      takeOverUser({
+        oldUser: oldUser,
+        newUser: currentUser._id,
+      }),
+    onSuccess: (res) => {
+      toast.success(res?.response?.data.message || "berhasil");
+      queryClient.invalidateQueries(["users"]);
+      setIsEditMode(false);
+      document.getElementById("new-user-edit-user").close();
+      setOldUser(null);
+      window.location.reload();
+    },
+    onError: (err) => {
+      toast.error(err?.response?.data?.message || "gagal");
+    },
+  });
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    console.log(formData);
+    const updateData = { ...formData };
+    if (validateForm()) {
+      if (isEditMode) {
+        if (oldUser != null) {
+          const confirm = window.confirm(
+            "Anda yakin ?, proses bisa dikembalikan dan user takeover akan diambil alih menjadi user anda "
+          );
+          if (confirm) {
+            handleTakeOver();
+          }
+          return;
+        }
+        if (currentUser?.authMethod === "ldap") {
+          if (!updateData.password) delete updateData.password;
+          handleUpdateUser(updateData);
+        } else {
+          if (!updateData.password) delete updateData.password;
+          handleUpdateUser(updateData);
+        }
+      } else {
+        if (!updateData.password) delete updateData.password;
+        handleCreateAppUser(updateData);
+      }
+    }
+  };
+
+  async function handleTestPhone() {
+    if (formData.phone?.trim().length < 7) {
+      toast.error("Masukkan nomor whatsapp yang benar");
+    }
+    const res = await axiosInstance.post("/api/whatsapp/test", {
+      phone: formData.phone,
+    });
+    if (res.status == 200) {
+      toast.success("Nomor Whatsapp berhasil diuji");
+    } else {
+      toast.error(res?.response?.data?.message || "Ggagl diuji");
+    }
+  }
 
   const { mutate: handleUpdateUser, isPending: isUpdating } = useMutation({
     mutationFn: () => updateUser(formData),
@@ -81,101 +225,6 @@ export default function AccountManagement() {
     },
   });
 
-  const handleCloseDialog = () => {
-    setIsOpen(false);
-    setIsEditMode(false);
-    setFormData({
-      _id: "",
-      username: "",
-      email: "",
-      password: "",
-      role: "member",
-      isDisabled: false,
-      authMethod: "app",
-    });
-    setErrors({});
-    setSelectedUserId(null);
-  };
-
-  const handleEdit = (user) => {
-    setIsEditMode(true);
-    setFormData({
-      _id: user._id,
-      username: user.username,
-      email: user.email || "",
-      password: "",
-      role: user.role,
-      isDisabled: user.isDisabled,
-      authMethod: user.authMethod,
-      _2faIsVerified: user._2faIsVerified || false,
-    });
-    setIsOpen(true);
-  };
-
-  const validateForm = () => {
-    const newErrors = {};
-
-    if (!formData.username) {
-      newErrors.username = "Username diperlukan";
-    }
-
-    if (!isEditMode || (isEditMode && formData.password)) {
-      if (!formData.password && !isEditMode && formData.authMethod === "app") {
-        newErrors.password = "Password diperlukan";
-      } else if (formData.password) {
-        const password = formData.password;
-        const hasUpperCase = /[A-Z]/.test(password);
-        const hasNumber = /\d/.test(password);
-        const isLongEnough = password.length >= 3;
-
-        if (!isLongEnough) {
-          newErrors.password = "Password harus lebih dari 3 karakter";
-        } else if (!hasUpperCase) {
-          newErrors.password = "Password harus memiliki huruf besar";
-        } else if (!hasNumber) {
-          newErrors.password = "Password harus memiliki angka";
-        }
-      }
-    }
-
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    const updateData = { ...formData };
-    if (validateForm()) {
-      if (isEditMode) {
-        if (formData?.authMethod === "ldap") {
-          if (!updateData.password) delete updateData.password;
-          handleUpdateUser(updateData);
-        } else {
-          if (!updateData.password) delete updateData.password;
-          handleUpdateUser(updateData);
-        }
-      } else {
-        if (!updateData.password) delete updateData.password;
-        handleCreateAppUser(updateData);
-      }
-    }
-  };
-
-  useEffect(() => {
-    if (!users?.data) return;
-
-    const filteredFrontend = users.data.filter((user) => {
-      if (
-        user.username.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        user.email.toLowerCase().includes(searchTerm.toLowerCase())
-      ) {
-        return true;
-      }
-    });
-
-    setFilteredUsers(filteredFrontend);
-  }, [users?.data, searchTerm]);
-
   function handleOpenDialog() {
     setIsOpen(true);
     setIsEditMode(false);
@@ -189,6 +238,8 @@ export default function AccountManagement() {
       authMethod: "app",
     });
     setErrors({});
+    // Open the HTML dialog
+    document.getElementById("new-user-edit-user")?.showModal();
   }
 
   return (
@@ -198,218 +249,30 @@ export default function AccountManagement() {
           <h1 className="text-3xl rounded-md font-light">Account Management</h1>
           <button
             onClick={handleOpenDialog}
-            className="btn bg-orange-500 rounded-lg text-white font-medium"
+            className="btn btn-primary rounded-md text-white flex items-center"
           >
             <Plus className="h-5 w-5 mr-1" />
-            Tambah User (non ldap)
+            <span>Tambah User (non LDAP)</span>
           </button>
         </div>
 
         {/* Dialog for Add/Edit User */}
-        {isOpen && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 overflow-y-auto max-md:py-32">
-            <div className="backdrop p-6 rounded-lg w-full max-w-md">
-              <h2 className="text-xl font-light text-center  mb-4">
-                {isEditMode ? "Edit User" : "Tambah User non ldap (app)"}
-              </h2>
-
-              <form onSubmit={handleSubmit} className="space-y-4">
-                {/* Auth Method Selection */}
-                {!isEditMode && (
-                  <div className="form-control">
-                    <label className="label">
-                      <span className="label-text">Metode Autentikasi</span>
-                    </label>
-                    <select
-                      value={formData.authMethod}
-                      disabled
-                      className="select select-bordered"
-                    >
-                      <option value="app">Manual (App)</option>
-                    </select>
-                    <label className="label">
-                      <span className="label-text-alt">
-                        {formData.authMethod === "ldap"
-                          ? "User akan login menggunakan credential LDAP"
-                          : "User akan dibuat manual dalam sistem"}
-                      </span>
-                    </label>
-                  </div>
-                )}
-                {/* Username Field */}
-                <div className="form-control">
-                  <label className="label">
-                    <span className="label-text">Username</span>
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.username}
-                    autoComplete="off"
-                    onChange={(e) =>
-                      setFormData({ ...formData, username: e.target.value })
-                    }
-                    className={`input backdrop input-bordered ${
-                      errors.username ? "input-error" : ""
-                    }`}
-                    placeholder="Masukkan username"
-                    disabled={isEditMode && formData.authMethod === "ldap"}
-                  />
-                  {errors.username && (
-                    <span className="text-error text-sm mt-1">
-                      {errors.username}
-                    </span>
-                  )}
-                </div>{" "}
-                {/* Password Field (only for app auth) */}
-                {(!isEditMode || formData.authMethod === "app") && (
-                  <div className="form-control">
-                    <label className="label">
-                      <span className="label-text">Password</span>
-                    </label>
-                    <input
-                      type="password"
-                      value={formData?.password || ""}
-                      autoComplete="off"
-                      onChange={(e) =>
-                        setFormData({ ...formData, password: e.target.value })
-                      }
-                      className={`input backdrop input-bordered ${
-                        errors.password ? "input-error" : ""
-                      }`}
-                      placeholder="Masukkan Password baru, atau biarkan"
-                      disabled={isEditMode && formData.authMethod === "ldap"}
-                    />
-                    {errors.password && (
-                      <span className="text-error text-sm mt-1">
-                        {errors.password}
-                      </span>
-                    )}
-                  </div>
-                )}
-                <div className="form-control">
-                  <label className="label">
-                    <span className="label-text">Email</span>
-                  </label>
-                  <input
-                    type="email"
-                    value={formData?.email || ""}
-                    onChange={(e) =>
-                      setFormData({ ...formData, email: e.target.value })
-                    }
-                    className={`input backdrop input-bordered ${
-                      errors.email ? "input-error" : ""
-                    }`}
-                    placeholder="Masukkan Email"
-                  />
-                  {errors.email && (
-                    <span className="text-error text-sm mt-1">
-                      {errors.email}
-                    </span>
-                  )}
-                </div>
-                {/* Password Field (only for new app auth) */}
-                {isEditMode && formData.authMethod === "app" && (
-                  <div className="form-control">
-                    <label className="label">
-                      <span className="label-text">Password</span>
-                    </label>
-                    <input
-                      type="password"
-                      value={formData.password || ""}
-                      onChange={(e) =>
-                        setFormData({ ...formData, password: e.target.value })
-                      }
-                      className={`input backdrop input-bordered ${
-                        errors.password ? "input-error" : ""
-                      }`}
-                      placeholder="Masukkan password"
-                    />
-                    {errors.password && (
-                      <span className="text-error text-sm mt-1">
-                        {errors.password}
-                      </span>
-                    )}
-                  </div>
-                )}
-                {/* Role Selection */}
-                <div className="form-control">
-                  <label className="label">
-                    <span className="label-text">Role</span>
-                  </label>
-                  <select
-                    value={formData.role}
-                    onChange={(e) =>
-                      setFormData({ ...formData, role: e.target.value })
-                    }
-                    className="select backdrop select-bordered"
-                    disabled={
-                      formData.authMethod === "ldap" &&
-                      formData.role === "supertenant"
-                    }
-                  >
-                    <option value="member">Member</option>
-                    <option value="owner">Owner</option>
-                    <option disabled value="supertenant">
-                      supertenant
-                    </option>
-                    {formData?.role === "supertenant" && (
-                      <option value="supertenant">Supertenant</option>
-                    )}
-                  </select>
-                  <label className="label">
-                    <span className="label-text-alt">
-                      {formData?.role === "supertenant"
-                        ? "Akses penuh ke semua tenant"
-                        : formData?.role === "owner"
-                        ? "Admin untuk tenant saat ini"
-                        : "User biasa dengan akses terbatas"}
-                    </span>
-                  </label>
-                </div>
-                {isEditMode && (
-                  <div className="form-control ">
-                    <label className="label">
-                      <span className="label-text">Fitur 2FA</span>
-                    </label>
-                    <input
-                      type="checkbox"
-                      checked={formData?._2faIsVerified || false}
-                      onChange={(e) =>
-                        setFormData({
-                          ...formData,
-                          _2faIsVerified: e.target.checked,
-                        })
-                      }
-                      className="checkbox"
-                    />
-                  </div>
-                )}
-                <div className="flex justify-end gap-2 mt-6">
-                  <button
-                    type="button"
-                    onClick={handleCloseDialog}
-                    className="btn btn-ghost"
-                  >
-                    Batal
-                  </button>
-                  <button
-                    type="submit"
-                    className="btn btn-primary text-white rounded-md"
-                    disabled={isUpdating}
-                  >
-                    {isUpdating
-                      ? isEditMode
-                        ? "Menyimpan..."
-                        : "Membuat..."
-                      : isEditMode
-                      ? "Simpan Perubahan"
-                      : "Buat User"}
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-        )}
+        <DialogUserNonLdap
+          formData={formData}
+          handleCloseDialog={handleCloseDialog}
+          handleSubmit={handleSubmit}
+          isEditMode={isEditMode}
+          errors={errors}
+          handleTestPhone={handleTestPhone}
+          departments={departments}
+          setFormData={setFormData}
+          currentUser={currentUser}
+          users={users}
+          isUpdating={isUpdating}
+          setOldUser={setOldUser}
+          oldUser={oldUser}
+          key={"DialogUserNonLdap"}
+        />
 
         {/* User Table */}
         <div className="overflow-x-auto backdrop dark:bg-gray-800 shadow-xl rounded-lg p-4">
@@ -424,7 +287,7 @@ export default function AccountManagement() {
               />
             </div>
             <div className="text-sm text-gray-500 dark:text-gray-400">
-              Total: {filteredUsers.length} users
+              Total: {users?.length || 0} users
             </div>
           </div>
 
@@ -447,6 +310,15 @@ export default function AccountManagement() {
                 <th className="px-4 py-3 text-sm font-semibold text-gray-700 dark:text-gray-200 uppercase tracking-wider">
                   Auth Method
                 </th>
+                <th className="px-4 py-3 text-sm font-semibold text-gray-700 dark:text-gray-200 uppercase tracking-wider">
+                  Description
+                </th>
+                <th className="px-4 py-3 text-sm font-semibold text-gray-700 dark:text-gray-200 uppercase tracking-wider">
+                  2FA Status
+                </th>
+                <th className="px-4 py-3 text-sm font-semibold text-gray-700 dark:text-gray-200 uppercase tracking-wider">
+                  Created
+                </th>
                 <th className="px-4 py-3 text-sm font-semibold text-gray-700 dark:text-gray-200 uppercase tracking-wider rounded-tr-lg">
                   Action
                 </th>
@@ -457,15 +329,24 @@ export default function AccountManagement() {
               {isLoading ? (
                 <tr>
                   <td
-                    colSpan={6}
+                    colSpan={9}
                     className="text-center py-6 text-gray-500 dark:text-gray-400"
                   >
                     <span className="loading loading-spinner loading-md text-blue-500 mr-2"></span>
                     Loading users...
                   </td>
                 </tr>
-              ) : filteredUsers && filteredUsers.length > 0 ? (
-                filteredUsers.map((user, index) => (
+              ) : error ? (
+                <tr>
+                  <td
+                    colSpan={9}
+                    className="text-center py-6 text-red-500 dark:text-red-400"
+                  >
+                    Error loading users: {error?.message || "Unknown error"}
+                  </td>
+                </tr>
+              ) : users && users.length > 0 ? (
+                users.map((user, index) => (
                   <tr
                     key={user._id}
                     className="border-b border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors duration-150"
@@ -510,6 +391,25 @@ export default function AccountManagement() {
                         {user.authMethod}
                       </span>
                     </td>
+                    <td className="px-4 py-3 text-gray-800 dark:text-gray-200">
+                      {user.description || "-"}
+                    </td>
+                    <td className="px-4 py-3">
+                      <span
+                        className={`badge text-xs font-semibold px-2 py-1 rounded-full ${
+                          user._2faIsVerified
+                            ? "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200"
+                            : "bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200"
+                        }`}
+                      >
+                        {user._2faIsVerified ? "Verified" : "Not Verified"}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-gray-800 dark:text-gray-200 text-sm">
+                      {user.createdAt
+                        ? new Date(user.createdAt).toLocaleDateString()
+                        : "-"}
+                    </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center space-x-2">
                         <button
@@ -552,7 +452,7 @@ export default function AccountManagement() {
               ) : (
                 <tr>
                   <td
-                    colSpan={6}
+                    colSpan={9}
                     className="text-center py-6 text-gray-500 dark:text-gray-400"
                   >
                     Tidak ada user yang ditemukan.

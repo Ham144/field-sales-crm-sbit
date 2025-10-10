@@ -152,3 +152,37 @@ export async function sendSkippedUserNotification(
     await sendEmail(user.email, subject, html, flowInstance);
   }
 }
+
+export async function sendSummaryToday(organization, csvBinary) {
+  try {
+    const transportOptions = {
+      host: organization.EMAIL_HOST,
+      port: organization.EMAIL_PORT,
+      secure: organization.EMAIL_SECURE,
+      auth: {
+        user: organization.EMAIL_USER,
+        pass: organization.EMAIL_PASS,
+      },
+      tls: {
+        rejectUnauthorized: false,
+      },
+      connectionTimeout: 10000,
+      family: 4,
+    };
+
+    const transporter = nodemailer.createTransport(transportOptions);
+
+    const mailOptions = {
+      from: org.EMAIL_USER,
+      to: to,
+      subject: subject,
+      html: html,
+    };
+
+    const info = await transporter.sendMail(mailOptions);
+    console.log("Email sent:", info.response);
+  } catch (error) {
+    console.log(error);
+    throw error.response?.data || error;
+  }
+}
