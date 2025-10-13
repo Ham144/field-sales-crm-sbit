@@ -20,10 +20,11 @@ const OverduePage = () => {
   const { userInfo } = useUserInfo();
 
   useEffect(() => {
-    if (userInfo?.description == "SALES") {
+    console.log(userInfo);
+    if (userInfo?.description.startsWith("SALES")) {
       navigate("/not-found");
     }
-  }, [userInfo]);
+  }, []);
 
   const skip = (page - 1) * limit;
 

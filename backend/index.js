@@ -31,7 +31,7 @@ if (!fs.existsSync(uploadPath)) {
 const isProduction = process.env.NODE_ENV === "production";
 
 const corsOrigin = isProduction
-  ? [""]
+  ? [process.env.FRONTEND_BASE_URL_PROD]
   : ["https://192.168.169.12", "https://192.168.169.12:1991"];
 
 const app = express();

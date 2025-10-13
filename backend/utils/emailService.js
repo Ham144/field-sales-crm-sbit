@@ -119,12 +119,6 @@ export async function sendApprovalRequestEmail(
   }
 }
 
-/**
- * Generates and sends a notification to users who were skipped in an approval step.
- * @param {Array<{email: string, username: string}>} skippedUsers - An array of user objects who were skipped.
- * @param {object} flowInstance - The flow instance document.
- * @param {string} approverName - The name of the user who completed the action.
- */
 export async function sendSkippedUserNotification(
   skippedUsers,
   flowInstance,
@@ -153,7 +147,14 @@ export async function sendSkippedUserNotification(
   }
 }
 
-export async function sendSummaryToday(organization, csvBinary) {
+export async function sendSummaryToday({
+  organization,
+  csvBinary,
+  to,
+  subject,
+  fileName,
+  attachmentPath,
+}) {
   try {
     const transportOptions = {
       host: organization.EMAIL_HOST,
@@ -172,15 +173,29 @@ export async function sendSummaryToday(organization, csvBinary) {
 
     const transporter = nodemailer.createTransport(transportOptions);
 
+    const attachments = [];
+    if (attachmentPath) {
+      attachments.push({
+        filename: fileName || "summary.xlsx",
+        path: attachmentPath,
+      });
+    } else if (csvBinary) {
+      attachments.push({
+        filename: fileName || "summary.xlsx",
+        content: csvBinary,
+      });
+    }
+
     const mailOptions = {
-      from: org.EMAIL_USER,
-      to: to,
-      subject: subject,
-      html: html,
+      from: organization.EMAIL_USER,
+      to,
+      subject,
+      html: `<p>Terlampir file summary hari ini.</p>`,
+      attachments,
     };
 
-    const info = await transporter.sendMail(mailOptions);
-    console.log("Email sent:", info.response);
+    await transporter.sendMail(mailOptions);
+    console.log("today's summary " + organization.organizationName + " sent");
   } catch (error) {
     console.log(error);
     throw error.response?.data || error;

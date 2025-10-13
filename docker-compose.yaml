@@ -23,7 +23,7 @@ services:
     build:
       context: ./frontend
       args:
-        VITE_BACKEND_URL: https://192.168.169.12
+        VITE_BACKEND_URL: https://s-bit.muara.co.id
         VITE_NODE_ENV: production
     container_name: frontend
     restart: always

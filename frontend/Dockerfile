@@ -20,8 +20,6 @@ FROM nginx:alpine
 COPY --from=build /app/dist /usr/share/nginx/html
 
 COPY ./nginx.conf /etc/nginx/conf.d/default.conf
-COPY ./certs/selfsigned.crt /etc/ssl/certs/selfsigned.crt
-COPY ./certs/selfsigned.key /etc/ssl/certs/selfsigned.key
 
 EXPOSE 443
 CMD ["nginx", "-g", "daemon off;"]

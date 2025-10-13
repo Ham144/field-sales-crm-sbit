@@ -1,12 +1,16 @@
 // Set NODE_ENV berdasarkan kondisi
-export const NODE_ENV = import.meta.env.VITE_NODE_ENV ?? "development"; //nyimpan token di localStorage
+const hostname = window?.location?.hostname;
+
+export const NODE_ENV =
+  hostname === "s-bit.muara.co.id" ? "production" : "development";
+
 // export const NODE_ENV = "mobile"; //nyimpan token di cookie
 // export const NODE_ENV = "mobile";//nyimpan token dengan localStorage
 // const NODE_ENV = "production";
 
 //Final BASE_URL - selalu gunakan IP server karena backend hanya ada di sana
 export const BASE_URL =
-  import.meta.env.VITE_BACKEND_URL ?? "https://192.168.169.12:1991";
+  NODE_ENV == "production" ? "" : "";
 export let siteKeyCloudflare = "0x4AAAAAABm0ajGlobtbdIIR";
 
 export const APP_NAME = "SMD Web-app";

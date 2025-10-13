@@ -402,28 +402,31 @@ const SoLangsungPage = () => {
                 <div className="bg-white p-3 rounded-lg border border-indigo-100">
                   <p className="text-xs text-indigo-500">Balance</p>
                   <p className="font-semibold text-indigo-900">
-                    Rp{" "}
-                    {new Intl.NumberFormat("id-ID").format(
-                      parseInt(salesOrder.customer.Balance || "0")
-                    )}
+                    {typeof salesOrder.customer.Balance === "string"
+                      ? salesOrder.customer.Balance
+                      : `Rp ${new Intl.NumberFormat("id-ID").format(
+                          parseInt(salesOrder.customer.Balance || "0")
+                        )}`}
                   </p>
                 </div>
                 <div className="bg-white p-3 rounded-lg border border-indigo-100">
                   <p className="text-xs text-indigo-500">Balance Due</p>
                   <p className="font-semibold text-indigo-900">
-                    Rp{" "}
-                    {new Intl.NumberFormat("id-ID").format(
-                      parseInt(salesOrder.customer.Balance_Due || "0")
-                    )}
+                    {typeof salesOrder.customer.Balance_Due === "string"
+                      ? salesOrder.customer.Balance_Due
+                      : `Rp ${new Intl.NumberFormat("id-ID").format(
+                          parseInt(salesOrder.customer.Balance_Due || "0")
+                        )}`}
                   </p>
                 </div>
                 <div className="bg-white p-3 rounded-lg border border-indigo-100">
                   <p className="text-xs text-indigo-500">Credit Limit</p>
                   <p className="font-semibold text-indigo-900">
-                    Rp{" "}
-                    {new Intl.NumberFormat("id-ID").format(
-                      parseInt(salesOrder.customer.Credit_Limit_LCY || "0")
-                    )}
+                    {typeof salesOrder.customer.Credit_Limit_LCY === "string"
+                      ? salesOrder.customer.Credit_Limit_LCY
+                      : `Rp ${new Intl.NumberFormat("id-ID").format(
+                          parseInt(salesOrder.customer.Credit_Limit_LCY || "0")
+                        )}`}
                   </p>
                 </div>
               </div>

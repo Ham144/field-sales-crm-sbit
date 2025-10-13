@@ -3,4 +3,5 @@ npm-debug.log
 dist
 build
 uploads
-
+.env
+export
