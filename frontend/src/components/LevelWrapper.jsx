@@ -39,7 +39,6 @@ const LevelWrapper = () => {
   const { isLoading, refetch } = useQuery({
     queryKey: ["userInfo", "getUserInfo"],
     queryFn: async () => {
-      console.log("Fetching getUserInfo from backend...");
       const response = await getUserInfo();
       // Hanya set userInfo jika response success dan ada userInfo
       if (response.success && response.userInfo) {

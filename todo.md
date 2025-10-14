@@ -44,7 +44,7 @@
 [] add: fitur print QR customer massal tsc printer
 [tunda] add: fitur promo hanya untuk di apply dan tampil contekan, tidak mempengaruhi apa apa
 [x] fix: bug gagal hapus temporary SO
-[] fix: bug login app gagal
+[] fix: bug login app gagal mempertahankan sesi
 
 #ambil fitur dari midcsi lama
 [x] add: semua UI config sudah dipindahkan

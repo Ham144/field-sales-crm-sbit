@@ -97,7 +97,7 @@ const Profile = () => {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("profile");
 
-  const { userInfo, clearUserInfo } = useUserInfo();
+  const { userInfo, clearUserInfo, setUserInfo } = useUserInfo();
   const queryClient = useQueryClient();
   const { data: myOrg } = useQuery({
     queryKey: ["org"],
@@ -140,8 +140,13 @@ const Profile = () => {
     },
   });
 
+  async function handleGetUserInfo() {
+    const res = await getUserInfo();
+    setUserInfo(res?.userInfo);
+  }
+
   useEffect(() => {
-    getUserInfo();
+    handleGetUserInfo();
   }, []);
 
   const tabs = [
@@ -205,7 +210,7 @@ const Profile = () => {
       </div>
 
       {/* Main Content Area */}
-      <div className="flex-1 p-4 mx-auto sm:p-6 lg:p-8 max-w-6xl w">
+      <div className="flex-1 p-4 mx-auto sm:p-6 lg:p-8 max-w-6xl max-md:pb-20">
         <div className="">
           {activeTab === "profile" && (
             <div className="space-y-8">
@@ -322,7 +327,11 @@ const Profile = () => {
                           "Are you sure to deactivate the Whatsapp OTP Layer"
                         );
                         if (confirm) {
-                          toast.error("sedang dikembangkan");
+                          updateMyProfile({
+                            whatsappOtpIsVerified: false,
+                          }).then(() => {
+                            window.location.reload();
+                          });
                         }
                       } else {
                         if (!userInfo?.phone) {

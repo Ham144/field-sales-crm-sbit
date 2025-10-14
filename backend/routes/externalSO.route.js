@@ -72,9 +72,7 @@ router.all("/*", async (req, res) => {
     return res.status(response.status).json(response.data);
   } catch (error) {
     console.error("SO proxy error:", error.message);
-    return res
-      .status(500)
-      .json({ message: "External SO gagal", error: error.message });
+    return res.status(500).json({ message: error.message });
   }
 });
 
