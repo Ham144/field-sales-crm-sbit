@@ -89,19 +89,6 @@ app.use(
   })
 );
 
-// Untuk SPA fallback (route selain API, dsb.): letakkan terakhir untuk tidak menangkap /api
-app.get("*", (req, res, next) => {
-  // Skip API routes and proxy routes
-  if (
-    req.path.startsWith("/api") ||
-    req.path.startsWith("/so/api") ||
-    req.path.startsWith("/uploads")
-  ) {
-    return next();
-  }
-  res.sendFile(path.join(__dirname, "..", "frontend", "dist", "index.html"));
-});
-
 const port = process.env.PORT;
 app.listen(port, "0.0.0.0", () =>
   console.log(`Server Berjalan di port ${port} pada semua interface`)

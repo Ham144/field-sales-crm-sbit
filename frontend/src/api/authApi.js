@@ -52,6 +52,15 @@ export const updateUser = async (body) => {
   return response.data;
 };
 
+//update my profile
+export const updateMyProfile = async (body) => {
+  const response = await axiosInstance.put(
+    `/so/api/auth/update/my-profile`,
+    body
+  );
+  return response.data;
+};
+
 export const getUserById = async (id) => {
   const response = await axiosInstance.get(`/so/api/auth/getUserById/${id}`);
   return response?.data;
@@ -121,6 +130,30 @@ export const complete2faLogin = async ({ otp, pendingToken }) => {
     pendingToken,
   });
   return response.data;
+};
+
+export const completeWhatsappOTPLogin = async ({ otp, pendingToken }) => {
+  const response = await axiosInstance.post(
+    "/so/api/auth/whatsapp-otp/login-complete",
+    {
+      otp,
+      pendingToken,
+    }
+  );
+  return response; // ✅ Return full response object, not just response.data
+};
+
+//whatsapp otp
+export const testWhatsappOTP = async () => {
+  const res = await axiosInstance.get("/so/api/auth/whatsapp-otp/test");
+  return res.data;
+};
+
+export const whatsappActivateConfirm = async ({ otp }) => {
+  const res = await axiosInstance.post("/so/api/auth/whatsapp-otp/verify", {
+    otp,
+  });
+  return res.data;
 };
 
 export const logout = async () => {

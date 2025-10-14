@@ -22,17 +22,22 @@ const LevelWrapper = () => {
   ];
   const currentPath = location.pathname;
   const isVerificationPath = currentPath === "/2fa/verification";
+  const isWhatsappVerificationPath = currentPath === "/verify-otp-wa";
   const hasPending2faToken =
     typeof window !== "undefined" &&
     !!sessionStorage.getItem("pending2faToken");
+  const hasPendingWhatsappToken =
+    typeof window !== "undefined" &&
+    !!sessionStorage.getItem("pendingWhatsappToken");
   const isPublicPath =
     publicPaths.includes(currentPath) ||
-    (isVerificationPath && hasPending2faToken);
+    (isVerificationPath && hasPending2faToken) ||
+    (isWhatsappVerificationPath && hasPendingWhatsappToken);
   const isAdminOnlyPath = adminOnlyPaths.includes(currentPath);
 
   // useQuery untuk mengambil info pengguna
   const { isLoading, refetch } = useQuery({
-    queryKey: ["userInfo"],
+    queryKey: ["userInfo", "getUserInfo"],
     queryFn: async () => {
       console.log("Fetching getUserInfo from backend...");
       const response = await getUserInfo();
@@ -85,6 +90,22 @@ const LevelWrapper = () => {
       );
       navigate("/", { replace: true });
       return;
+    }
+
+    // 2b. Jika ada pending token verifikasi, arahkan ke rute verifikasi sesuai prioritas
+    if (!isLoading && !userInfo) {
+      if (hasPending2faToken && currentPath !== "/2fa/verification") {
+        navigate("/2fa/verification", { replace: true });
+        return;
+      }
+      if (
+        !hasPending2faToken &&
+        hasPendingWhatsappToken &&
+        currentPath !== "/verify-otp-wa"
+      ) {
+        navigate("/verify-otp-wa", { replace: true });
+        return;
+      }
     }
 
     // 3. Otorisasi Peran: Jika user sudah login tapi rolenya tidak diizinkan untuk path ini

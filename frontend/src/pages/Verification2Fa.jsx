@@ -20,11 +20,21 @@ const Verification2Fa = () => {
       }
       return await verify2Fa({ otp });
     },
-    onSuccess: () => {
+    onSuccess: (res) => {
       toast.dismiss("2faStatus");
       setOtp("");
       if (pendingToken) {
         sessionStorage.removeItem("pending2faToken");
+        // Jika backend memberi tahu bahwa WhatsApp OTP masih perlu dilanjutkan
+        if (res?.pendingWhatsappToken) {
+          sessionStorage.setItem(
+            "pendingWhatsappToken",
+            res.pendingWhatsappToken
+          );
+          toast.success("2FA OK, lanjut verifikasi WhatsApp OTP");
+          navigate("/verify-otp-wa");
+          return;
+        }
         toast.success("Login berhasil dengan 2FA");
         navigate("/");
       } else {

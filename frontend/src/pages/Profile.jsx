@@ -10,15 +10,26 @@ import {
   Group,
   QrCode,
   Lock,
+  PersonStanding,
+  Pencil,
 } from "lucide-react"; // Impor ikon Lucide React yang lebih relevan
 import { useUserInfo } from "@/store";
-import { deactivate2Fa, getStatus2Fa, logout } from "@/api/authApi";
+import {
+  deactivate2Fa,
+  getStatus2Fa,
+  getUserInfo,
+  logout,
+  updateMyProfile,
+} from "@/api/authApi";
 import OrgApi from "@/api/orgApi";
 import { toast } from "sonner";
 import Modal2FA from "@/components/Modal2FA";
+import ModalUpdateMyProfile from "@/components/ModalUpdateMyProfile";
+import { IconBrandWhatsappFilled } from "@tabler/icons-react";
+import ModalWhatsappOtpActivation from "@/components/ModalWhatsappActivation";
 
 const ManagementButton = () => {
-  const { userInfo } = useUserInfo();
+  const userInfo = useUserInfo();
 
   const managementMenus = [
     {
@@ -84,6 +95,8 @@ const ManagementButton = () => {
 
 const Profile = () => {
   const navigate = useNavigate();
+  const [activeTab, setActiveTab] = useState("profile");
+
   const { userInfo, clearUserInfo } = useUserInfo();
   const queryClient = useQueryClient();
   const { data: myOrg } = useQuery({
@@ -114,12 +127,6 @@ const Profile = () => {
     },
   });
 
-  const [activeTab, setActiveTab] = useState("profile");
-  const [formData, setFormData] = useState({
-    password: "",
-    role: userInfo?.role || "", // Default role based on userInfo
-  });
-
   const { mutate: handleLogout } = useMutation({
     mutationFn: logout,
     onSuccess: () => {
@@ -132,6 +139,10 @@ const Profile = () => {
       toast.loading("tunggu sebentar..");
     },
   });
+
+  useEffect(() => {
+    getUserInfo();
+  }, []);
 
   const tabs = [
     {
@@ -270,6 +281,71 @@ const Profile = () => {
                     {_2faIsVerified?.success ? "Deactivate" : "Activate"}
                   </button>
                 </div>
+
+                {/* Update My Profile */}
+                <div className="backdrop dark:bg-gray-700 rounded-lg p-5 shadow-sm border  dark:border-gray-700">
+                  <div className="flex items-center gap-3 mb-2">
+                    <Pencil className="w-6 h-6 text-indigo-500" />
+                    <h4 className="text-lg font-semibold text-gray-700 dark:text-gray-300">
+                      Update My Profile
+                    </h4>
+                  </div>
+
+                  <button
+                    onClick={() => {
+                      queryClient.refetchQueries(["userInfo", "getUserInfo"]);
+                      document
+                        .getElementById("ModalUpdateMyProfile")
+                        ?.showModal();
+                    }}
+                    className="btn  text-xl border-none font-bold text-primary capitalize rounded-lg bg-white"
+                  >
+                    Update My Profile
+                  </button>
+                </div>
+
+                {/* Whatsapp OTP activation CARD */}
+                <div className="backdrop dark:bg-gray-700 rounded-lg p-5 shadow-sm border  dark:border-gray-700">
+                  <div className="flex items-center gap-3 mb-2">
+                    <IconBrandWhatsappFilled className="w-6 h-6 text-indigo-500" />
+                    <h4 className="text-lg font-semibold text-gray-700 dark:text-gray-300">
+                      {userInfo?.whatsappOtpIsVerified
+                        ? "Whatsapp OTP Layer is Activated"
+                        : "Whatsapp OTP is not activated yet"}
+                    </h4>
+                  </div>
+
+                  <button
+                    onClick={() => {
+                      if (userInfo?.whatsappOtpIsVerified) {
+                        const confirm = window.confirm(
+                          "Are you sure to deactivate the Whatsapp OTP Layer"
+                        );
+                        if (confirm) {
+                          toast.error("sedang dikembangkan");
+                        }
+                      } else {
+                        if (!userInfo?.phone) {
+                          return toast.error(
+                            "Diperlukan Whatsapp Number aktif untuk fitur ini pada profil anda"
+                          );
+                        }
+                        document
+                          .getElementById("ModalWhatsappOtpActivation")
+                          ?.showModal();
+                      }
+                    }}
+                    className={`btn  text-xl font-bold text-gray-900 dark:text-gray-100 capitalize rounded-lg ${
+                      userInfo?.whatsappOtpIsVerified
+                        ? "bg-red-300"
+                        : "bg-green-300"
+                    }`}
+                  >
+                    {userInfo?.whatsappOtpIsVerified
+                      ? "Deactivate"
+                      : "Activate"}
+                  </button>
+                </div>
               </div>
             </div>
           )}
@@ -313,6 +389,9 @@ const Profile = () => {
         }}
         _2faIsVerified={_2faIsVerified}
       />
+      <ModalUpdateMyProfile key={"ModalUpdateMyProfile"} />
+
+      <ModalWhatsappOtpActivation key={"ModalWhatsappOtpActivation"} />
     </div>
   );
 };
