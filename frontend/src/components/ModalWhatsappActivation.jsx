@@ -47,7 +47,7 @@ const ModalWhatsappOtpActivation = ({}) => {
     <dialog id="ModalWhatsappOtpActivation" className="modal">
       <Toaster position="top-center" />
       <div className="modal-box bg-white rounded-lg p-6">
-        <h3 className="text-xl font-bold text-primary mb-4">
+        <h3 className="text-xl font-bold text-primary mb-4 text-center">
           Activate Whatsapp OTP Login
         </h3>
 

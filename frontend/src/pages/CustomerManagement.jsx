@@ -25,8 +25,9 @@ const CustomerManagement = () => {
   //print masal
   const [selectedMultiCustomer, setSelectedMultiCustomer] = useState([]);
   const [printerConfig, setPrinterConfig] = useState({
-    ip: "192.168.169.12",
-    port: "9100",
+    ip: "",
+    port: "",
+    printerModel: "",
   });
 
   const { mutateAsync: handlePrintTSPL, isPending: isLoadingPrintTSPL } =
@@ -47,6 +48,27 @@ const CustomerManagement = () => {
       onError: (err) => {
         console.log(err);
         toast.error(err?.response?.data?.message || "Print TSPL Gagal");
+      },
+    });
+
+  const { mutateAsync: handlePrintMasal, isPending: isLoadingPrintMasal } =
+    useMutation({
+      mutationKey: ["customers", "print"],
+      mutationFn: async () => {
+        const res = await CustomerApi.printMasalEscPos({
+          Nos: selectedMultiCustomer,
+          ip: printerConfig.ip,
+          port: printerConfig.port,
+          printerModel: printerConfig.printerModel,
+        });
+        return res.data;
+      },
+      onSuccess: (data) => {
+        document.getElementById("bulk_printer_dialog").close();
+        toast.success(data?.message || "Print masal Berhasil");
+      },
+      onError: (err) => {
+        toast.error(err?.response?.data?.message || "Print masal Gagal");
       },
     });
 
@@ -145,15 +167,18 @@ const CustomerManagement = () => {
             </button>
             <button
               disabled={
-                isLoadingPrintTSPL || selectedMultiCustomer.length === 0
+                isLoadingPrintMasal || selectedMultiCustomer.length === 0
               }
-              onClick={async () => {
-                if (isLoadingPrintTSPL) return;
-                await handlePrintTSPL();
+              onClick={() => {
+                if (selectedMultiCustomer.length === 0) {
+                  toast.error("Pilih customer terlebih dahulu");
+                  return;
+                }
+                document.getElementById("bulk_printer_dialog").showModal();
               }}
               className="btn"
             >
-              Print QR code masal (TSC / TSPL)
+              Print QR code masal
             </button>
             <label className="relative w-full max-w-lg">
               <Search className="absolute right-2 top-3" />
@@ -510,6 +535,95 @@ const CustomerManagement = () => {
         key={"printer_dialog"}
         selectedCustomer={selectedCustomer}
       />
+
+      {/* Bulk Printer Configuration Dialog for ESC/POS */}
+      <dialog id="bulk_printer_dialog" className="modal">
+        <div className="modal-box">
+          <h3 className="font-bold text-lg mb-4">
+            Konfigurasi Printer ESC/POS
+          </h3>
+          <div className="form-control mb-4">
+            <label className="label">
+              <span className="label-text">IP Address Printer</span>
+            </label>
+            <input
+              type="text"
+              placeholder="192.168.21.160"
+              className="input input-bordered"
+              value={printerConfig.ip}
+              onChange={(e) =>
+                setPrinterConfig((prev) => ({ ...prev, ip: e.target.value }))
+              }
+            />
+          </div>
+
+          <div className="form-control mb-4">
+            <label className="label">
+              <span className="label-text">Port</span>
+            </label>
+            <input
+              type="text"
+              placeholder="9100"
+              className="input input-bordered"
+              value={printerConfig.port}
+              onChange={(e) =>
+                setPrinterConfig((prev) => ({ ...prev, port: e.target.value }))
+              }
+            />
+          </div>
+
+          <div className="form-control mb-4">
+            <label className="label">
+              <span className="label-text">Model Printer</span>
+            </label>
+            <select
+              className="select select-bordered"
+              value={printerConfig.printerModel}
+              onChange={(e) =>
+                setPrinterConfig((prev) => ({
+                  ...prev,
+                  printerModel: e.target.value,
+                }))
+              }
+            >
+              <option value="">-- Pilih Model Printer --</option>
+              <option value="EPSON">EPSON</option>
+              <option value="STAR">STAR</option>
+              <option value="DARUMA">DARUMA</option>
+              <option value="TANCA">TANCA</option>
+            </select>
+          </div>
+
+          <div className="mb-4">
+            <p className="text-sm text-gray-600">
+              Akan mencetak QR untuk {selectedMultiCustomer.length} customer
+              yang dipilih
+            </p>
+          </div>
+
+          <div className="modal-action">
+            <Toaster position="top-center" />
+            <form method="dialog" className="flex gap-2">
+              <button className="btn">Batal</button>
+              <button
+                className="btn btn-primary"
+                type="button"
+                disabled={
+                  !printerConfig.ip ||
+                  !printerConfig.port ||
+                  !printerConfig.printerModel ||
+                  isLoadingPrintMasal
+                }
+                onClick={() => {
+                  handlePrintMasal();
+                }}
+              >
+                {isLoadingPrintMasal ? "Mencetak..." : "Cetak QR"}
+              </button>
+            </form>
+          </div>
+        </div>
+      </dialog>
 
       {/* Printer Configuration Dialog for TSPL */}
       {/* <dialog id="printer_config_dialog" className="modal">

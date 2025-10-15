@@ -3,12 +3,22 @@ import {
   Plus,
   RefreshCw,
   X,
-  Edit,
   Trash2,
-  Trash,
   Pencil,
-  PencilIcon,
-  TrashIcon,
+  Calendar,
+  Users,
+  FileText,
+  Target,
+  ListTodo,
+  BookOpen,
+  Upload,
+  Image,
+  File,
+  Save,
+  Clock,
+  Search,
+  ChevronRight,
+  User,
 } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import axiosInstance from "@/api/axiosInstance";
@@ -60,9 +70,12 @@ export default function AgendaPage() {
   });
 
   const { data: smdList } = useQuery({
-    queryKey: ["users"],
-    queryFn: getAllAccount,
-    enabled: !!userInfo,
+    queryKey: ["users", assignedForSearch],
+    queryFn: async () =>
+      getAllAccount({
+        username: assignedForSearch,
+      }),
+    enabled: !!assignedForSearch,
   });
 
   const { data: productList, isPending: isLoadingProducts } = useQuery({
@@ -125,6 +138,8 @@ export default function AgendaPage() {
     const payload = {
       ...formData,
       assignedBy: formData.assignedBy || userInfo?._id,
+      // Convert assignedFor from user objects to array of _ids
+      assignedFor: formData.assignedFor.map((user) => user._id),
       // ensure min targetQty >= 1
       productTawaran: (formData.productTawaran || []).map((p) => ({
         ...p,
@@ -193,39 +208,33 @@ export default function AgendaPage() {
     }));
   };
 
-  const addAssignedFor = (userId) => {
-    if (!formData.assignedFor.includes(userId)) {
+  const addAssignedFor = (user) => {
+    // Check if user already exists in assignedFor (compare by _id)
+    const userExists = formData.assignedFor.some(
+      (assignedUser) => assignedUser._id === user._id
+    );
+    if (!userExists) {
       setFormData((prev) => ({
         ...prev,
-        assignedFor: [...prev.assignedFor, userId],
+        assignedFor: [...prev.assignedFor, user], // Store full user object
       }));
     }
     setAssignedForSearch("");
     setShowAssignedForDropdown(false);
   };
 
-  const removeAssignedFor = (userId) => {
+  const removeAssignedFor = (userToRemove) => {
     setFormData((prev) => ({
       ...prev,
-      assignedFor: prev.assignedFor.filter((id) => id !== userId),
+      assignedFor: prev.assignedFor.filter(
+        (user) => user._id !== userToRemove._id
+      ),
     }));
   };
 
   const getSelectedUsers = () => {
-    return (
-      smdList?.data?.filter((user) =>
-        formData.assignedFor.includes(user._id)
-      ) || []
-    );
-  };
-
-  const getFilteredUsers = () => {
-    if (!smdList?.data) return [];
-    return smdList.data.filter(
-      (user) =>
-        user.username.toLowerCase().includes(assignedForSearch.toLowerCase()) &&
-        !formData.assignedFor.includes(user._id)
-    );
+    // Since assignedFor now contains full user objects, just return them
+    return formData.assignedFor || [];
   };
 
   const handleFileUpload = (event) => {
@@ -298,9 +307,11 @@ export default function AgendaPage() {
       if (
         showProductDropdown &&
         !event.target.closest('[data-product-dd="true"]') &&
-        !event.target.closest(".product-dropdown-item")
+        !event.target.closest(".product-dropdown-item") &&
+        !event.target.closest(".relative")
       ) {
         setShowProductDropdown(false);
+        setActiveProduct(null);
       }
     };
 
@@ -366,199 +377,416 @@ export default function AgendaPage() {
   return (
     <div className="min-h-screen ">
       {/* Main Content */}
-      <div className="backdrop p-6 max-w-6xl mx-auto border border-indigo-700/50 shadow-xl">
-        <header className="flex flex-col md:flex-row items-center justify-between mb-8 gap-4">
-          <button
-            onClick={() => queryClient.invalidateQueries(["agenda"])}
-            className="bg-indigo-700 hover:bg-indigo-600 text-white px-4 py-2 rounded-lg flex items-center gap-2 transition-colors duration-200"
-          >
-            <RefreshCw
-              size={16}
-              className={isPendingAgenda ? "animate-spin" : ""}
-            />
-            {isPendingAgenda ? "Loading..." : "Refresh"}
-          </button>
-
-          <div className="w-full md:max-w-md">
-            <label className="block text-sm font-medium text-primary mb-1">
-              Cari berdasarkan highlight
-            </label>
-            <input
-              type="text"
-              placeholder="Cari Agenda..."
-              className="w-full px-4 py-2 rounded-lg bg-indigo-800/50 border border-indigo-600 text-white placeholder-indigo-300 focus:outline-none focus:ring-2 focus:ring-indigo-400"
-              value={searchKey}
-              onChange={(e) => setSearchKey(e.target.value)}
-            />
+      <div className="bg-gradient-to-br from-white to-blue-50 dark:from-gray-900 dark:to-blue-950 rounded-2xl p-8 max-w-7xl mx-auto border border-blue-200 dark:border-blue-800 shadow-2xl">
+        {/* Header Section */}
+        <div className="flex flex-col lg:flex-row items-center justify-between mb-8 gap-6">
+          <div className="flex items-center gap-4">
+            <div className="p-3 bg-gradient-to-r from-blue-500 to-purple-500 rounded-xl">
+              <Calendar className="w-6 h-6 text-white" />
+            </div>
+            <div>
+              <h1 className="text-2xl font-bold text-gray-800 dark:text-white">
+                Agenda Management
+              </h1>
+              <p className="text-gray-600 dark:text-gray-400 text-sm">
+                Kelola agenda tim Anda dengan mudah
+              </p>
+            </div>
           </div>
 
-          <button
-            onClick={() => setShowCreateModal(true)}
-            className=" bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-lg flex items-center gap-2"
-          >
-            <Plus size={18} />
-            Buat Agenda
-          </button>
-        </header>
+          <div className="flex flex-col sm:flex-row gap-4 items-center">
+            {/* Refresh Button */}
+            <button
+              onClick={() => queryClient.invalidateQueries(["agenda"])}
+              className="flex items-center gap-2 px-4 py-2.5 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 text-gray-700 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 transition-all duration-200 shadow-sm hover:shadow-md"
+            >
+              <RefreshCw
+                size={18}
+                className={isPendingAgenda ? "animate-spin" : ""}
+              />
+              <span className="font-medium">
+                {isPendingAgenda ? "Loading..." : "Refresh"}
+              </span>
+            </button>
+
+            {/* Search Input */}
+            <div className="relative w-full sm:w-64">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+              <input
+                type="text"
+                placeholder="Cari agenda..."
+                className="w-full pl-10 pr-4 py-2.5 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-white placeholder-gray-500 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+                value={searchKey}
+                onChange={(e) => setSearchKey(e.target.value)}
+              />
+            </div>
+
+            {/* Create Button */}
+            <button
+              onClick={() => setShowCreateModal(true)}
+              className="flex items-center gap-2 px-6 py-2.5 bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600 text-white rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl font-semibold"
+            >
+              <Plus size={18} />
+              Buat Agenda
+            </button>
+          </div>
+        </div>
 
         {/* Agenda List */}
         {isPendingAgenda ? (
-          <div className="flex justify-center items-center py-12">
-            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-indigo-400"></div>
+          <div className="flex flex-col items-center justify-center py-16">
+            <div className="animate-spin rounded-full h-12 w-12 border-4 border-blue-500 border-t-transparent mb-4"></div>
+            <p className="text-gray-600 dark:text-gray-400">Memuat agenda...</p>
           </div>
         ) : agendaList?.data?.length > 0 ? (
-          <div className="grid gap-4">
+          <div className="grid gap-6">
             {agendaList.data.map((agenda) => (
               <div
                 key={agenda._id}
-                className="bg-primary rounded-xl p-5 border cursor-pointer border-indigo-700/30 hover:border-indigo-500/50 transition-all duration-300"
+                className="bg-white dark:bg-gray-800 rounded-2xl p-6 border border-gray-200 dark:border-gray-700 cursor-pointer hover:shadow-xl hover:border-blue-300 dark:hover:border-blue-600 transition-all duration-300 group"
                 onClick={() => {
                   setSelectedAgenda(agenda);
                   document.getElementById("agendaOptionModal").showModal();
                 }}
               >
-                <h4 className="text-xl font-bold text-indigo-100 mb-2">
-                  {agenda.highlight}
-                </h4>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-indigo-200">
-                  <div>
-                    <p className="text-sm badge">
-                      <span className="font-semibold  ">Tanggal:</span>{" "}
+                {/* Header */}
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between mb-4 gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-lg group-hover:scale-110 transition-transform">
+                      <Calendar className="w-5 h-5 text-blue-500" />
+                    </div>
+                    <h3 className="text-xl font-bold text-gray-800 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+                      {agenda.highlight}
+                    </h3>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <div className="px-3 py-1 bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 rounded-full text-sm font-medium">
                       {new Intl.DateTimeFormat("id-ID", {
                         year: "numeric",
-                        month: "long",
+                        month: "short",
                         day: "numeric",
                       }).format(new Date(agenda.tanggal))}
-                    </p>
-                    <p className="text-sm">
-                      <span className="font-semibold">Assigned By:</span>{" "}
-                      {agenda.assignedBy.username}
-                    </p>
-                    <p className="text-sm">
-                      <span className="font-semibold">Assigned For:</span>{" "}
-                      {agenda.assignedFor
-                        .map((user) => user.username)
-                        .join(", ")}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-sm">
-                      <span className="font-semibold">Product Tawaran:</span>{" "}
-                      {agenda?.productTawaran
-                        .map(
-                          (product) => `${product.No} (${product.targetQty})`
-                        )
-                        .join(", ")}
-                    </p>
-                    <p className="text-sm">
-                      <span className="font-semibold">Product Wajib:</span>{" "}
-                      {agenda?.productWajib
-                        .map(
-                          (product) => `${product.No} (${product.targetQty})`
-                        )
-                        .join(", ")}
-                    </p>
+                    </div>
+                    <ChevronRight className="w-5 h-5 text-gray-400 group-hover:text-blue-500 transition-colors" />
                   </div>
                 </div>
-                <div className="mt-3 pt-3 border-t border-indigo-700/30">
-                  <p className="text-sm">
-                    <span className="font-semibold">Todo:</span>{" "}
-                    {agenda.todo.map((todo) => todo.task).join(", ")}
-                  </p>
-                  <p className="text-sm mt-2">
-                    <span className="font-semibold">Note:</span> {agenda.note}
-                  </p>
+
+                {/* Main Content */}
+                <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 mb-4">
+                  {/* Assigned Info */}
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-2">
+                      <User className="w-4 h-4 text-blue-500" />
+                      <span className="text-sm font-semibold text-gray-700 dark:text-gray-300">
+                        Assigned By
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2 bg-gray-50 dark:bg-gray-700/50 rounded-lg p-3">
+                      <div className="w-8 h-8 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full flex items-center justify-center text-white text-sm font-bold">
+                        {agenda.assignedBy.username?.charAt(0).toUpperCase()}
+                      </div>
+                      <span className="text-gray-700 dark:text-gray-300 font-medium">
+                        {agenda.assignedBy.username}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-2 mt-4">
+                      <Users className="w-4 h-4 text-green-500" />
+                      <span className="text-sm font-semibold text-gray-700 dark:text-gray-300">
+                        Assigned For
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {agenda.assignedFor.slice(0, 3).map((user, index) => (
+                        <div
+                          key={user._id}
+                          className="flex items-center gap-2 bg-green-50 dark:bg-green-900/20 rounded-lg px-3 py-2"
+                        >
+                          <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center text-white text-xs font-bold">
+                            {user.username?.charAt(0).toUpperCase()}
+                          </div>
+                          <span className="text-sm text-gray-700 dark:text-gray-300">
+                            {user.username}
+                          </span>
+                        </div>
+                      ))}
+                      {agenda.assignedFor.length > 3 && (
+                        <div className="bg-gray-100 dark:bg-gray-700 rounded-lg px-3 py-2">
+                          <span className="text-sm text-gray-600 dark:text-gray-400">
+                            +{agenda.assignedFor.length - 3} more
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Products */}
+                  <div className="space-y-4">
+                    {/* Product Tawaran */}
+                    <div>
+                      <div className="flex items-center gap-2 mb-2">
+                        <Target className="w-4 h-4 text-orange-500" />
+                        <span className="text-sm font-semibold text-gray-700 dark:text-gray-300">
+                          Product Tawaran
+                        </span>
+                      </div>
+                      <div className="space-y-1">
+                        {agenda.productTawaran
+                          .slice(0, 3)
+                          .map((product, index) => (
+                            <div
+                              key={index}
+                              className="flex items-center justify-between bg-orange-50 dark:bg-orange-900/20 rounded-lg px-3 py-2"
+                            >
+                              <span className="text-sm text-gray-700 dark:text-gray-300 font-medium">
+                                {product.No}
+                              </span>
+                              <span className="text-xs bg-orange-500 text-white px-2 py-1 rounded-full">
+                                Target: {product.targetQty}
+                              </span>
+                            </div>
+                          ))}
+                        {agenda.productTawaran.length > 3 && (
+                          <div className="text-center">
+                            <span className="text-xs text-gray-500 dark:text-gray-400">
+                              +{agenda.productTawaran.length - 3} more products
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Product Wajib */}
+                    <div>
+                      <div className="flex items-center gap-2 mb-2">
+                        <Target className="w-4 h-4 text-green-500" />
+                        <span className="text-sm font-semibold text-gray-700 dark:text-gray-300">
+                          Product Wajib
+                        </span>
+                      </div>
+                      <div className="space-y-1">
+                        {agenda.productWajib
+                          .slice(0, 3)
+                          .map((product, index) => (
+                            <div
+                              key={index}
+                              className="flex items-center justify-between bg-green-50 dark:bg-green-900/20 rounded-lg px-3 py-2"
+                            >
+                              <span className="text-sm text-gray-700 dark:text-gray-300 font-medium">
+                                {product.No}
+                              </span>
+                              <span className="text-xs bg-green-500 text-white px-2 py-1 rounded-full">
+                                Target: {product.targetQty}
+                              </span>
+                            </div>
+                          ))}
+                        {agenda.productWajib.length > 3 && (
+                          <div className="text-center">
+                            <span className="text-xs text-gray-500 dark:text-gray-400">
+                              +{agenda.productWajib.length - 3} more products
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Todo & Notes */}
+                  <div className="space-y-4">
+                    <div>
+                      <div className="flex items-center gap-2 mb-2">
+                        <ListTodo className="w-4 h-4 text-purple-500" />
+                        <span className="text-sm font-semibold text-gray-700 dark:text-gray-300">
+                          Todo List
+                        </span>
+                      </div>
+                      <div className="space-y-1">
+                        {agenda.todo.slice(0, 3).map((todo, index) => (
+                          <div
+                            key={index}
+                            className="flex items-center gap-2 bg-purple-50 dark:bg-purple-900/20 rounded-lg px-3 py-2"
+                          >
+                            <div
+                              className={`w-2 h-2 rounded-full ${
+                                todo.done ? "bg-green-500" : "bg-gray-400"
+                              }`}
+                            ></div>
+                            <span className="text-sm text-gray-700 dark:text-gray-300 truncate">
+                              {todo.task}
+                            </span>
+                          </div>
+                        ))}
+                        {agenda.todo.length > 3 && (
+                          <div className="text-center">
+                            <span className="text-xs text-gray-500 dark:text-gray-400">
+                              +{agenda.todo.length - 3} more tasks
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {agenda.note && (
+                      <div>
+                        <div className="flex items-center gap-2 mb-2">
+                          <FileText className="w-4 h-4 text-blue-500" />
+                          <span className="text-sm font-semibold text-gray-700 dark:text-gray-300">
+                            Catatan
+                          </span>
+                        </div>
+                        <p className="text-sm text-gray-600 dark:text-gray-400 line-clamp-2 bg-blue-50 dark:bg-blue-900/20 rounded-lg p-3">
+                          {agenda.note}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Footer Stats */}
+                <div className="flex flex-wrap gap-4 pt-4 border-t border-gray-200 dark:border-gray-700">
+                  <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
+                    <Calendar className="w-4 h-4" />
+                    Dibuat:{" "}
+                    {new Date(agenda.createdAt).toLocaleDateString("id-ID")}
+                  </div>
+                  <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
+                    <RefreshCw className="w-4 h-4" />
+                    Diupdate:{" "}
+                    {new Date(agenda.updatedAt).toLocaleDateString("id-ID")}
+                  </div>
                 </div>
               </div>
             ))}
           </div>
         ) : (
-          <div className="text-center py-12 bg-indigo-900/20 rounded-xl border border-indigo-700/30">
-            <p className="text-indigo-300">Tidak ada agenda ditemukan</p>
+          <div className="text-center py-16 bg-gradient-to-br from-gray-50 to-blue-50 dark:from-gray-800 dark:to-blue-900/20 rounded-2xl border border-gray-200 dark:border-gray-700">
+            <div className="w-24 h-24 mx-auto mb-4 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center">
+              <Calendar className="w-10 h-10 text-gray-400" />
+            </div>
+            <h3 className="text-lg font-semibold text-gray-600 dark:text-gray-400 mb-2">
+              Tidak ada agenda ditemukan
+            </h3>
+            <p className="text-gray-500 dark:text-gray-500 mb-6 max-w-md mx-auto">
+              {searchKey
+                ? "Coba ubah kata kunci pencarian atau buat agenda baru"
+                : "Mulai dengan membuat agenda pertama untuk tim Anda"}
+            </p>
+            {!searchKey && (
+              <button
+                onClick={() => setShowCreateModal(true)}
+                className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600 text-white rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl font-semibold"
+              >
+                <Plus size={18} />
+                Buat Agenda Pertama
+              </button>
+            )}
           </div>
         )}
       </div>
-
       {/* Create/Edit Agenda Modal */}
       {(showCreateModal || showEditModal) && (
         <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-gradient-to-b from-indigo-900 to-indigo-800 rounded-xl p-6 w-full max-w-4xl max-h-[90vh] overflow-y-auto border border-indigo-600 shadow-2xl">
-            <div className="flex justify-between items-center mb-6 pb-4 border-b border-indigo-700">
-              <h3 className="font-bold text-2xl text-white">
-                {showEditModal ? "Edit Agenda" : "Buat Agenda Baru (beta)"}
-              </h3>
+          <div className="bg-gradient-to-br from-white to-blue-50 dark:from-gray-900 dark:to-blue-950 rounded-2xl p-6 w-full max-w-4xl max-h-[90vh] overflow-y-auto border border-blue-200 dark:border-blue-800 shadow-2xl">
+            {/* Header */}
+            <div className="flex justify-between items-center mb-8 pb-6 border-b border-blue-200 dark:border-blue-800">
+              <div className="flex items-center gap-3">
+                <div className="p-3 bg-gradient-to-r from-blue-500 to-purple-500 rounded-xl">
+                  <Calendar className="w-6 h-6 text-white" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-2xl text-gray-800 dark:text-white">
+                    {showEditModal ? "Edit Agenda" : "Buat Agenda Baru"}
+                  </h3>
+                  <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">
+                    {showEditModal
+                      ? "Perbarui detail agenda yang sudah ada"
+                      : "Buat agenda baru untuk tim Anda"}
+                  </p>
+                </div>
+              </div>
               <button
                 onClick={() => {
                   setShowCreateModal(false);
                   setSelectedAgenda(null);
                   setShowEditModal(false);
                 }}
-                className="text-indigo-300 hover:text-white rounded-full p-1 hover:bg-indigo-700 transition-colors"
+                className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl transition-colors text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
               >
                 <X size={24} />
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-6">
-              {/* Customer Selection */}
-              <div className="form-control">
-                <label className="block text-sm font-medium text-indigo-200 mb-2">
-                  Highlight
-                </label>
-                <div className="relative">
+            <form onSubmit={handleSubmit} className="space-y-8">
+              {/* Highlight & Date Row */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {/* Highlight */}
+                <div className="form-control">
+                  <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3 flex items-center gap-2">
+                    <BookOpen className="w-4 h-4 text-blue-500" />
+                    Highlight Agenda
+                  </label>
+                  <div className="relative">
+                    <input
+                      type="text"
+                      placeholder="Judul singkat untuk agenda..."
+                      className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+                      value={formData.highlight}
+                      onChange={(e) => {
+                        setFormData((prev) => ({
+                          ...prev,
+                          highlight: e.target.value,
+                        }));
+                      }}
+                    />
+                  </div>
+                </div>
+
+                {/* Date */}
+                <div className="form-control">
+                  <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3 flex items-center gap-2">
+                    <Clock className="w-4 h-4 text-blue-500" />
+                    Tanggal Agenda
+                  </label>
                   <input
-                    type="text"
-                    placeholder="Judul pendek saja untuk penamaan agenda"
-                    className="w-full px-4 py-2 rounded-lg bg-indigo-800/50 border border-indigo-600 text-white placeholder-indigo-300 focus:outline-none focus:ring-2 focus:ring-indigo-400"
-                    value={formData.highlight}
-                    onChange={(e) => {
+                    type="date"
+                    className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+                    value={formData.tanggal}
+                    onChange={(e) =>
                       setFormData((prev) => ({
                         ...prev,
-                        highlight: e.target.value,
-                      }));
-                    }}
+                        tanggal: e.target.value,
+                      }))
+                    }
+                    required
                   />
                 </div>
               </div>
 
-              {/* Date */}
-              <div className="form-control">
-                <label className="block text-sm font-medium text-indigo-200 mb-2">
-                  Tanggal
-                </label>
-                <input
-                  type="date"
-                  className="w-full px-4 py-2 rounded-lg bg-indigo-800/50 border border-indigo-600 text-white focus:outline-none focus:ring-2 focus:ring-indigo-400"
-                  value={formData.tanggal}
-                  onChange={(e) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      tanggal: e.target.value,
-                    }))
-                  }
-                  required
-                />
-              </div>
-
               {/* Assigned For */}
               <div className="form-control">
-                <label className="block text-sm font-medium text-indigo-200 mb-2">
-                  Assigned For
+                <label className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3 flex items-center gap-2">
+                  <Users className="w-4 h-4 text-blue-500" />
+                  Ditugaskan Untuk
                 </label>
 
                 {/* Selected Users */}
                 {getSelectedUsers().length > 0 && (
-                  <div className="flex flex-wrap gap-2 mb-3">
+                  <div className="flex flex-wrap gap-2 mb-4">
                     {getSelectedUsers().map((user) => (
                       <div
                         key={user._id}
-                        className="bg-indigo-700 text-indigo-100 px-3 py-1 rounded-full flex items-center gap-1"
+                        className="bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 px-3 py-2 rounded-lg flex items-center gap-2 transition-all hover:scale-105"
                       >
-                        {user.username}
+                        <div className="w-6 h-6 bg-blue-500 rounded-full flex items-center justify-center text-white text-xs">
+                          {user.username?.charAt(0).toUpperCase()}
+                        </div>
+                        <span className="text-sm font-medium">
+                          {user.username}
+                        </span>
                         <button
                           type="button"
-                          onClick={() => removeAssignedFor(user._id)}
-                          className="text-indigo-300 hover:text-white"
+                          onClick={() => removeAssignedFor(user)}
+                          className="text-blue-500 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-200 transition-colors"
                         >
                           <X size={14} />
                         </button>
@@ -571,8 +799,8 @@ export default function AgendaPage() {
                 <div className="relative" ref={dropdownRef}>
                   <input
                     type="text"
-                    placeholder="Cari user untuk assign..."
-                    className="w-full px-4 py-2 rounded-lg bg-indigo-800/50 border border-indigo-600 text-white placeholder-indigo-300 focus:outline-none focus:ring-2 focus:ring-indigo-400"
+                    placeholder="Cari user untuk ditugaskan..."
+                    className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
                     value={assignedForSearch}
                     onChange={(e) => {
                       setAssignedForSearch(e.target.value);
@@ -582,26 +810,41 @@ export default function AgendaPage() {
                   />
 
                   {/* Dropdown */}
-                  {showAssignedForDropdown && (
-                    <div className="absolute z-10 w-full mt-1 bg-indigo-800 border border-indigo-600 rounded-md shadow-lg max-h-48 overflow-y-auto">
-                      {getFilteredUsers().length > 0 ? (
-                        getFilteredUsers().map((user) => (
-                          <div
-                            key={user._id}
-                            className="px-3 py-2 hover:bg-indigo-700 cursor-pointer flex items-center justify-between text-white"
-                            onClick={() => addAssignedFor(user._id)}
-                          >
-                            <span>{user.username}</span>
-                            <span className="text-xs text-indigo-300">
-                              {user.email}
-                            </span>
-                          </div>
-                        ))
+                  {showAssignedForDropdown && smdList && (
+                    <div className="absolute z-10 w-full mt-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-xl shadow-lg max-h-48 overflow-y-auto">
+                      {smdList.length > 0 ? (
+                        smdList
+                          .filter(
+                            (user) =>
+                              !formData.assignedFor.some(
+                                (assignedUser) => assignedUser._id === user._id
+                              )
+                          )
+                          .map((user) => (
+                            <div
+                              key={user._id}
+                              className="px-4 py-3 hover:bg-blue-50 dark:hover:bg-blue-900/30 cursor-pointer flex items-center justify-between border-b border-gray-100 dark:border-gray-700 last:border-b-0 transition-colors"
+                              onClick={() => addAssignedFor(user)}
+                            >
+                              <div className="flex items-center gap-3">
+                                <div className="w-8 h-8 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full flex items-center justify-center text-white text-sm">
+                                  {user.username?.charAt(0).toUpperCase()}
+                                </div>
+                                <div>
+                                  <div className="font-medium text-gray-900 dark:text-white">
+                                    {user.username}
+                                  </div>
+                                  <div className="text-xs text-gray-500 dark:text-gray-400">
+                                    {user.email}
+                                  </div>
+                                </div>
+                              </div>
+                              <Plus className="w-4 h-4 text-gray-400" />
+                            </div>
+                          ))
                       ) : (
-                        <div className="px-3 py-2 text-indigo-300 text-sm">
-                          {assignedForSearch
-                            ? "Tidak ada user ditemukan"
-                            : "Ketik untuk mencari user"}
+                        <div className="px-4 py-3 text-gray-500 dark:text-gray-400 text-sm text-center">
+                          User tidak ditemukan
                         </div>
                       )}
                     </div>
@@ -609,254 +852,313 @@ export default function AgendaPage() {
                 </div>
               </div>
 
-              {/* Product Tawaran */}
-              <div className="form-control">
-                <label className="block text-sm font-medium text-indigo-200 mb-2">
-                  Produk Tawaran
-                </label>
-                {formData.productTawaran.map((item, index) => (
-                  <div
-                    key={index}
-                    className="mb-3 flex flex-col sm:flex-row gap-2"
-                  >
-                    <div className="relative flex-1" ref={productDropdownRef}>
-                      <input
-                        type="text"
-                        placeholder="Cari / pilih produk (kode atau nama)"
-                        className="w-full px-4 py-2 rounded-lg bg-indigo-800/50 border border-indigo-600 text-white placeholder-indigo-300 focus:outline-none focus:ring-2 focus:ring-indigo-400"
-                        value={item.No || ""}
-                        onFocus={() => {
-                          setActiveProduct({ type: "tawaran", index });
-                          setProductSearchKey(String(item.No || ""));
-                          setShowProductDropdown(true);
-                        }}
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          const newProducts = [...formData.productTawaran];
-                          newProducts[index].No = val;
-                          setFormData((prev) => ({
-                            ...prev,
-                            productTawaran: newProducts,
-                          }));
-                          setActiveProduct({ type: "tawaran", index });
-                          setProductSearchKey(val);
-                          setShowProductDropdown(true);
-                        }}
-                      />
-                      {showProductDropdown &&
-                        activeProduct?.type === "tawaran" &&
-                        activeProduct.index === index && (
-                          <div className="absolute z-20 w-full mt-1 bg-indigo-800 border border-indigo-600 rounded-md shadow-lg max-h-56 overflow-y-auto">
-                            {isLoadingProducts ? (
-                              <div className="px-3 py-2 text-sm text-indigo-300">
-                                Memuat...
-                              </div>
-                            ) : normalizedProducts().length > 0 ? (
-                              normalizedProducts().map((p, i) => (
-                                <div
-                                  key={i}
-                                  className="px-3 py-2 hover:bg-indigo-700 cursor-pointer border-b border-indigo-700 text-white"
-                                  onMouseDown={(e) => {
-                                    e.preventDefault();
-                                    e.stopPropagation();
-                                    selectProductForRow(p);
-                                  }}
-                                >
-                                  {formatProductLabel(p)}
-                                </div>
-                              ))
-                            ) : (
-                              <div className="px-3 py-2 text-sm text-indigo-300">
-                                Tidak ada produk
-                              </div>
-                            )}
-                          </div>
-                        )}
-                    </div>
-                    <input
-                      type="number"
-                      placeholder="Target"
-                      className="px-4 py-2 rounded-lg bg-indigo-800/50 border border-indigo-600 text-white placeholder-indigo-300 focus:outline-none focus:ring-2 focus:ring-indigo-400 w-24"
-                      value={item.targetQty}
-                      onChange={(e) => {
-                        const newProducts = [...formData.productTawaran];
-                        const next = parseInt(e.target.value);
-                        newProducts[index].targetQty = Math.max(
-                          1,
-                          isNaN(next) ? 1 : next
-                        );
-                        setFormData((prev) => ({
-                          ...prev,
-                          productTawaran: newProducts,
-                        }));
-                      }}
-                      min={1}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => removeProductTawaran(index)}
-                      className="bg-rose-700 hover:bg-rose-600 text-white p-2 rounded-lg"
-                    >
-                      <X size={16} />
-                    </button>
+              {/* Product Sections */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                {/* Product Tawaran */}
+                <div className="bg-gradient-to-br from-orange-50 to-amber-50 dark:from-orange-900/20 dark:to-amber-900/20 rounded-2xl p-6 border border-orange-200 dark:border-orange-800">
+                  <div className="flex items-center gap-2 mb-4">
+                    <Target className="w-5 h-5 text-orange-500" />
+                    <h4 className="font-semibold text-gray-800 dark:text-white">
+                      Produk Tawaran
+                    </h4>
                   </div>
-                ))}
-                <button
-                  type="button"
-                  onClick={addProductTawaran}
-                  className="bg-indigo-700 hover:bg-indigo-600 text-white px-3 py-2 rounded-lg flex items-center gap-1 w-full sm:w-auto justify-center"
-                >
-                  <Plus size={16} /> Tambah Produk Tawaran
-                </button>
-              </div>
 
-              {/* Product Wajib */}
-              <div className="form-control">
-                <label className="block text-sm font-medium text-indigo-200 mb-2">
-                  Produk Wajib
-                </label>
-                {formData.productWajib.map((item, index) => (
-                  <div
-                    key={index}
-                    className="mb-3 flex flex-col sm:flex-row gap-2"
-                  >
-                    <div className="relative flex-1" ref={productDropdownRef}>
-                      <input
-                        type="text"
-                        placeholder="Cari / pilih produk (kode atau nama)"
-                        className="w-full px-4 py-2 rounded-lg bg-indigo-800/50 border border-indigo-600 text-white placeholder-indigo-300 focus:outline-none focus:ring-2 focus:ring-indigo-400"
-                        value={item.No || ""}
-                        onFocus={() => {
-                          setActiveProduct({ type: "wajib", index });
-                          setProductSearchKey(String(item.No || ""));
-                          setShowProductDropdown(true);
-                        }}
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          const newProducts = [...formData.productWajib];
-                          newProducts[index].No = val;
-                          setFormData((prev) => ({
-                            ...prev,
-                            productWajib: newProducts,
-                          }));
-                          setActiveProduct({ type: "wajib", index });
-                          setProductSearchKey(val);
-                          setShowProductDropdown(true);
-                        }}
-                      />
-                      {showProductDropdown &&
-                        activeProduct?.type === "wajib" &&
-                        activeProduct.index === index && (
-                          <div className="absolute z-20 w-full mt-1 bg-indigo-800 border border-indigo-600 rounded-md shadow-lg max-h-56 overflow-y-auto">
-                            {isLoadingProducts ? (
-                              <div className="px-3 py-2 text-sm text-indigo-300">
-                                Memuat...
-                              </div>
-                            ) : normalizedProducts().length > 0 ? (
-                              normalizedProducts().map((p, i) => (
-                                <div
-                                  key={i}
-                                  className="px-3 py-2 hover:bg-indigo-700 cursor-pointer border-b border-indigo-700 text-white"
-                                  onMouseDown={(e) => {
-                                    e.preventDefault();
-                                    e.stopPropagation();
-                                    selectProductForRow(p);
-                                  }}
-                                >
-                                  {formatProductLabel(p)}
+                  <div className="space-y-3">
+                    {formData.productTawaran.map((item, index) => (
+                      <div key={index} className="flex gap-2 items-start">
+                        <div className="flex-1 space-y-2">
+                          <div className="relative" ref={productDropdownRef}>
+                            <input
+                              type="text"
+                              placeholder="Cari produk..."
+                              className="w-full px-3 py-2 rounded-lg bg-white dark:bg-gray-800 border border-orange-300 dark:border-orange-700 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent text-sm"
+                              value={item.No || ""}
+                              onFocus={() => {
+                                setActiveProduct({ type: "tawaran", index });
+                                setProductSearchKey(String(item.No || ""));
+                                setShowProductDropdown(true);
+                              }}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                const newProducts = [
+                                  ...formData.productTawaran,
+                                ];
+                                newProducts[index].No = val;
+                                setFormData((prev) => ({
+                                  ...prev,
+                                  productTawaran: newProducts,
+                                }));
+                                setActiveProduct({ type: "tawaran", index });
+                                setProductSearchKey(val);
+                                setShowProductDropdown(true);
+                              }}
+                            />
+                            {/* Product dropdown */}
+                            {showProductDropdown &&
+                              activeProduct &&
+                              activeProduct.type === "tawaran" &&
+                              activeProduct.index === index && (
+                                <div className="absolute z-50 w-full mt-2 bg-white dark:bg-gray-800 border border-orange-300 dark:border-orange-700 rounded-xl shadow-lg max-h-48 overflow-y-auto">
+                                  {normalizedProducts().length > 0 ? (
+                                    normalizedProducts().map(
+                                      (product, productIndex) => (
+                                        <div
+                                          key={productIndex}
+                                          className="px-4 py-3 hover:bg-orange-50 dark:hover:bg-orange-900/30 cursor-pointer flex items-center justify-between border-b border-orange-100 dark:border-orange-800 last:border-b-0 transition-colors product-dropdown-item"
+                                          onClick={() =>
+                                            selectProductForRow(product)
+                                          }
+                                        >
+                                          <div className="flex items-center gap-3">
+                                            <div className="w-8 h-8 bg-gradient-to-r from-orange-500 to-amber-500 rounded-full flex items-center justify-center text-white text-sm">
+                                              {product?.No?.charAt(
+                                                0
+                                              )?.toUpperCase() || "P"}
+                                            </div>
+                                            <div>
+                                              <div className="font-medium text-gray-900 dark:text-white">
+                                                {product?.No ||
+                                                  "No Product Code"}
+                                              </div>
+                                              <div className="text-xs text-gray-500 dark:text-gray-400">
+                                                {formatProductLabel(product)}
+                                              </div>
+                                            </div>
+                                          </div>
+                                          <Plus className="w-4 h-4 text-gray-400" />
+                                        </div>
+                                      )
+                                    )
+                                  ) : (
+                                    <div className="px-4 py-3 text-gray-500 dark:text-gray-400 text-sm text-center">
+                                      {isLoadingProducts
+                                        ? "Loading products..."
+                                        : "No products found"}
+                                    </div>
+                                  )}
                                 </div>
-                              ))
-                            ) : (
-                              <div className="px-3 py-2 text-sm text-indigo-300">
-                                Tidak ada produk
-                              </div>
-                            )}
+                              )}
                           </div>
-                        )}
-                    </div>
-                    <input
-                      type="number"
-                      placeholder="Target"
-                      className="px-4 py-2 rounded-lg bg-indigo-800/50 border border-indigo-600 text-white placeholder-indigo-300 focus:outline-none focus:ring-2 focus:ring-indigo-400 w-24"
-                      value={item.targetQty}
-                      onChange={(e) => {
-                        const newProducts = [...formData.productWajib];
-                        const next = parseInt(e.target.value);
-                        newProducts[index].targetQty = Math.max(
-                          1,
-                          isNaN(next) ? 1 : next
-                        );
-                        setFormData((prev) => ({
-                          ...prev,
-                          productWajib: newProducts,
-                        }));
-                      }}
-                      min={1}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => removeProductWajib(index)}
-                      className="bg-rose-700 hover:bg-rose-600 text-white p-2 rounded-lg"
-                    >
-                      <X size={16} />
-                    </button>
+                          <input
+                            type="number"
+                            placeholder="Target Qty"
+                            className="w-full px-3 py-2 rounded-lg bg-white dark:bg-gray-800 border border-orange-300 dark:border-orange-700 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent text-sm"
+                            value={item.targetQty}
+                            onChange={(e) => {
+                              const newProducts = [...formData.productTawaran];
+                              const next = parseInt(e.target.value);
+                              newProducts[index].targetQty = Math.max(
+                                1,
+                                isNaN(next) ? 1 : next
+                              );
+                              setFormData((prev) => ({
+                                ...prev,
+                                productTawaran: newProducts,
+                              }));
+                            }}
+                            min={1}
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => removeProductTawaran(index)}
+                          className="p-2 bg-rose-500 hover:bg-rose-600 text-white rounded-lg transition-colors mt-2"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                    ))}
                   </div>
-                ))}
-                <button
-                  type="button"
-                  onClick={addProductWajib}
-                  className="bg-indigo-700 hover:bg-indigo-600 text-white px-3 py-2 rounded-lg flex items-center gap-1 w-full sm:w-auto justify-center"
-                >
-                  <Plus size={16} /> Tambah Produk Wajib
-                </button>
+
+                  <button
+                    type="button"
+                    onClick={addProductTawaran}
+                    className="w-full mt-4 bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-lg transition-colors flex items-center gap-2 justify-center text-sm font-medium"
+                  >
+                    <Plus size={16} />
+                    Tambah Produk Tawaran
+                  </button>
+                </div>
+
+                {/* Product Wajib */}
+                <div className="bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-900/20 dark:to-emerald-900/20 rounded-2xl p-6 border border-green-200 dark:border-green-800">
+                  <div className="flex items-center gap-2 mb-4">
+                    <Target className="w-5 h-5 text-green-500" />
+                    <h4 className="font-semibold text-gray-800 dark:text-white">
+                      Produk Wajib
+                    </h4>
+                  </div>
+
+                  <div className="space-y-3">
+                    {formData.productWajib.map((item, index) => (
+                      <div key={index} className="flex gap-2 items-start">
+                        <div className="flex-1 space-y-2">
+                          <div className="relative" ref={productDropdownRef}>
+                            <input
+                              type="text"
+                              placeholder="Cari produk..."
+                              className="w-full px-3 py-2 rounded-lg bg-white dark:bg-gray-800 border border-green-300 dark:border-green-700 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent text-sm"
+                              value={item.No || ""}
+                              onFocus={() => {
+                                setActiveProduct({ type: "wajib", index });
+                                setProductSearchKey(String(item.No || ""));
+                                setShowProductDropdown(true);
+                              }}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                const newProducts = [...formData.productWajib];
+                                newProducts[index].No = val;
+                                setFormData((prev) => ({
+                                  ...prev,
+                                  productWajib: newProducts,
+                                }));
+                                setActiveProduct({ type: "wajib", index });
+                                setProductSearchKey(val);
+                                setShowProductDropdown(true);
+                              }}
+                            />
+                            {/* Product dropdown */}
+                            {showProductDropdown &&
+                              activeProduct &&
+                              activeProduct.type === "wajib" &&
+                              activeProduct.index === index && (
+                                <div className="absolute z-50 w-full mt-2 bg-white dark:bg-gray-800 border border-green-300 dark:border-green-700 rounded-xl shadow-lg max-h-48 overflow-y-auto">
+                                  {normalizedProducts().length > 0 ? (
+                                    normalizedProducts().map(
+                                      (product, productIndex) => (
+                                        <div
+                                          key={productIndex}
+                                          className="px-4 py-3 hover:bg-green-50 dark:hover:bg-green-900/30 cursor-pointer flex items-center justify-between border-b border-green-100 dark:border-green-800 last:border-b-0 transition-colors product-dropdown-item"
+                                          onClick={() =>
+                                            selectProductForRow(product)
+                                          }
+                                        >
+                                          <div className="flex items-center gap-3">
+                                            <div className="w-8 h-8 bg-gradient-to-r from-green-500 to-emerald-500 rounded-full flex items-center justify-center text-white text-sm">
+                                              {product?.No?.charAt(
+                                                0
+                                              )?.toUpperCase() || "P"}
+                                            </div>
+                                            <div>
+                                              <div className="font-medium text-gray-900 dark:text-white">
+                                                {product?.No ||
+                                                  "No Product Code"}
+                                              </div>
+                                              <div className="text-xs text-gray-500 dark:text-gray-400">
+                                                {formatProductLabel(product)}
+                                              </div>
+                                            </div>
+                                          </div>
+                                          <Plus className="w-4 h-4 text-gray-400" />
+                                        </div>
+                                      )
+                                    )
+                                  ) : (
+                                    <div className="px-4 py-3 text-gray-500 dark:text-gray-400 text-sm text-center">
+                                      {isLoadingProducts
+                                        ? "Loading products..."
+                                        : "No products found"}
+                                    </div>
+                                  )}
+                                </div>
+                              )}
+                          </div>
+                          <input
+                            type="number"
+                            placeholder="Target Qty"
+                            className="w-full px-3 py-2 rounded-lg bg-white dark:bg-gray-800 border border-green-300 dark:border-green-700 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent text-sm"
+                            value={item.targetQty}
+                            onChange={(e) => {
+                              const newProducts = [...formData.productWajib];
+                              const next = parseInt(e.target.value);
+                              newProducts[index].targetQty = Math.max(
+                                1,
+                                isNaN(next) ? 1 : next
+                              );
+                              setFormData((prev) => ({
+                                ...prev,
+                                productWajib: newProducts,
+                              }));
+                            }}
+                            min={1}
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => removeProductWajib(index)}
+                          className="p-2 bg-rose-500 hover:bg-rose-600 text-white rounded-lg transition-colors mt-2"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={addProductWajib}
+                    className="w-full mt-4 bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg transition-colors flex items-center gap-2 justify-center text-sm font-medium"
+                  >
+                    <Plus size={16} />
+                    Tambah Produk Wajib
+                  </button>
+                </div>
               </div>
 
               {/* Todo */}
-              <div className="form-control">
-                <label className="block text-sm font-medium text-indigo-200 mb-2">
-                  Todo
-                </label>
-                {formData.todo.map((item, index) => (
-                  <div
-                    key={index}
-                    className="flex flex-col sm:flex-row gap-2 mb-3"
-                  >
-                    <textarea
-                      placeholder="Task"
-                      className="flex-1 px-4 py-2 rounded-lg bg-indigo-800/50 border border-indigo-600 text-white placeholder-indigo-300 focus:outline-none focus:ring-2 focus:ring-indigo-400"
-                      value={item.task}
-                      onChange={(e) => {
-                        const newTodos = [...formData.todo];
-                        newTodos[index].task = e.target.value;
-                        setFormData((prev) => ({ ...prev, todo: newTodos }));
-                      }}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => removeTodo(index)}
-                      className="bg-rose-700 hover:bg-rose-600 text-white p-2 rounded-lg sm:self-start"
-                    >
-                      <X size={16} />
-                    </button>
-                  </div>
-                ))}
+              <div className="bg-gradient-to-br from-purple-50 to-violet-50 dark:from-purple-900/20 dark:to-violet-900/20 rounded-2xl p-6 border border-purple-200 dark:border-purple-800">
+                <div className="flex items-center gap-2 mb-4">
+                  <ListTodo className="w-5 h-5 text-purple-500" />
+                  <h4 className="font-semibold text-gray-800 dark:text-white">
+                    Todo List
+                  </h4>
+                </div>
+
+                <div className="space-y-3">
+                  {formData.todo.map((item, index) => (
+                    <div key={index} className="flex gap-2">
+                      <textarea
+                        placeholder="Deskripsi task..."
+                        className="flex-1 px-3 py-2 rounded-lg bg-white dark:bg-gray-800 border border-purple-300 dark:border-purple-700 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent text-sm resize-none"
+                        rows={2}
+                        value={item.task}
+                        onChange={(e) => {
+                          const newTodos = [...formData.todo];
+                          newTodos[index].task = e.target.value;
+                          setFormData((prev) => ({ ...prev, todo: newTodos }));
+                        }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => removeTodo(index)}
+                        className="p-2 bg-rose-500 hover:bg-rose-600 text-white rounded-lg transition-colors self-start"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+
                 <button
                   type="button"
                   onClick={addTodo}
-                  className="bg-indigo-700 hover:bg-indigo-600 text-white px-3 py-2 rounded-lg flex items-center gap-1 w-full sm:w-auto justify-center"
+                  className="w-full mt-4 bg-purple-500 hover:bg-purple-600 text-white px-4 py-2 rounded-lg transition-colors flex items-center gap-2 justify-center text-sm font-medium"
                 >
-                  <Plus size={16} /> Tambah Todo
+                  <Plus size={16} />
+                  Tambah Todo
                 </button>
               </div>
 
               {/* Note */}
               <div className="form-control">
-                <label className="block text-sm font-medium text-indigo-200 mb-2">
-                  Catatan
+                <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3 flex items-center gap-2">
+                  <FileText className="w-4 h-4 text-blue-500" />
+                  Catatan Tambahan
                 </label>
                 <textarea
-                  className="w-full px-4 py-2 rounded-lg bg-indigo-800/50 border border-indigo-600 text-white placeholder-indigo-300 focus:outline-none focus:ring-2 focus:ring-indigo-400"
-                  placeholder="Catatan tambahan..."
+                  className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all resize-none"
+                  placeholder="Tulis catatan tambahan untuk agenda ini..."
+                  rows={4}
                   value={formData.note}
                   onChange={(e) =>
                     setFormData((prev) => ({ ...prev, note: e.target.value }))
@@ -865,56 +1167,68 @@ export default function AgendaPage() {
               </div>
 
               {/* Attachments */}
-              <div className="form-control">
-                <label className="block text-sm font-medium text-indigo-200 mb-2">
-                  Attachments
-                </label>
+              <div className="bg-gradient-to-br from-gray-50 to-blue-50 dark:from-gray-800 dark:to-blue-900/20 rounded-2xl p-6 border border-gray-300 dark:border-gray-700">
+                <div className="flex items-center gap-2 mb-4">
+                  <Upload className="w-5 h-5 text-blue-500" />
+                  <h4 className="font-semibold text-gray-800 dark:text-white">
+                    Lampiran
+                  </h4>
+                </div>
 
                 {/* File Upload */}
-                <input
-                  type="file"
-                  multiple
-                  className="file:bg-indigo-700 file:text-white file:border-0 file:rounded-l file:px-4 file:py-2 w-full bg-indigo-800/50 rounded-lg border border-indigo-600 text-white"
-                  onChange={handleFileUpload}
-                  accept="image/*,.pdf,.doc,.docx,.txt"
-                />
-                <div className="text-xs text-indigo-300 mt-1">
-                  Support: Images, PDF, DOC, TXT
-                </div>
+                <label className="flex flex-col items-center justify-center w-full p-6 border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-xl cursor-pointer bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
+                  <Upload className="w-8 h-8 text-gray-400 mb-2" />
+                  <p className="text-sm text-gray-600 dark:text-gray-400 text-center">
+                    <span className="font-medium text-blue-500">
+                      Klik untuk upload
+                    </span>{" "}
+                    atau drag and drop
+                  </p>
+                  <p className="text-xs text-gray-500 dark:text-gray-500 mt-1">
+                    Support: Images, PDF, DOC, TXT (Max 10MB)
+                  </p>
+                  <input
+                    type="file"
+                    multiple
+                    className="hidden"
+                    onChange={handleFileUpload}
+                    accept="image/*,.pdf,.doc,.docx,.txt"
+                  />
+                </label>
 
                 {/* Attachments List */}
                 {formData.attachments.length > 0 && (
-                  <div className="mt-3 space-y-2">
+                  <div className="mt-4 space-y-2">
                     {formData.attachments.map((attachment, index) => (
                       <div
                         key={index}
-                        className="flex items-center justify-between p-3 bg-indigo-800/30 rounded-lg"
+                        className="flex items-center justify-between p-3 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700"
                       >
                         <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 bg-indigo-700 rounded flex items-center justify-center">
+                          <div className="w-10 h-10 bg-blue-100 dark:bg-blue-900/30 rounded-lg flex items-center justify-center">
                             {attachment.type.startsWith("image/") ? (
-                              <span className="text-xs">🖼️</span>
+                              <Image className="w-5 h-5 text-blue-500" />
                             ) : attachment.type === "application/pdf" ? (
-                              <span className="text-xs">📄</span>
+                              <File className="w-5 h-5 text-red-500" />
                             ) : (
-                              <span className="text-xs">📎</span>
+                              <FileText className="w-5 h-5 text-gray-500" />
                             )}
                           </div>
                           <div>
-                            <p className="text-sm font-medium text-white">
+                            <p className="text-sm font-medium text-gray-900 dark:text-white">
                               {attachment.name}
                             </p>
-                            <p className="text-xs text-indigo-300">
-                              {(attachment.size / 1024).toFixed(1)} KB
+                            <p className="text-xs text-gray-500 dark:text-gray-400">
+                              {(attachment.size / 1024 / 1024).toFixed(2)} MB
                             </p>
                           </div>
                         </div>
                         <button
                           type="button"
                           onClick={() => removeAttachment(index)}
-                          className="text-rose-500 hover:text-rose-400"
+                          className="p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded transition-colors text-gray-500 hover:text-rose-500"
                         >
-                          <X size={16} />
+                          <Trash2 size={16} />
                         </button>
                       </div>
                     ))}
@@ -923,7 +1237,7 @@ export default function AgendaPage() {
               </div>
 
               {/* Submit Buttons */}
-              <div className="flex justify-end gap-3 mt-8 pt-6 border-t border-indigo-700">
+              <div className="flex justify-end gap-3 pt-6 border-t border-gray-200 dark:border-gray-700">
                 <button
                   type="button"
                   onClick={() => {
@@ -931,24 +1245,25 @@ export default function AgendaPage() {
                     setSelectedAgenda(null);
                     setShowEditModal(false);
                   }}
-                  className="px-4 py-2 rounded-lg border border-indigo-600 text-indigo-300 hover:bg-indigo-800/50 hover:text-white transition-colors"
+                  className="px-6 py-3 rounded-xl border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors font-medium"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
-                  className="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-lg transition-colors flex items-center gap-2"
+                  className="px-6 py-3 bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600 text-white rounded-xl transition-all shadow-lg hover:shadow-xl font-medium flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                   disabled={isCreating || isUpdating}
                 >
                   {isCreating || isUpdating ? (
                     <>
-                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                      <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent"></div>
                       {showEditModal ? "Memperbarui..." : "Menyimpan..."}
                     </>
-                  ) : showEditModal ? (
-                    "Perbarui Agenda"
                   ) : (
-                    "Simpan Agenda"
+                    <>
+                      <Save size={16} />
+                      {showEditModal ? "Perbarui Agenda" : "Simpan Agenda"}
+                    </>
                   )}
                 </button>
               </div>
@@ -956,70 +1271,158 @@ export default function AgendaPage() {
           </div>
         </div>
       )}
-      <dialog id="agendaOptionModal" className="modal">
+      <dialog id="agendaOptionModal" className="modal modal-middle">
         <Toaster position="top-center" />
-        <div className="modal-box backdrop">
-          <h3 className="font-semibold text-lg text-primary text-center ">
-            Agenda Option Modal
-          </h3>
-          <div className="flex flex-col gap-y-2">
-            <button
-              onClick={() => {
-                // Format tanggal untuk input date (YYYY-MM-DD)
-                const formattedDate = new Date(selectedAgenda?.tanggal)
-                  .toISOString()
-                  .split("T")[0];
-
-                // Map assignedFor dari object ke array ID
-                const assignedForIds = selectedAgenda.assignedFor.map(
-                  (user) => user._id
-                );
-
-                // Set selected agenda dengan data yang sudah diformat
-                setSelectedAgenda({
-                  ...selectedAgenda,
-                  assignedFor: assignedForIds,
-                  tanggal: formattedDate,
-                });
-
-                // Set form data dengan struktur yang benar
-                setFormData({
-                  highlight: selectedAgenda.highlight || "",
-                  tanggal: formattedDate,
-                  assignedBy: selectedAgenda.assignedBy?._id || "",
-                  assignedFor: assignedForIds,
-                  productTawaran: selectedAgenda.productTawaran || [
-                    { No: "", Brand: "", Description: "", targetQty: 1 },
-                  ],
-                  productWajib: selectedAgenda.productWajib || [
-                    { No: "", Brand: "", Description: "", targetQty: 1 },
-                  ],
-                  todo: selectedAgenda.todo || [{ task: "", done: false }],
-                  note: selectedAgenda.note || "",
-                  attachments: selectedAgenda.attachments || [],
-                });
-                setShowEditModal(true);
-                document.getElementById("agendaOptionModal").close();
-              }}
-              className="btn bg-primary text-white "
-            >
-              <PencilIcon className="h-6 w-6" />
-              Edit
-            </button>
-            <button
-              className="btn bg-primary text-white "
-              onClick={handleDelete}
-            >
-              <TrashIcon className="h-6 w-6" />
-              Delete
-            </button>
+        <div className="modal-box bg-gradient-to-br from-white to-blue-50 border border-blue-200 shadow-2xl dark:from-gray-900 dark:to-blue-950 dark:border-blue-800 max-w-md p-0 overflow-hidden">
+          {/* Header */}
+          <div className="bg-gradient-to-r from-blue-600 to-purple-600 p-6 text-white">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-white/20 rounded-lg">
+                  <Calendar className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-lg">Agenda Options</h3>
+                  <p className="text-blue-100 text-sm">Manage your agenda</p>
+                </div>
+              </div>
+              <form method="dialog">
+                <button className="btn btn-ghost btn-circle btn-sm text-white hover:bg-white/20">
+                  <X className="w-4 h-4" />
+                </button>
+              </form>
+            </div>
           </div>
-          <div className="modal-action">
-            <form method="dialog">
-              <button className="btn">Close</button>
+
+          {/* Content */}
+          <div className="p-6">
+            <div className="space-y-3">
+              {/* Edit Button */}
+              <button
+                onClick={() => {
+                  // Format tanggal untuk input date (YYYY-MM-DD)
+                  const formattedDate = new Date(selectedAgenda?.tanggal)
+                    .toISOString()
+                    .split("T")[0];
+
+                  // Keep assignedFor as full user objects for preview
+                  const assignedForUsers = selectedAgenda.assignedFor || [];
+
+                  // Set selected agenda dengan data yang sudah diformat
+                  setSelectedAgenda({
+                    ...selectedAgenda,
+                    assignedFor: assignedForUsers,
+                    tanggal: formattedDate,
+                  });
+
+                  // Set form data dengan struktur yang benar
+                  setFormData({
+                    highlight: selectedAgenda.highlight || "",
+                    tanggal: formattedDate,
+                    assignedBy: selectedAgenda.assignedBy?._id || "",
+                    assignedFor: assignedForUsers, // Keep as user objects for preview
+                    productTawaran: selectedAgenda.productTawaran || [
+                      { No: "", Brand: "", Description: "", targetQty: 1 },
+                    ],
+                    productWajib: selectedAgenda.productWajib || [
+                      { No: "", Brand: "", Description: "", targetQty: 1 },
+                    ],
+                    todo: selectedAgenda.todo || [{ task: "", done: false }],
+                    note: selectedAgenda.note || "",
+                    attachments: selectedAgenda.attachments || [],
+                  });
+                  setShowEditModal(true);
+                  document.getElementById("agendaOptionModal").close();
+                }}
+                className="w-full flex items-center justify-between p-4 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 group"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="p-2 bg-white/20 rounded-lg group-hover:scale-110 transition-transform">
+                    <Pencil className="w-4 h-4" />
+                  </div>
+                  <div className="text-left">
+                    <span className="font-semibold block">Edit Agenda</span>
+                    <span className="text-blue-100 text-xs">
+                      Update agenda details
+                    </span>
+                  </div>
+                </div>
+                <div className="opacity-0 group-hover:opacity-100 transition-opacity">
+                  <Pencil className="w-4 h-4" />
+                </div>
+              </button>
+
+              {/* Delete Button */}
+              <button
+                onClick={handleDelete}
+                className="w-full flex items-center justify-between p-4 bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 group"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="p-2 bg-white/20 rounded-lg group-hover:scale-110 transition-transform">
+                    <Trash2 className="w-4 h-4" />
+                  </div>
+                  <div className="text-left">
+                    <span className="font-semibold block">Delete Agenda</span>
+                    <span className="text-red-100 text-xs">
+                      Permanently remove
+                    </span>
+                  </div>
+                </div>
+                <div className="opacity-0 group-hover:opacity-100 transition-opacity">
+                  <Trash2 className="w-4 h-4" />
+                </div>
+              </button>
+            </div>
+
+            {/* Quick Info */}
+            {selectedAgenda && (
+              <div className="mt-6 p-4 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
+                <h4 className="font-semibold text-gray-700 dark:text-gray-300 mb-3 flex items-center gap-2">
+                  <FileText className="w-4 h-4 text-blue-500" />
+                  Quick Info
+                </h4>
+                <div className="space-y-2 text-sm">
+                  <div className="flex justify-between">
+                    <span className="text-gray-500">Date:</span>
+                    <span className="font-medium text-gray-700 dark:text-gray-300">
+                      {new Date(selectedAgenda.tanggal).toLocaleDateString(
+                        "id-ID"
+                      )}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-gray-500">Assigned to:</span>
+                    <span className="font-medium text-gray-700 dark:text-gray-300">
+                      {selectedAgenda.assignedFor.length} people
+                    </span>
+                  </div>
+                  {selectedAgenda.highlight && (
+                    <div className="flex justify-between">
+                      <span className="text-gray-500">Highlight:</span>
+                      <span className="font-medium text-gray-700 dark:text-gray-300 truncate max-w-[120px]">
+                        {selectedAgenda.highlight}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Footer */}
+          <div className="modal-action p-4 bg-gray-50 dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700">
+            <form method="dialog" className="w-full">
+              <button className="w-full btn btn-outline border-gray-300 hover:border-gray-400 text-gray-700 dark:border-gray-600 dark:hover:border-gray-500 dark:text-gray-300 rounded-xl">
+                Close
+              </button>
             </form>
           </div>
         </div>
+
+        {/* Backdrop */}
+        <form method="dialog" className="modal-backdrop">
+          <button>close</button>
+        </form>
       </dialog>
     </div>
   );

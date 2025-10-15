@@ -1,5 +1,6 @@
 import { activate2Fa, verify2Fa } from "@/api/authApi";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { LucideMailWarning } from "lucide-react";
 import React, { useEffect, useState } from "react";
 import { toast, Toaster } from "sonner";
 
@@ -56,8 +57,8 @@ const Modal2FA = ({ onSuccess, _2faIsVerified }) => {
     <dialog id="modal-2fa" className="modal">
       <Toaster position="top-center" />
       <div className="modal-box bg-white rounded-lg p-6">
-        <h3 className="text-2xl font-bold text-primary mb-4">
-          Activate 2fa Authenticator for this account
+        <h3 className="text-2xl font-bold text-primary mb-4 text-center">
+          Activate 2fa Authenticator
         </h3>
         {qrCode?.data?.qrCode ? (
           <div className="flex flex-col w-full justify-center items-center mt-4">
@@ -72,25 +73,13 @@ const Modal2FA = ({ onSuccess, _2faIsVerified }) => {
                 onChange={(e) => setOtp(e.target.value)}
                 value={otp}
                 placeholder="Input  the 6 otp on your authenticator app"
-                className="input font-bold  rounded-lg input-bordered input-accent w-full"
+                className="input font-bold  rounded-lg input-bordered input-primary w-full"
               />
             </div>
           </div>
         ) : (
           <div role="alert" className="alert alert-error my-4">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              className="stroke-current shrink-0 h-6 w-6"
-              fill="none"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="2"
-                d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"
-              />
-            </svg>
+            <LucideMailWarning />
             <span>
               {errorQr
                 ? JSON.stringify(errorQr)

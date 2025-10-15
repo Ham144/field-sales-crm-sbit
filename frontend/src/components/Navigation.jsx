@@ -56,7 +56,7 @@ const SideDrawer = ({ children }) => {
           <div className="fixed bottom-4 left-1/2 transform -translate-x-1/2 w-[calc(100%-2rem)] max-w-md z-20">
             <div
               className="flex justify-around items-center h-16 px-4 rounded-xl
-                   bg-gradient-to-l from-blue-100 to-indigo-200 text-white"
+                   bg-gradient-to-l from-blue-100 to-blue-200 text-white"
             >
               {menuItem.map((item) => {
                 const isActive = location.pathname === item.path;
@@ -66,13 +66,13 @@ const SideDrawer = ({ children }) => {
                     onClick={() => navigate(item.path)}
                     className={`flex flex-col items-center justify-center w-full h-full transition-all duration-300 ${
                       isActive
-                        ? "text-indigo-600 scale-105"
-                        : "text-gray-600 hover:text-indigo-500"
+                        ? "text-blue-600 scale-105"
+                        : "text-gray-600 hover:text-blue-500"
                     }`}
                   >
                     <div
                       className={`p-1.5 rounded-full ${
-                        isActive ? "bg-indigo-100/80" : ""
+                        isActive ? "bg-blue-100/80" : ""
                       }`}
                     >
                       {item.icon}

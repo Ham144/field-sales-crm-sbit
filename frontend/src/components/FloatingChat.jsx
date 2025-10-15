@@ -87,7 +87,7 @@ const FloatingChat = () => {
           {isOpen ? (
             <div className="h-full flex flex-col">
               {/* Header dengan tabs */}
-              <div className="bg-gradient-to-r from-indigo-600 to-indigo-700 text-white rounded-t-xl">
+              <div className="bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-t-xl">
                 <div className="flex justify-between items-center p-4">
                   <div className="flex space-x-4">
                     <button
@@ -157,7 +157,7 @@ const FloatingChat = () => {
                     <div className="flex-1 overflow-y-auto p-4">
                       {isLoading ? (
                         <div className="flex justify-center items-center h-full">
-                          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-500"></div>
+                          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
                         </div>
                       ) : unfinished && unfinished.length > 0 ? (
                         <div className="space-y-3">
@@ -174,7 +174,7 @@ const FloatingChat = () => {
                                   </h4>
                                   <div className="mt-2 space-y-1">
                                     <div className="flex items-center space-x-2">
-                                      <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-indigo-100 text-indigo-800">
+                                      <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
                                         {item.overallStatus}
                                       </span>
                                     </div>
@@ -238,7 +238,7 @@ const FloatingChat = () => {
                     <div className="flex-1 overflow-y-auto p-4">
                       {isMyAgendaTodayPending ? (
                         <div className="flex justify-center items-center h-full">
-                          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-500"></div>
+                          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
                         </div>
                       ) : myAgendaToday &&
                         myAgendaToday.data &&
@@ -247,7 +247,7 @@ const FloatingChat = () => {
                           {myAgendaToday.data.map((agenda, index) => (
                             <div
                               key={index}
-                              className="bg-gradient-to-r from-blue-50 to-indigo-50 p-4 rounded-lg border-l-4 border-blue-400 hover:shadow-md transition-all duration-200 cursor-pointer group"
+                              className="bg-gradient-to-r from-blue-50 to-blue-50 p-4 rounded-lg border-l-4 border-blue-400 hover:shadow-md transition-all duration-200 cursor-pointer group"
                               onClick={() => handleAgendaClick(agenda)}
                             >
                               <div className="flex justify-between items-start">
@@ -343,7 +343,7 @@ const FloatingChat = () => {
           ) : (
             <button
               onClick={toggleChat}
-              className="w-full h-full bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white rounded-xl flex items-center justify-center transition-all duration-200 hover:scale-105 shadow-lg relative group"
+              className="w-full h-full bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white rounded-xl flex items-center justify-center transition-all duration-200 hover:scale-105 shadow-lg relative group"
             >
               <Rocket className="w-6 h-6" />
 

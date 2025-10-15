@@ -13,6 +13,7 @@ import {
   Check,
   Search,
   Target,
+  Calendar,
 } from "lucide-react";
 import { APP_DESC, APP_NAME } from "@/api/constant";
 import { useNavigate } from "react-router-dom";
@@ -143,6 +144,13 @@ const Home = () => {
       color: "bg-black text-yellow-600",
       path: "/individu-target",
     },
+    {
+      title: "My Customer Management",
+      description: "Atur My customer untuk tiap user",
+      icon: <Calendar className="w-6 h-6" />,
+      color: "bg-black text-yellow-600",
+      path: "/my-customer-management",
+    },
 
     {
       title: "Pergi ke Stock Check",
@@ -192,19 +200,57 @@ const Home = () => {
       {/* Background only */}
       <div className="max-w-7xl mx-auto max-w-screen overflow-hidden z-10 ">
         {/* Header with tech badge */}
-        <div className="mb-10 text-center">
-          <div className="inline-flex items-center gap-2 mb-3 px-4 py-2 bg-white/80 backdrop-blur-sm rounded-sm shadow-sm border border-gray-200">
-            <div className="w-2 h-2 bg-green-500 rounded-sm animate-pulse"></div>
-            <span className="text-xs font-medium text-gray-600">
-              beta 0.0.9
-            </span>
-          </div>
-          <h1 className="text-3xl font-semibold bg-clip-text font-mono text-primary-content">
-            {APP_NAME}
-          </h1>
-          <p className="text-secondary">{APP_DESC}</p>
-        </div>
+        <div className="mb-8 md:mb-12 text-center">
+          {/* Mobile: Horizontal Layout */}
+          <div className="max-md:flex max-md:items-center max-md:justify-center max-md:gap-4 max-md:mb-4">
+            {/* Logo - lebih kecil di mobile */}
+            <div className="flex justify-center mb-4 max-md:mb-0 max-md:flex-shrink-0">
+              <div className="relative group">
+                {/* Hover glow effect - hide di mobile */}
+                <div className="absolute inset-0 bg-gradient-to-r from-blue-400/20 to-purple-400/20 rounded-2xl blur-xl group-hover:blur-2xl transition-all duration-500 opacity-0 group-hover:opacity-100 scale-110 max-md:hidden"></div>
 
+                {/* Logo container - lebih kecil di mobile */}
+                <div className="relative p-3 rounded-2xl backdrop-blur-sm border border-blue-200/50 dark:border-blue-600/30 bg-white/5 dark:bg-black/5 group-hover:bg-white/10 dark:group-hover:black/10 transition-all duration-300 max-md:p-2 max-md:rounded-xl">
+                  <img
+                    src="/csi-logo.png"
+                    alt="CSI Logo"
+                    className="h-16 w-16 object-contain filter drop-shadow-lg max-md:h-12 max-md:w-12"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* App Name & Badge - compact di mobile */}
+            <div className="flex flex-col items-center justify-center gap-2 mb-4 max-md:mb-0 max-md:items-start max-md:gap-1">
+              <div className="flex items-center gap-3 max-md:gap-2 max-md:flex-col max-md:items-start">
+                {/* Option 2: Cyan-orange gradient yang kontras */}
+                <h1 className="text-4xl md:text-5xl font-bold bg-gradient-to-r from-cyan-300 via-white to-orange-300 bg-clip-text text-transparent tracking-tight max-md:text-2xl">
+                  {APP_NAME}
+                </h1>
+
+                {/* Beta Badge - lebih compact di mobile */}
+                <div className="relative max-md:scale-90 max-md:origin-left">
+                  <div className="flex items-center gap-1.5 px-2.5 py-1 bg-gradient-to-br from-green-400 to-green-600 rounded-full shadow-md border border-green-300/50 dark:border-green-600/30 max-md:px-2 max-md:py-0.5">
+                    <div className="w-1.5 h-1.5 bg-white/90 rounded-full animate-pulse max-md:w-1 max-md:h-1"></div>
+                    <span className="text-[10px] font-semibold text-white tracking-tight max-md:text-[9px]">
+                      BETA 0.0.9
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* App Description - text lebih kecil di mobile */}
+          <div className="max-w-2xl mx-auto max-md:max-w-md max-md:px-4">
+            <p className="text-lg md:text-xl text-primary-content dark:text-gray-300 leading-relaxed font-light max-md:text-base max-md:leading-snug">
+              {APP_DESC}
+            </p>
+          </div>
+
+          {/* Divider - lebih kecil di mobile */}
+          <div className="mt-6 mx-auto w-16 h-0.5 bg-gradient-to-r from-blue-400/50 to-purple-400/50 rounded-full animate-pulse max-md:mt-4 max-md:w-12"></div>
+        </div>
         {/* Customer Area Sekitar */}
         <div className="mb-8">
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
@@ -216,7 +262,7 @@ const Home = () => {
                 Daftar customer dalam radius 1km dari lokasi Anda
               </p>
             </div>
-            <div className="flex items-center gap-3 bg-gradient-to-r from-blue-50 to-indigo-50 px-4 py-3 rounded-xl border border-blue-200/60 max-md:w-full backdrop-blur-sm">
+            <div className="flex items-center gap-3 bg-gradient-to-r backdrop px-4 py-3 rounded-xl border border-blue-200/60 max-md:w-full backdrop-blur-sm">
               {/* Status Indicator */}
               <div className="relative flex-shrink-0">
                 <div
@@ -232,7 +278,7 @@ const Home = () => {
               </div>
 
               {/* Range Input */}
-              <div className="flex-1 min-w-0">
+              <div className="flex-1 min-w-0 w-60">
                 <label htmlFor="customer-around" className="block">
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-sm font-medium text-gray-700">
@@ -255,6 +301,7 @@ const Home = () => {
                     max="9"
                     value={maxDistance}
                     onChange={(e) => setMaxDistance(e.target.value)}
+                    className="w-full"
                   />
 
                   {/* Range Labels */}

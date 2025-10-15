@@ -3,12 +3,19 @@ import individuTargetApi from "@/api/individuTargetApi";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { getAllAccount } from "@/api/authApi";
+import { Search } from "lucide-react";
 
 const IndividuTargetPage = () => {
   const qc = useQueryClient();
+  //untuk pencarian user
+  // State tambahan yang diperlukan
+  const [selectedUsers, setSelectedUsers] = useState([]);
+  const [userSearch, setUserSearch] = useState("");
+
   const { data: accounts } = useQuery({
     queryKey: ["all-accounts"],
-    queryFn: getAllAccount,
+    queryFn: () => getAllAccount({ username: userSearch }),
+    enabled: userSearch?.length > 1,
   });
 
   //pagination individu target
@@ -48,18 +55,7 @@ const IndividuTargetPage = () => {
     }
   };
 
-  //untuk pencarian user
-  // State tambahan yang diperlukan
-  const [selectedUsers, setSelectedUsers] = useState([]);
-  const [userSearch, setUserSearch] = useState("");
-
-  const userOptions = useMemo(() => {
-    const list = accounts?.data || accounts || [];
-    return list.map((u) => ({
-      id: u._id || u.id || u.username,
-      name: u.username || u.email || u._id,
-    }));
-  }, [accounts]);
+  // Remove unnecessary userOptions layer - use accounts directly
 
   const [form, setForm] = useState({
     mode: "byVisitQuantity",
@@ -75,7 +71,7 @@ const IndividuTargetPage = () => {
         interval: body.interval,
         targetNumber: body.targetNumber,
         expiredAt: body.expiredAt,
-        userIds: selectedUsers.map((user) => user.id),
+        userIds: selectedUsers.map((user) => user._id),
       }),
     onSuccess: (res) => {
       toast.success(res?.message || "Target berhasil dibuat");
@@ -88,7 +84,7 @@ const IndividuTargetPage = () => {
   const { mutate: deleteTarget, isPending: isDeleting } = useMutation({
     mutationFn: () =>
       individuTargetApi.delete({
-        userIds: selectedUsers.map((user) => user.id),
+        userIds: selectedUsers.map((user) => user._id),
       }),
     onSuccess: (res) => {
       toast.success(res?.message || "Target berhasil dihapus");
@@ -98,25 +94,25 @@ const IndividuTargetPage = () => {
     onError: (err) => toast.error(err?.response?.data?.message || "error"),
   });
 
-  // Filter user options berdasarkan pencarian
-  const filteredUserOptions = userOptions.filter(
+  // Filter user options berdasarkan pencarian - use accounts directly
+  const filteredUserOptions = (accounts?.data || accounts || []).filter(
     (user) =>
-      user.name.toLowerCase().includes(userSearch.toLowerCase()) ||
+      user.username?.toLowerCase().includes(userSearch.toLowerCase()) ||
       user.email?.toLowerCase().includes(userSearch.toLowerCase())
   );
 
-  // Fungsi untuk toggle user selection
+  // Fungsi untuk toggle user selection - work with full user objects
   const toggleUser = (user) => {
     setSelectedUsers((prev) =>
-      prev.some((u) => u.id === user.id)
-        ? prev.filter((u) => u.id !== user.id)
+      prev.some((u) => u._id === user._id)
+        ? prev.filter((u) => u._id !== user._id)
         : [...prev, user]
     );
   };
 
   // Fungsi untuk remove user
-  const removeUser = (userId) => {
-    setSelectedUsers((prev) => prev.filter((u) => u.id !== userId));
+  const removeUser = (userToRemove) => {
+    setSelectedUsers((prev) => prev.filter((u) => u._id !== userToRemove._id));
   };
 
   // Fungsi untuk clear semua user
@@ -127,10 +123,10 @@ const IndividuTargetPage = () => {
   //untuk pencarian user END
 
   return (
-    <div className="container mx-auto p-4 space-y-6 max-w-4xl">
+    <div className="mx-auto p-4 space-y-6 w-full backdrop container">
       {/* Header */}
       <div className="text-center">
-        <h1 className="text-2xl font-bold bg-gradient-to-r text-primary-content bg-clip-text text-transparent">
+        <h1 className="text-2xl font-bold bg-gradient-to-r uppercase bg-clip-text text-primary text-transparent">
           Individu Target
         </h1>
         <p className="text-secondary-content text-sm mt-1">
@@ -146,25 +142,12 @@ const IndividuTargetPage = () => {
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 Untuk User{" "}
-                <span className="text-gray-400">(Bisa pilih multiple)</span>
               </label>
 
               {/* Search Input */}
               <div className="relative mb-2">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <svg
-                    className="h-4 w-4 text-gray-400"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-                    />
-                  </svg>
+                  <Search color="gray" size={16} />
                 </div>
                 <input
                   type="text"
@@ -180,13 +163,16 @@ const IndividuTargetPage = () => {
                 <div className="flex flex-wrap gap-2 mb-3">
                   {selectedUsers.map((user) => (
                     <div
-                      key={user.id}
-                      className="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-sm flex items-center gap-1"
+                      key={user._id}
+                      className="bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 px-3 py-2 rounded-xl text-sm flex items-center gap-2 transition-all hover:scale-105"
                     >
-                      {user.name}
+                      <div className="w-6 h-6 bg-blue-500 rounded-full flex items-center justify-center text-white text-xs font-bold">
+                        {user.username?.charAt(0).toUpperCase()}
+                      </div>
+                      <span className="font-medium">{user.username}</span>
                       <button
-                        onClick={() => removeUser(user.id)}
-                        className="hover:text-blue-900 transition-colors"
+                        onClick={() => removeUser(user)}
+                        className="hover:text-blue-900 dark:hover:text-blue-100 transition-colors ml-1"
                       >
                         ×
                       </button>
@@ -196,35 +182,52 @@ const IndividuTargetPage = () => {
               )}
 
               {/* User Options List */}
-              <div className="border border-gray-200 rounded-lg max-h-40 overflow-y-auto">
-                {filteredUserOptions.map((user) => (
-                  <div
-                    key={user.id}
-                    className={`flex items-center px-3 py-2 border-b border-gray-100 last:border-b-0 cursor-pointer transition-colors ${
-                      selectedUsers.some((u) => u.id === user.id)
-                        ? "bg-blue-50 text-blue-700"
-                        : "hover:bg-gray-50"
-                    }`}
-                    onClick={() => toggleUser(user)}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={selectedUsers.some((u) => u.id === user.id)}
-                      onChange={() => toggleUser(user)}
-                      className="checkbox checkbox-sm checkbox-primary mr-3"
-                    />
-                    <div>
-                      <div className="font-medium text-sm">{user.name}</div>
-                      <div className="text-xs text-gray-500">
-                        {user.email || user.role || "User"}
+              <div className="border border-gray-200 dark:border-gray-700 rounded-lg max-h-40 overflow-y-auto bg-white dark:bg-gray-800">
+                {filteredUserOptions
+                  .filter(
+                    (user) =>
+                      !selectedUsers.some(
+                        (selectedUser) => selectedUser._id === user._id
+                      )
+                  )
+                  .map((user) => (
+                    <div
+                      key={user._id}
+                      className="flex items-center px-3 py-3 border-b border-gray-100 dark:border-gray-700 last:border-b-0 cursor-pointer transition-colors hover:bg-blue-50 dark:hover:bg-blue-900/30"
+                      onClick={() => toggleUser(user)}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={selectedUsers.some((u) => u._id === user._id)}
+                        onChange={() => toggleUser(user)}
+                        className="checkbox checkbox-sm checkbox-primary mr-3"
+                      />
+                      <div className="flex items-center gap-3 flex-1">
+                        <div className="w-8 h-8 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full flex items-center justify-center text-white text-sm font-bold">
+                          {user.username?.charAt(0).toUpperCase()}
+                        </div>
+                        <div className="flex-1">
+                          <div className="font-medium text-sm text-gray-900 dark:text-white">
+                            {user.username}
+                          </div>
+                          <div className="text-xs text-gray-500 dark:text-gray-400">
+                            {user.email || user.role || "User"}
+                          </div>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))}
+                  ))}
 
-                {filteredUserOptions.length === 0 && (
-                  <div className="px-3 py-4 text-center text-gray-500 text-sm">
-                    Tidak ada user ditemukan
+                {filteredUserOptions.filter(
+                  (user) =>
+                    !selectedUsers.some(
+                      (selectedUser) => selectedUser._id === user._id
+                    )
+                ).length === 0 && (
+                  <div className="px-3 py-4 text-center text-gray-500 dark:text-gray-400 text-sm">
+                    {filteredUserOptions.length === 0
+                      ? "Tidak ada user ditemukan"
+                      : "Semua user sudah dipilih"}
                   </div>
                 )}
               </div>

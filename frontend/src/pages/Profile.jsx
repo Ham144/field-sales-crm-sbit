@@ -12,6 +12,9 @@ import {
   Lock,
   PersonStanding,
   Pencil,
+  Users,
+  KeyRoundIcon,
+  MessageCircle,
 } from "lucide-react"; // Impor ikon Lucide React yang lebih relevan
 import { useUserInfo } from "@/store";
 import {
@@ -217,60 +220,74 @@ const Profile = () => {
               <h2 className="text-2xl sm:text-3xl text-center  text-primary-content pb-4 font-light  mb-4">
                 Informasi Profile
               </h2>
-
-              <div className="grid   grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {/* Username Card */}
-                <div className=" rounded-lg p-5 shadow-sm border border-gray-200 dark:border-gray-700 backdrop">
-                  <div className="flex  items-center gap-3 mb-2">
-                    <User className="w-6 h-6 text-blue-500" />
+                <div className="bg-gradient-to-br from-white to-blue-50 rounded-2xl p-6 shadow-lg border border-blue-100 dark:from-gray-800 dark:to-gray-900 dark:border-gray-700 transition-all duration-300 hover:shadow-xl">
+                  <div className="flex items-center gap-3 mb-4">
+                    <div className="p-2 bg-blue-100 rounded-lg dark:bg-blue-900/30">
+                      <User className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+                    </div>
                     <h4 className="text-lg font-semibold text-gray-700 dark:text-gray-300">
                       Username
                     </h4>
                   </div>
-                  <p className="text-xl font-bold text-gray-900 dark:text-gray-100 break-words">
+                  <p className="text-2xl font-bold text-gray-900 dark:text-white break-words bg-white/50 dark:bg-gray-700/50 rounded-lg px-3 py-2">
                     {userInfo?.username || "N/A"}
                   </p>
                 </div>
-                <div className=" rounded-lg p-5 shadow-sm border border-gray-200 dark:border-gray-700 backdrop">
-                  <div className="flex items-center gap-3 mb-2">
-                    <Group className="w-6 h-6 text-blue-500" />
+
+                {/* Organization Card */}
+                <div className="bg-gradient-to-br from-white to-green-50 rounded-2xl p-6 shadow-lg border border-green-100 dark:from-gray-800 dark:to-gray-900 dark:border-gray-700 transition-all duration-300 hover:shadow-xl">
+                  <div className="flex items-center gap-3 mb-4">
+                    <div className="p-2 bg-green-100 rounded-lg dark:bg-green-900/30">
+                      <Users className="w-5 h-5 text-green-600 dark:text-green-400" />
+                    </div>
                     <h4 className="text-lg font-semibold text-gray-700 dark:text-gray-300">
                       Organisasi
                     </h4>
                   </div>
-                  <p className="text-xl font-bold text-gray-900 dark:text-gray-100 break-words">
+                  <p className="text-xl font-bold text-gray-900 dark:text-white break-words bg-white/50 dark:bg-gray-700/50 rounded-lg px-3 py-2">
                     {myOrg?.organizationName || "N/A"}
                   </p>
                 </div>
 
-                {/* Role Card */}
-                <div className="backdrop dark:bg-gray-700 rounded-lg p-5 shadow-sm border  dark:border-gray-700">
-                  <div className="flex items-center gap-3 mb-2">
-                    <KeyRound className="w-6 h-6 text-purple-500" />
+                {/* AD Description Card */}
+                <div className="bg-gradient-to-br from-white to-purple-50 rounded-2xl p-6 shadow-lg border border-purple-100 dark:from-gray-800 dark:to-gray-900 dark:border-gray-700 transition-all duration-300 hover:shadow-xl">
+                  <div className="flex items-center gap-3 mb-4">
+                    <div className="p-2 bg-purple-100 rounded-lg dark:bg-purple-900/30">
+                      <KeyRoundIcon className="w-5 h-5 text-purple-600 dark:text-purple-400" />
+                    </div>
                     <h4 className="text-lg font-semibold text-gray-700 dark:text-gray-300">
                       AD Description
                     </h4>
                   </div>
-                  <p className="text-xl font-bold text-gray-900 dark:text-gray-100 capitalize">
+                  <p className="text-lg font-bold text-gray-900 dark:text-white capitalize bg-white/50 dark:bg-gray-700/50 rounded-lg px-3 py-2">
                     {userInfo?.description || "N/A"}
                   </p>
                 </div>
-                {/* Authenticator CARD */}
-                <div className="backdrop dark:bg-gray-700 rounded-lg p-5 shadow-sm border  dark:border-gray-700">
-                  <div className="flex items-center gap-3 mb-2">
-                    <QrCode className="w-6 h-6 text-indigo-500" />
-                    <h4 className="text-lg font-semibold text-gray-700 dark:text-gray-300">
-                      {_2faIsVerified?.success
-                        ? "2FA Activated"
-                        : "2FA is not activated yet"}
-                    </h4>
-                  </div>
 
+                {/* 2FA Authenticator Card */}
+                <div className="bg-gradient-to-br from-white to-indigo-50 rounded-2xl p-6 shadow-lg border border-indigo-100 dark:from-gray-800 dark:to-gray-900 dark:border-gray-700 transition-all duration-300 hover:shadow-xl">
+                  <div className="flex items-center gap-3 mb-4">
+                    <div className="p-2 bg-indigo-100 rounded-lg dark:bg-indigo-900/30">
+                      <QrCode className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+                    </div>
+                    <div>
+                      <h4 className="text-lg font-semibold text-gray-700 dark:text-gray-300">
+                        Two-Factor Authentication
+                      </h4>
+                      <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                        {_2faIsVerified?.success
+                          ? "🟢 Activated"
+                          : "🔴 Not activated"}
+                      </p>
+                    </div>
+                  </div>
                   <button
                     onClick={() => {
                       if (_2faIsVerified?.success) {
                         const confirm = window.confirm(
-                          "Are you sure to deactivate the 2fa authenticator"
+                          "Are you sure to deactivate the 2FA authenticator?"
                         );
                         if (confirm) {
                           handleDeactivate2fa();
@@ -279,23 +296,33 @@ const Profile = () => {
                         document.getElementById("modal-2fa")?.showModal();
                       }
                     }}
-                    className={`btn  text-xl font-bold text-gray-900 dark:text-gray-100 capitalize rounded-lg ${
-                      _2faIsVerified?.success ? "bg-red-300" : "bg-green-300"
+                    className={`w-full btn btn-lg font-semibold transition-all duration-300 rounded-xl ${
+                      _2faIsVerified?.success
+                        ? "bg-red-500 hover:bg-red-600 text-white shadow-lg hover:shadow-red-200"
+                        : "bg-green-500 hover:bg-green-600 text-white shadow-lg hover:shadow-green-200"
                     }`}
                   >
-                    {_2faIsVerified?.success ? "Deactivate" : "Activate"}
+                    {_2faIsVerified?.success ? (
+                      <>
+                        <span className="loading loading-spinner loading-sm mr-2"></span>
+                        Deactivate 2FA
+                      </>
+                    ) : (
+                      "Activate 2FA"
+                    )}
                   </button>
                 </div>
 
-                {/* Update My Profile */}
-                <div className="backdrop dark:bg-gray-700 rounded-lg p-5 shadow-sm border  dark:border-gray-700">
-                  <div className="flex items-center gap-3 mb-2">
-                    <Pencil className="w-6 h-6 text-indigo-500" />
+                {/* Update Profile Card */}
+                <div className="bg-gradient-to-br from-white to-pink-50 rounded-2xl p-6 shadow-lg border border-pink-100 dark:from-gray-800 dark:to-gray-900 dark:border-gray-700 transition-all duration-300 hover:shadow-xl">
+                  <div className="flex items-center gap-3 mb-4">
+                    <div className="p-2 bg-pink-100 rounded-lg dark:bg-pink-900/30">
+                      <Pencil className="w-5 h-5 text-pink-600 dark:text-pink-400" />
+                    </div>
                     <h4 className="text-lg font-semibold text-gray-700 dark:text-gray-300">
-                      Update My Profile
+                      Update Profile
                     </h4>
                   </div>
-
                   <button
                     onClick={() => {
                       queryClient.refetchQueries(["userInfo", "getUserInfo"]);
@@ -303,28 +330,35 @@ const Profile = () => {
                         .getElementById("ModalUpdateMyProfile")
                         ?.showModal();
                     }}
-                    className="btn  text-xl border-none font-bold text-primary capitalize rounded-lg bg-white"
+                    className="w-full btn btn-lg bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white font-semibold border-0 shadow-lg hover:shadow-xl transition-all duration-300 rounded-xl"
                   >
+                    <Pencil className="w-4 h-4 mr-2" />
                     Update My Profile
                   </button>
                 </div>
 
-                {/* Whatsapp OTP activation CARD */}
-                <div className="backdrop dark:bg-gray-700 rounded-lg p-5 shadow-sm border  dark:border-gray-700">
-                  <div className="flex items-center gap-3 mb-2">
-                    <IconBrandWhatsappFilled className="w-6 h-6 text-indigo-500" />
-                    <h4 className="text-lg font-semibold text-gray-700 dark:text-gray-300">
-                      {userInfo?.whatsappOtpIsVerified
-                        ? "Whatsapp OTP Layer is Activated"
-                        : "Whatsapp OTP is not activated yet"}
-                    </h4>
+                {/* WhatsApp OTP Card */}
+                <div className="bg-gradient-to-br from-white to-emerald-50 rounded-2xl p-6 shadow-lg border border-emerald-100 dark:from-gray-800 dark:to-gray-900 dark:border-gray-700 transition-all duration-300 hover:shadow-xl">
+                  <div className="flex items-center gap-3 mb-4">
+                    <div className="p-2 bg-emerald-100 rounded-lg dark:bg-emerald-900/30">
+                      <MessageCircle className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+                    </div>
+                    <div>
+                      <h4 className="text-lg font-semibold text-gray-700 dark:text-gray-300">
+                        WhatsApp OTP
+                      </h4>
+                      <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                        {userInfo?.whatsappOtpIsVerified
+                          ? "🟢 Activated"
+                          : "🔴 Not activated"}
+                      </p>
+                    </div>
                   </div>
-
                   <button
                     onClick={() => {
                       if (userInfo?.whatsappOtpIsVerified) {
                         const confirm = window.confirm(
-                          "Are you sure to deactivate the Whatsapp OTP Layer"
+                          "Are you sure to deactivate the WhatsApp OTP Layer?"
                         );
                         if (confirm) {
                           updateMyProfile({
@@ -344,15 +378,15 @@ const Profile = () => {
                           ?.showModal();
                       }
                     }}
-                    className={`btn  text-xl font-bold text-gray-900 dark:text-gray-100 capitalize rounded-lg ${
+                    className={`w-full btn btn-lg font-semibold transition-all duration-300 rounded-xl ${
                       userInfo?.whatsappOtpIsVerified
-                        ? "bg-red-300"
-                        : "bg-green-300"
+                        ? "bg-red-500 hover:bg-red-600 text-white shadow-lg hover:shadow-red-200"
+                        : "bg-green-500 hover:bg-green-600 text-white shadow-lg hover:shadow-green-200"
                     }`}
                   >
                     {userInfo?.whatsappOtpIsVerified
-                      ? "Deactivate"
-                      : "Activate"}
+                      ? "Deactivate WhatsApp OTP"
+                      : "Activate WhatsApp OTP"}
                   </button>
                 </div>
               </div>

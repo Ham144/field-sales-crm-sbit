@@ -45,6 +45,7 @@ import DownloadSoPage from "./pages/DownloadSoPage";
 import OverdueDownloader from "./pages/OverdueDownloader";
 import ApplicationPreference from "./pages/ApplicationPreference";
 import IndividuTargetPage from "./pages/IndividuTargetPage";
+import MyCustomerManagePage from "./pages/MyCustomerManagePage";
 // import RegisterPage from "./pages/RegisterPage";
 
 const router = createBrowserRouter(
@@ -65,6 +66,7 @@ const router = createBrowserRouter(
           element={<RequestStartCreatePage />}
         />
         <Route path="/individu-target" element={<IndividuTargetPage />} />
+        <Route path="/my-customer-management" element={<MyCustomerManagePage />} />
         <Route
           path="/request/absensi/:id" //templateId
           element={<AbsensiPage />}

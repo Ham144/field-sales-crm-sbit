@@ -5,8 +5,6 @@ import FlowInstance from "../models/FlowInstance.model.js";
 import { printImage } from "../utils/printerUtilEscPOS.js";
 import bingkaiQR from "../utils/bingkaiQR.js";
 import axios from "axios";
-import checkSameCustomerAgain from "../utils/checkSameCustomerAgain.js";
-import Input from "../models/Input.model.js";
 
 const router = Router();
 router.post("/create", async (req, res) => {
@@ -558,6 +556,132 @@ router.post("/print-esc-pos/:No", async (req, res) => {
   }
 });
 
+// Print multiple customer QR codes using ESC/POS printer
+router.post("/print-esc-pos-bulk", async (req, res) => {
+  try {
+    const { Nos, ip, port, printerModel } = req.body;
+
+    // Validate required parameters
+    if (!Nos || !Array.isArray(Nos) || Nos.length === 0) {
+      return res.status(400).json({
+        message: "Nos array diperlukan dan tidak boleh kosong",
+      });
+    }
+
+    if (!ip || !port || !printerModel) {
+      return res.status(400).json({
+        message: "IP, port, dan printer model diperlukan",
+      });
+    }
+
+    console.log("print esc-pos bulk feature for customers:", Nos);
+
+    const customers = await Customer.find({
+      No: { $in: Nos },
+    }).select("_id No Name");
+
+    if (customers.length === 0) {
+      return res.status(404).json({
+        message: "Customer tidak ditemukan",
+      });
+    }
+
+    // Sequential processing to avoid printer connection conflicts
+    const printResults = [];
+    for (const customer of customers) {
+      try {
+        // Build QR payload
+        // compact payload keys to reduce length
+        const basePayload = {
+          t: "c", // type: customer
+          n: customer.No,
+          nm: customer.Name,
+          ts: Date.now(),
+        };
+
+        let payload = JSON.stringify(basePayload);
+
+        // Optional encryption using CUSTOMER_QR_ENCRYPT (symmetric key)
+        const secret = process.env.CUSTOMER_QR_ENCRYPT;
+        if (secret && typeof secret === "string" && secret.length > 0) {
+          // Derive a 32-byte key from secret (sha256)
+          const key = crypto.createHash("sha256").update(secret).digest();
+          const iv = crypto.randomBytes(12); // GCM 96-bit IV
+          const cipher = crypto.createCipheriv("aes-256-gcm", key, iv);
+          const encrypted = Buffer.concat([
+            cipher.update(payload, "utf8"),
+            cipher.final(),
+          ]);
+          const authTag = cipher.getAuthTag();
+          // Pack as base64 to shorten
+          const packed = Buffer.concat([iv, authTag, encrypted]).toString(
+            "base64"
+          );
+          payload = `encb64:${packed}`;
+        } else {
+          // base64 for shorter URL length
+          const b64 = Buffer.from(payload, "utf8").toString("base64");
+          payload = `plainb64:${b64}`;
+        }
+
+        // Oper payload hasil ke bingkaiQR util untuk jadikan QR yang cantik
+        const polishedQR = await bingkaiQR(payload, customer);
+
+        console.log(`Printing QR for customer ${customer.No}...`);
+        const isSuccess = await printImage({
+          ip,
+          port,
+          printerModel,
+          img: polishedQR,
+        });
+
+        printResults.push({
+          customerNo: customer.No,
+          customerName: customer.Name,
+          success: isSuccess,
+          error: isSuccess ? null : "Failed to print to ESC/POS printer",
+        });
+
+        // Add delay between prints to ensure printer is ready
+        if (customers.indexOf(customer) < customers.length - 1) {
+          await new Promise((resolve) => setTimeout(resolve, 1000)); // 1 second delay
+        }
+      } catch (error) {
+        console.error(
+          `ESC/POS Print error for customer ${customer.No}:`,
+          error.message
+        );
+        printResults.push({
+          customerNo: customer.No,
+          customerName: customer.Name,
+          success: false,
+          error: error.message,
+        });
+      }
+    }
+
+    const successCount = printResults.filter((result) => result.success).length;
+    const failedCount = printResults.length - successCount;
+
+    return res.json({
+      message: `ESC/POS Print completed: ${successCount} success, ${failedCount} failed`,
+      data: printResults,
+      summary: {
+        total: printResults.length,
+        success: successCount,
+        failed: failedCount,
+      },
+    });
+  } catch (error) {
+    console.error("Error in /print-esc-pos-bulk endpoint:", error);
+    return res.status(500).json({
+      message: "Internal server error",
+      error: error.message,
+    });
+  }
+});
+
+//Deprecated
 router.post("/print-tspl", async (req, res) => {
   try {
     const { Nos } = req.body;

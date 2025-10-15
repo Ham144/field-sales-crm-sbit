@@ -102,6 +102,15 @@ const CustomerApi = {
     });
     return res.data;
   },
+  printMasalEscPos: async ({ Nos, ip, port, printerModel = "EPSON" }) => {
+    const res = await axiosInstance.post("/api/customer/print-esc-pos-bulk", {
+      Nos,
+      ip,
+      port,
+      printerModel,
+    });
+    return res.data;
+  },
 };
 
 export default CustomerApi;

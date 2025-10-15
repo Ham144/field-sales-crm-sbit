@@ -41,10 +41,12 @@
 [x] add: fitur target individu
 [50%] add: kirim csv ke email untuk rangkuman target kunjungan tiap SMD, yang berisikan [DurationStamp satu hari, data clock-in, jumlah kunjungan tercapai dan target kunjungan, produk yang SO qty jika ada]
 [x] add: whatsapp otp login
-[] add: fitur print QR customer massal tsc printer
+[x] add: fitur print QR customer massal pakai thermal pos sj
 [tunda] add: fitur promo hanya untuk di apply dan tampil contekan, tidak mempengaruhi apa apa
 [x] fix: bug gagal hapus temporary SO
 [] fix: bug login app gagal mempertahankan sesi
+[x] add: fitur myCustomer untuk menentukan aturan customer yang perlu didatangi dalam periode waktu x
+[tunda] add: lengkapi menu customer detail untuk menampilkan sku:qty,
 
 #ambil fitur dari midcsi lama
 [x] add: semua UI config sudah dipindahkan
