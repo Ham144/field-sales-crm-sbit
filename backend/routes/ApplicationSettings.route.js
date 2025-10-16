@@ -4,7 +4,7 @@ import ApplicationSettings from "../models/ApplicationSettings.model.js";
 const router = Router();
 
 router.put("/updateSetting", async (req, res) => {
-  const { days, SMDManagement } = req.body;
+  const { days, SMDManagement, isCustomerAroundSectionShow } = req.body;
 
   try {
     let applicationSetting = await ApplicationSettings.findOne({
@@ -28,6 +28,10 @@ router.put("/updateSetting", async (req, res) => {
       applicationSetting.SMDManagement = SMDManagement;
     }
 
+    if(typeof isCustomerAroundSectionShow === "boolean") {
+      applicationSetting.isCustomerAroundSectionShow = isCustomerAroundSectionShow;
+    }
+    
     await applicationSetting.save();
     return res.status(200).json({ message: "Setting berhasil diupdate" });
   } catch (error) {

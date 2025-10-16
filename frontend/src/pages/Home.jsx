@@ -15,7 +15,7 @@ import {
   Target,
   Calendar,
 } from "lucide-react";
-import { APP_DESC, APP_NAME } from "@/api/constant";
+import { APP_DESC } from "@/api/constant";
 import { useNavigate } from "react-router-dom";
 import { useUserInfo } from "@/store";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -25,6 +25,7 @@ import { switchOrg } from "@/api/authApi";
 import { toast } from "sonner";
 import axiosInstance from "@/api/axiosInstance";
 import ModalConfirmation from "@/components/ModalConfirmation";
+import ApplicationSettingsApi from "@/api/applicationSettingApi";
 
 const Home = () => {
   const navigate = useNavigate();
@@ -39,6 +40,11 @@ const Home = () => {
     queryKey: ["orgList"],
     queryFn: () => OrgApi.getAllOrg("*"),
     enabled: !!userInfo._id,
+  });
+
+  const { data: applicationSettingsData } = useQuery({
+    queryKey: ["applicationSetting", "full"],
+    queryFn: ApplicationSettingsApi.get,
   });
 
   //multi select flowInstance to bulk complete
@@ -136,6 +142,7 @@ const Home = () => {
       icon: <Route className="w-6 h-6" />,
       color: "bg-yellow-400100 text-yellow-600",
       path: "/agenda/create",
+      isHide: userInfo?.description.startsWith("SALES"),
     },
     {
       title: "Atur Target Individu",
@@ -143,6 +150,7 @@ const Home = () => {
       icon: <Target className="w-6 h-6" />,
       color: "bg-black text-yellow-600",
       path: "/individu-target",
+      isHide: userInfo?.description.startsWith("SALES"),
     },
     {
       title: "My Customer Management",
@@ -150,17 +158,18 @@ const Home = () => {
       icon: <Calendar className="w-6 h-6" />,
       color: "bg-black text-yellow-600",
       path: "/my-customer-management",
+      isHide: userInfo?.description.startsWith("SALES"),
     },
-
     {
       title: "Pergi ke Stock Check",
       description: "Lihat agenda yang telah anda buat",
       icon: <Package2 className="w-6 h-6" />,
       color: "bg-pink-400 text-pink-600",
       path: "/stockCheck",
+      isHide: userInfo?.description.startsWith("SALES_"),
     },
     {
-      title: "SO Telah Terkirim",
+      title: "SO Completed",
       description: "Lihat SO yang telah terkirim dari kunjungan & langsung",
       icon: <CheckCircle2 className="w-6 h-6" />,
       color: "bg-orange-400 text-orange-600",
@@ -172,6 +181,7 @@ const Home = () => {
       icon: <CheckCircle2 className="w-6 h-6" />,
       color: "bg-red-400 text-red-600",
       path: "/overdue/list",
+      isHide: userInfo?.description.startsWith("SALES"),
     },
     {
       title: "Download So Page",
@@ -179,6 +189,7 @@ const Home = () => {
       icon: <CheckCircle2 className="w-6 h-6" />,
       color: "bg-gray-400 text-gray-600",
       path: "/download/so/data",
+      isHide: userInfo?.description.startsWith("SALES"),
     },
   ];
 
@@ -223,11 +234,6 @@ const Home = () => {
             {/* App Name & Badge - compact di mobile */}
             <div className="flex flex-col items-center justify-center gap-2 mb-4 max-md:mb-0 max-md:items-start max-md:gap-1">
               <div className="flex items-center gap-3 max-md:gap-2 max-md:flex-col max-md:items-start">
-                {/* Option 2: Cyan-orange gradient yang kontras */}
-                <h1 className="text-4xl md:text-5xl font-bold bg-gradient-to-r from-cyan-300 via-white to-orange-300 bg-clip-text text-transparent tracking-tight max-md:text-2xl">
-                  {APP_NAME}
-                </h1>
-
                 {/* Beta Badge - lebih compact di mobile */}
                 <div className="relative max-md:scale-90 max-md:origin-left">
                   <div className="flex items-center gap-1.5 px-2.5 py-1 bg-gradient-to-br from-green-400 to-green-600 rounded-full shadow-md border border-green-300/50 dark:border-green-600/30 max-md:px-2 max-md:py-0.5">
@@ -251,326 +257,74 @@ const Home = () => {
           {/* Divider - lebih kecil di mobile */}
           <div className="mt-6 mx-auto w-16 h-0.5 bg-gradient-to-r from-blue-400/50 to-purple-400/50 rounded-full animate-pulse max-md:mt-4 max-md:w-12"></div>
         </div>
-        {/* Customer Area Sekitar */}
-        <div className="mb-8">
-          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
-            <div>
-              <h2 className="text-xl text-start font-semibold text-primary-content">
-                Customer di Sekitar
-              </h2>
-              <p className="text-sm text-secondary-content">
-                Daftar customer dalam radius 1km dari lokasi Anda
-              </p>
-            </div>
-            <div className="flex items-center gap-3 bg-gradient-to-r backdrop px-4 py-3 rounded-xl border border-blue-200/60 max-md:w-full backdrop-blur-sm">
-              {/* Status Indicator */}
-              <div className="relative flex-shrink-0">
-                <div
-                  className={`w-3 h-3 rounded-full animate-pulse ${
-                    isFetchingCustomerAround ? "bg-blue-500" : "bg-green-500"
-                  }`}
-                ></div>
-                <div
-                  className={`w-3 h-3 rounded-full absolute top-0 left-0 animate-ping ${
-                    isFetchingCustomerAround ? "bg-blue-400" : "bg-green-400"
-                  }`}
-                ></div>
+        {applicationSettingsData?.data?.isCustomerAroundSectionShow && (
+          <div className="mb-8">
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+              <div>
+                <h2 className="text-xl text-start font-semibold text-primary-content">
+                  Customer di Sekitar
+                </h2>
+                <p className="text-sm text-secondary-content">
+                  Daftar customer dalam radius 1km dari lokasi Anda
+                </p>
               </div>
-
-              {/* Range Input */}
-              <div className="flex-1 min-w-0 w-60">
-                <label htmlFor="customer-around" className="block">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-sm font-medium text-gray-700">
-                      Radius:{" "}
-                      <span className="text-blue-600 font-semibold">
-                        {Number(maxDistance)}km
-                      </span>
-                    </span>
-                    <span className="text-xs text-gray-500">
-                      {isFetchingCustomerAround
-                        ? "Scanning..."
-                        : `${customerAround?.data?.length || 0} found`}
-                    </span>
-                  </div>
-
-                  <input
-                    id="customer-around"
-                    type="range"
-                    min={0}
-                    max="9"
-                    value={maxDistance}
-                    onChange={(e) => setMaxDistance(e.target.value)}
-                    className="w-full"
-                  />
-
-                  {/* Range Labels */}
-                  <div className="flex justify-between text-xs text-gray-400 mt-1">
-                    <span>0km</span>
-                    <span>9km</span>
-                  </div>
-                </label>
-              </div>
-            </div>
-          </div>
-
-          {customerAroundError ? (
-            <div className="p-8 backdrop rounded-sm border border-red-200 text-center shadow-sm bg-red-50">
-              <div className="inline-flex items-center justify-center w-16 h-16 bg-red-100 rounded-sm mb-4">
-                <svg
-                  className="w-8 h-8 text-red-600"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                  />
-                </svg>
-              </div>
-              <h3 className="font-medium text-red-800 mb-1">
-                Gagal Mengambil Data Customer
-              </h3>
-              <p className="text-red-600 text-sm max-w-md mx-auto">
-                {customerAroundError.message ||
-                  "Tidak dapat mengakses lokasi atau server"}
-              </p>
-            </div>
-          ) : isFetchingCustomerAround ? (
-            <div className="grid place-items-center h-48 rounded-sm bg-gray-50">
-              <div className="flex flex-col items-center gap-3">
-                <div className="animate-spin rounded-sm h-10 w-10 border-t-2 border-b-2 border-blue-500"></div>
-                <span className="text-sm text-gray-500">
-                  Mengambil data customer...
-                </span>
-              </div>
-            </div>
-          ) : !customerAround?.data?.length ? (
-            <div className="p-8 backdrop rounded-sm border text-center shadow-sm">
-              <CircleSlash2 className="inline-flex items-center justify-center w-16 h-16 bg-gray-100  rounded-sm mb-4 text-primary p-4" />
-              <h3 className="font-medium text-primary-content mb-1">
-                Tidak Ada Customer di Sekitar
-              </h3>
-              <p className="text-primary-content text-sm max-w-md mx-auto">
-                Tidak ada customer dalam radius 1km dari lokasi Anda saat ini
-              </p>
-            </div>
-          ) : (
-            <div className="glass rounded-sm shadow-sm border border-gray-200 overflow-hidden ">
-              {/* Table Header */}
-              <div className="grid max-md:hidden grid-cols-12 bg-gray-50 px-6 py-3 border-b border-gray-200">
-                <div className="col-span-4 text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Nama Customer
-                </div>
-                <div className="col-span-3 text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Jarak
-                </div>
-                <div className="col-span-5 text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  5d terakhir
-                </div>
-              </div>
-
-              <div className="divide-y divide-gray-100 backdrop ">
-                {customerAround?.data?.map((customer) => (
+              <div className="flex items-center gap-3 bg-gradient-to-r backdrop px-4 py-3 rounded-xl border border-blue-200/60 max-md:w-full backdrop-blur-sm">
+                {/* Status Indicator */}
+                <div className="relative flex-shrink-0">
                   <div
-                    key={customer._id}
-                    onClick={() => {
-                      setSelectedCustomer(customer);
-                      document.getElementById("customer-option").showModal();
-                    }}
-                    className={`${
-                      customer.lastFiveDays.at(-1) > 0
-                        ? "bg-primary/20 cursor-not-allowed"
-                        : "cursor-pointer bg-white/15"
+                    className={`w-3 h-3 rounded-full animate-pulse ${
+                      isFetchingCustomerAround ? "bg-blue-500" : "bg-green-500"
                     }`}
-                  >
-                    {/* ✅ Mobile Card View */}
-                    <div className="block md:hidden p-4 space-y-2">
-                      {/* Nama Customer */}
-                      <div>
-                        <p className="font-medium text-gray-900 break-words">
-                          {customer.Name || "Nama tidak tersedia"}
-                        </p>
-                        <p className="text-xs text-gray-500">
-                          No: {customer.No}
-                        </p>
-                      </div>
+                  ></div>
+                  <div
+                    className={`w-3 h-3 rounded-full absolute top-0 left-0 animate-ping ${
+                      isFetchingCustomerAround ? "bg-blue-400" : "bg-green-400"
+                    }`}
+                  ></div>
+                </div>
 
-                      {/* Jarak */}
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm font-medium text-gray-900">
-                          {customer.distanceFormatted}
+                {/* Range Input */}
+                <div className="flex-1 min-w-0 w-60">
+                  <label htmlFor="customer-around" className="block">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-sm font-medium text-gray-700">
+                        Radius:{" "}
+                        <span className="text-blue-600 font-semibold">
+                          {Number(maxDistance)}km
                         </span>
-                        {customer.distanceKm < 0.1 && (
-                          <span className="inline-flex items-center px-2 py-1 text-xs font-medium text-yellow-800 bg-yellow-100 rounded-full">
-                            <svg
-                              className="w-3 h-3 mr-1"
-                              fill="none"
-                              stroke="currentColor"
-                              viewBox="0 0 24 24"
-                            >
-                              <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth="2"
-                                d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                              />
-                            </svg>
-                            Dekat
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Kunjungan */}
-                      <div className="flex items-center gap-2">
-                        {customer.lastFiveDays?.map((visitCount, index) => (
-                          <div
-                            key={index}
-                            className="flex flex-col items-center"
-                          >
-                            <div
-                              className={`w-8 h-8 rounded-sm flex items-center justify-center text-xs font-medium ${
-                                visitCount > 0
-                                  ? "bg-blue-100 text-blue-800"
-                                  : "bg-gray-100 text-gray-500"
-                              }`}
-                            >
-                              {visitCount}
-                            </div>
-                            {new Intl.DateTimeFormat("id-ID", {
-                              weekday: "long",
-                            }).format(
-                              new Date(
-                                Date.now() - (4 - index) * 24 * 60 * 60 * 1000
-                              )
-                            )}
-                          </div>
-                        ))}
-                      </div>
+                      </span>
+                      <span className="text-xs text-gray-500">
+                        {isFetchingCustomerAround
+                          ? "Scanning..."
+                          : `${customerAround?.data?.length || 0} found`}
+                      </span>
                     </div>
 
-                    {/* ✅ Desktop Table/Grid View */}
-                    <div className="hidden md:grid md:grid-cols-12 md:px-6 md:py-4 md:items-center">
-                      {/* Nama Customer */}
-                      <div className="col-span-4">
-                        <p className="font-medium text-gray-900 text-wrap">
-                          {customer.Name || "Nama tidak tersedia"}
-                        </p>
-                        <p className="text-xs text-gray-500">
-                          No: {customer.No}
-                        </p>
-                      </div>
+                    <input
+                      id="customer-around"
+                      type="range"
+                      min={0}
+                      max="9"
+                      value={maxDistance}
+                      onChange={(e) => setMaxDistance(e.target.value)}
+                      className="w-full"
+                    />
 
-                      {/* Jarak */}
-                      <div className="col-span-3 flex items-center gap-2">
-                        <span className="text-sm font-medium text-gray-900">
-                          {customer.distanceFormatted}
-                        </span>
-                        {customer.distanceKm < 0.1 && (
-                          <span className="inline-flex items-center px-2 py-1 text-xs font-medium text-yellow-800 bg-yellow-100 rounded-full">
-                            <svg
-                              className="w-3 h-3 mr-1"
-                              fill="none"
-                              stroke="currentColor"
-                              viewBox="0 0 24 24"
-                            >
-                              <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth="2"
-                                d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                              />
-                            </svg>
-                            Dekat
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Kunjungan */}
-                      <div className="col-span-5 flex items-center gap-2">
-                        {customer.lastFiveDays?.map((visitCount, index) => (
-                          <div
-                            key={index}
-                            className="flex flex-col items-center"
-                          >
-                            <div
-                              className={`w-8 h-8 rounded-sm flex items-center justify-center text-xs font-medium ${
-                                visitCount > 0
-                                  ? "bg-blue-100 text-blue-800"
-                                  : "bg-gray-100 text-gray-500"
-                              }`}
-                            >
-                              {visitCount}
-                            </div>
-                            <span className="text-primary-content mt-2">
-                              {new Intl.DateTimeFormat("id-ID", {
-                                weekday: "long",
-                              }).format(
-                                new Date(
-                                  Date.now() - (4 - index) * 24 * 60 * 60 * 1000
-                                )
-                              )}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
+                    {/* Range Labels */}
+                    <div className="flex justify-between text-xs text-gray-400 mt-1">
+                      <span>0km</span>
+                      <span>9km</span>
                     </div>
-                  </div>
-                ))}
+                  </label>
+                </div>
               </div>
             </div>
-          )}
-        </div>
 
-        {/* My Tasks Section - Enhanced Modern Design */}
-        <div className="mb-8">
-          <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 mb-8">
-            <div className="flex-1">
-              <h2 className="text-2xl text-primary-content mb-2">Tugas Anda</h2>
-              <p className="text-secondary-content">
-                Kelanjutan tugas yang membutuhkan perhatian Anda
-              </p>
-            </div>
-
-            <div className="flex flex-col sm:flex-row gap-4 w-full lg:w-auto">
-              {/* Pending Counter */}
-              <div className="flex items-center gap-3 bg-gradient-to-r from-blue-50 to-indigo-50 px-4 py-3 rounded-xl border border-blue-100">
-                <div className="relative">
-                  <div className="w-3 h-3 bg-blue-500 rounded-full animate-pulse"></div>
-                  <div className="w-3 h-3 bg-blue-500 rounded-full absolute top-0 left-0 animate-ping"></div>
-                </div>
-                <span className="text-sm font-semibold text-blue-800">
-                  {myTasksQuery?.data?.length || 0} Pending
-                </span>
-              </div>
-
-              {/* Organization Selector */}
-              <div className="relative group w-full lg:w-64">
-                <div className="absolute -top-2 left-3 px-2 bg-white z-10">
-                  <span className="text-xs font-medium text-gray-500 transition-colors group-focus-within:text-blue-600">
-                    Organization
-                  </span>
-                </div>
-                <select
-                  onChange={(e) => handleSwitchOrg(e.target.value)}
-                  className="w-full pl-4 pr-12 py-4 border border-gray-200 rounded-xl bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-300 shadow-sm hover:shadow-md cursor-pointer font-medium text-gray-900 appearance-none backdrop-blur-sm"
-                >
-                  {orgList?.data?.map((org) => (
-                    <option
-                      defaultValue={org._id === userInfo?.org}
-                      key={org._id}
-                      value={org._id}
-                    >
-                      {org?.organizationName}
-                    </option>
-                  ))}
-                </select>
-                <div className="absolute inset-y-0 right-0 flex items-center pr-4 pointer-events-none">
+            {customerAroundError ? (
+              <div className="p-8 backdrop rounded-sm border border-red-200 text-center shadow-sm bg-red-50">
+                <div className="inline-flex items-center justify-center w-16 h-16 bg-red-100 rounded-sm mb-4">
                   <svg
-                    className="w-5 h-5 text-gray-400 transition-transform group-hover:translate-y-0.5"
+                    className="w-8 h-8 text-red-600"
                     fill="none"
                     stroke="currentColor"
                     viewBox="0 0 24 24"
@@ -578,224 +332,489 @@ const Home = () => {
                     <path
                       strokeLinecap="round"
                       strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M19 9l-7 7-7-7"
+                      strokeWidth="2"
+                      d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
                     />
                   </svg>
                 </div>
+                <h3 className="font-medium text-red-800 mb-1">
+                  Gagal Mengambil Data Customer
+                </h3>
+                <p className="text-red-600 text-sm max-w-md mx-auto">
+                  {customerAroundError.message ||
+                    "Tidak dapat mengakses lokasi atau server"}
+                </p>
               </div>
-            </div>
-            <div className="flex relative p-2 max-md:w-full">
-              <Search className="absolute top-1/2 left-3 transform -translate-y-1/2" />
-              <input
-                type="text"
-                placeholder="Search My Task"
-                className="input pl-7 input-bordered w-full md:max-w-xs"
-                onChange={(e) => setMyTaskSearchKey(e.target.value)}
-                value={myTaskSearchKey}
-              />
-            </div>
-          </div>
+            ) : isFetchingCustomerAround ? (
+              <div className="grid place-items-center h-48 rounded-sm bg-gray-50">
+                <div className="flex flex-col items-center gap-3">
+                  <div className="animate-spin rounded-sm h-10 w-10 border-t-2 border-b-2 border-blue-500"></div>
+                  <span className="text-sm text-gray-500">
+                    Mengambil data customer...
+                  </span>
+                </div>
+              </div>
+            ) : !customerAround?.data?.length ? (
+              <div className="p-8 backdrop rounded-sm border text-center shadow-sm">
+                <CircleSlash2 className="inline-flex items-center justify-center w-16 h-16 bg-gray-100  rounded-sm mb-4 text-primary p-4" />
+                <h3 className="font-medium text-primary-content mb-1">
+                  Tidak Ada Customer di Sekitar
+                </h3>
+                <p className="text-primary-content text-sm max-w-md mx-auto">
+                  Tidak ada customer dalam radius 1km dari lokasi Anda saat ini
+                </p>
+              </div>
+            ) : (
+              <div className="glass rounded-sm shadow-sm border border-gray-200 overflow-hidden ">
+                {/* Table Header */}
+                <div className="grid max-md:hidden grid-cols-12 bg-gray-50 px-6 py-3 border-b border-gray-200">
+                  <div className="col-span-4 text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Nama Customer
+                  </div>
+                  <div className="col-span-3 text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Jarak
+                  </div>
+                  <div className="col-span-5 text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    5d terakhir
+                  </div>
+                </div>
 
-          {/* Tasks Content */}
-          {isLoading ? (
-            <div className="flex flex-col items-center justify-center h-64 rounded-sm bg-gradient-to-br from-gray-50 to-gray-100/50 border border-gray-200">
-              <div className="animate-spin rounded-sm h-12 w-12 border-b-2 border-blue-500 mb-4"></div>
-              <span className="text-gray-600 font-medium">Memuat data...</span>
-              <span className="text-sm text-gray-500 mt-1">
-                Sedang mengambil tugas Anda
-              </span>
-            </div>
-          ) : !myTasksQuery?.data?.length ? (
-            <div className="text-center  py-16 px-8 rounded-sm backdrop space-y-3  border ">
-              <div className="border border-gray-200 rounded-full w-16 h-16 mx-auto flex items-center justify-center  ">
-                <Check color="green" />
+                <div className="divide-y divide-gray-100 backdrop ">
+                  {customerAround?.data?.map((customer) => (
+                    <div
+                      key={customer._id}
+                      onClick={() => {
+                        setSelectedCustomer(customer);
+                        document.getElementById("customer-option").showModal();
+                      }}
+                      className={`${
+                        customer.lastFiveDays.at(-1) > 0
+                          ? "bg-primary/20 cursor-not-allowed"
+                          : "cursor-pointer bg-white/15"
+                      }`}
+                    >
+                      {/* ✅ Mobile Card View */}
+                      <div className="block md:hidden p-4 space-y-2">
+                        {/* Nama Customer */}
+                        <div>
+                          <p className="font-medium text-gray-900 break-words">
+                            {customer.Name || "Nama tidak tersedia"}
+                          </p>
+                          <p className="text-xs text-gray-500">
+                            No: {customer.No}
+                          </p>
+                        </div>
+
+                        {/* Jarak */}
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm font-medium text-gray-900">
+                            {customer.distanceFormatted}
+                          </span>
+                          {customer.distanceKm < 0.1 && (
+                            <span className="inline-flex items-center px-2 py-1 text-xs font-medium text-yellow-800 bg-yellow-100 rounded-full">
+                              <svg
+                                className="w-3 h-3 mr-1"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                              >
+                                <path
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  strokeWidth="2"
+                                  d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                                />
+                              </svg>
+                              Dekat
+                            </span>
+                          )}
+                        </div>
+
+                        {/* Kunjungan */}
+                        <div className="flex items-center gap-2">
+                          {customer.lastFiveDays?.map((visitCount, index) => (
+                            <div
+                              key={index}
+                              className="flex flex-col items-center"
+                            >
+                              <div
+                                className={`w-8 h-8 rounded-sm flex items-center justify-center text-xs font-medium ${
+                                  visitCount > 0
+                                    ? "bg-blue-100 text-blue-800"
+                                    : "bg-gray-100 text-gray-500"
+                                }`}
+                              >
+                                {visitCount}
+                              </div>
+                              {new Intl.DateTimeFormat("id-ID", {
+                                weekday: "long",
+                              }).format(
+                                new Date(
+                                  Date.now() - (4 - index) * 24 * 60 * 60 * 1000
+                                )
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* ✅ Desktop Table/Grid View */}
+                      <div className="hidden md:grid md:grid-cols-12 md:px-6 md:py-4 md:items-center">
+                        {/* Nama Customer */}
+                        <div className="col-span-4">
+                          <p className="font-medium text-gray-900 text-wrap">
+                            {customer.Name || "Nama tidak tersedia"}
+                          </p>
+                          <p className="text-xs text-gray-500">
+                            No: {customer.No}
+                          </p>
+                        </div>
+
+                        {/* Jarak */}
+                        <div className="col-span-3 flex items-center gap-2">
+                          <span className="text-sm font-medium text-gray-900">
+                            {customer.distanceFormatted}
+                          </span>
+                          {customer.distanceKm < 0.1 && (
+                            <span className="inline-flex items-center px-2 py-1 text-xs font-medium text-yellow-800 bg-yellow-100 rounded-full">
+                              <svg
+                                className="w-3 h-3 mr-1"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                              >
+                                <path
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  strokeWidth="2"
+                                  d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                                />
+                              </svg>
+                              Dekat
+                            </span>
+                          )}
+                        </div>
+
+                        {/* Kunjungan */}
+                        <div className="col-span-5 flex items-center gap-2">
+                          {customer.lastFiveDays?.map((visitCount, index) => (
+                            <div
+                              key={index}
+                              className="flex flex-col items-center"
+                            >
+                              <div
+                                className={`w-8 h-8 rounded-sm flex items-center justify-center text-xs font-medium ${
+                                  visitCount > 0
+                                    ? "bg-blue-100 text-blue-800"
+                                    : "bg-gray-100 text-gray-500"
+                                }`}
+                              >
+                                {visitCount}
+                              </div>
+                              <span className="text-primary-content mt-2">
+                                {new Intl.DateTimeFormat("id-ID", {
+                                  weekday: "long",
+                                }).format(
+                                  new Date(
+                                    Date.now() -
+                                      (4 - index) * 24 * 60 * 60 * 1000
+                                  )
+                                )}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </div>
-              <h3 className="text-xl font-semibold text-primary-content mb-2">
-                Semua Tuntas!
-              </h3>
-              <p className="text-secondary-content max-w-md mx-auto">
-                Tidak ada kunjungan yang membutuhkan kelanjutan dari Anda saat
-                ini.
-              </p>
+            )}
+          </div>
+        )}
+
+        {/* My Tasks Section - Enhanced Modern Design */}
+        {!userInfo?.description.startsWith("SALES") && (
+          <div className="mb-8">
+            <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 mb-8">
+              <div className="flex-1">
+                <h2 className="text-2xl text-primary-content mb-2">
+                  Tugas Anda
+                </h2>
+                <p className="text-secondary-content">
+                  Kelanjutan tugas yang membutuhkan perhatian Anda
+                </p>
+              </div>
+
+              <div className="flex flex-col sm:flex-row gap-4 w-full lg:w-auto">
+                {/* Pending Counter */}
+                <div className="flex items-center gap-3 bg-gradient-to-r from-blue-50 to-indigo-50 px-4 py-3 rounded-xl border border-blue-100">
+                  <div className="relative">
+                    <div className="w-3 h-3 bg-blue-500 rounded-full animate-pulse"></div>
+                    <div className="w-3 h-3 bg-blue-500 rounded-full absolute top-0 left-0 animate-ping"></div>
+                  </div>
+                  <span className="text-sm font-semibold text-blue-800">
+                    {myTasksQuery?.data?.length || 0} Pending
+                  </span>
+                </div>
+
+                {/* Organization Selector */}
+                <div className="relative group w-full lg:w-64">
+                  <div className="absolute -top-2 left-3 px-2 bg-white z-10">
+                    <span className="text-xs font-medium text-gray-500 transition-colors group-focus-within:text-blue-600">
+                      Organization
+                    </span>
+                  </div>
+                  <select
+                    onChange={(e) => handleSwitchOrg(e.target.value)}
+                    className="w-full pl-4 pr-12 py-4 border border-gray-200 rounded-xl bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-300 shadow-sm hover:shadow-md cursor-pointer font-medium text-gray-900 appearance-none backdrop-blur-sm"
+                  >
+                    {orgList?.data?.map((org) => (
+                      <option
+                        defaultValue={org._id === userInfo?.org}
+                        key={org._id}
+                        value={org._id}
+                      >
+                        {org?.organizationName}
+                      </option>
+                    ))}
+                  </select>
+                  <div className="absolute inset-y-0 right-0 flex items-center pr-4 pointer-events-none">
+                    <svg
+                      className="w-5 h-5 text-gray-400 transition-transform group-hover:translate-y-0.5"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M19 9l-7 7-7-7"
+                      />
+                    </svg>
+                  </div>
+                </div>
+              </div>
+              <div className="flex relative p-2 max-md:w-full">
+                <Search className="absolute top-1/2 left-3 transform -translate-y-1/2" />
+                <input
+                  type="text"
+                  placeholder="Search My Task"
+                  className="input pl-7 input-bordered w-full md:max-w-xs"
+                  onChange={(e) => setMyTaskSearchKey(e.target.value)}
+                  value={myTaskSearchKey}
+                />
+              </div>
             </div>
-          ) : (
-            <div className=" glass rounded-sm shadow-sm border border-gray-200 overflow-hidden bg-white/50 ">
-              {/* Table Header */}
-              <div className="grid grid-cols-12   items-center gap-2 mb-3 px-4 py-2 bg-white/80 backdrop-blur-sm rounded-sm shadow-sm border border-gray-200">
-                <div className="col-span-2">
-                  <span className="text-xs font-semibold text-gray-700 uppercase tracking-wide">
-                    Tanggal
-                  </span>
+
+            {/* Tasks Content */}
+            {isLoading ? (
+              <div className="flex flex-col items-center justify-center h-64 rounded-sm bg-gradient-to-br from-gray-50 to-gray-100/50 border border-gray-200">
+                <div className="animate-spin rounded-sm h-12 w-12 border-b-2 border-blue-500 mb-4"></div>
+                <span className="text-gray-600 font-medium">
+                  Memuat data...
+                </span>
+                <span className="text-sm text-gray-500 mt-1">
+                  Sedang mengambil tugas Anda
+                </span>
+              </div>
+            ) : !myTasksQuery?.data?.length ? (
+              <div className="text-center  py-16 px-8 rounded-sm backdrop space-y-3  border ">
+                <div className="border border-gray-200 rounded-full w-16 h-16 mx-auto flex items-center justify-center  ">
+                  <Check color="green" />
                 </div>
-                <div className="col-span-3 max-md:col-span-6">
-                  <span className="text-xs font-semibold text-gray-700 uppercase tracking-wide">
-                    Judul Permintaan
-                  </span>
-                </div>
-                <div className="col-span-2 max-md:hidden">
-                  <span className="text-xs font-semibold text-gray-700 uppercase tracking-wide">
-                    Status
-                  </span>
-                </div>
-                <div className="col-span-2 max-md:hidden">
-                  <span className="text-xs font-semibold text-gray-700 uppercase tracking-wide">
-                    Requestor
-                  </span>
-                </div>
-                <div className="col-span-2 max-md:col-span-3">
-                  <span className="text-xs font-semibold text-gray-700 uppercase tracking-wide">
-                    Global Index
-                  </span>
-                </div>
-                <div className="col-span-1">
-                  <span className="text-xs font-semibold text-gray-700 uppercase tracking-wide">
-                    Pilih{" "}
-                    <input
-                      type="checkbox"
-                      checked={
-                        myTasksQuery?.data?.length > 0 &&
-                        selectedFlowInstances.length ===
-                          myTasksQuery.data.length
-                      }
-                      onChange={() => {
-                        if (
+                <h3 className="text-xl font-semibold text-primary-content mb-2">
+                  Semua Tuntas!
+                </h3>
+                <p className="text-secondary-content max-w-md mx-auto">
+                  Tidak ada kunjungan yang membutuhkan kelanjutan dari Anda saat
+                  ini.
+                </p>
+              </div>
+            ) : (
+              <div className=" glass rounded-sm shadow-sm border border-gray-200 overflow-hidden bg-white/50 ">
+                {/* Table Header */}
+                <div className="grid grid-cols-12   items-center gap-2 mb-3 px-4 py-2 bg-white/80 backdrop-blur-sm rounded-sm shadow-sm border border-gray-200">
+                  <div className="col-span-2">
+                    <span className="text-xs font-semibold text-gray-700 uppercase tracking-wide">
+                      Tanggal
+                    </span>
+                  </div>
+                  <div className="col-span-3 max-md:col-span-6">
+                    <span className="text-xs font-semibold text-gray-700 uppercase tracking-wide">
+                      Judul Permintaan
+                    </span>
+                  </div>
+                  <div className="col-span-2 max-md:hidden">
+                    <span className="text-xs font-semibold text-gray-700 uppercase tracking-wide">
+                      Status
+                    </span>
+                  </div>
+                  <div className="col-span-2 max-md:hidden">
+                    <span className="text-xs font-semibold text-gray-700 uppercase tracking-wide">
+                      Requestor
+                    </span>
+                  </div>
+                  <div className="col-span-2 max-md:col-span-3">
+                    <span className="text-xs font-semibold text-gray-700 uppercase tracking-wide">
+                      Global Index
+                    </span>
+                  </div>
+                  <div className="col-span-1">
+                    <span className="text-xs font-semibold text-gray-700 uppercase tracking-wide">
+                      Pilih{" "}
+                      <input
+                        type="checkbox"
+                        checked={
                           myTasksQuery?.data?.length > 0 &&
                           selectedFlowInstances.length ===
                             myTasksQuery.data.length
-                        ) {
-                          setSelectedFlowInstances([]);
-                        } else {
-                          setSelectedFlowInstances(
-                            myTasksQuery?.data?.map((task) => task._id) || []
-                          );
                         }
-                      }}
-                      className="checkbox"
-                    />
-                  </span>
-                </div>
-              </div>
-
-              {/* Table Rows */}
-              <div className="divide-y ">
-                {myTasksQuery.data.map((task) => (
-                  <div
-                    key={task._id}
-                    onClick={() => navigate(`/status/fulfillment/${task._id}`)}
-                    className="grid grid-cols-12 gap-4 px-6 py-4 items-center hover:bg-blue-50/30 transition-all duration-200 cursor-pointer group border-l-4 border-l-transparent hover:border-l-blue-500"
-                  >
-                    {/* Tanggal */}
-                    <div className="col-span-2">
-                      <div className="flex flex-col">
-                        <p className="text-sm font-medium text-gray-900">
-                          {new Date(task.createdAt).toLocaleString("id-ID", {
-                            day: "numeric",
-                            month: "short",
-                          })}
-                        </p>
-                        <p className="text-xs text-gray-500 mt-1">
-                          {new Date(task.createdAt).toLocaleString("id-ID", {
-                            timeStyle: "short",
-                          })}
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Judul Permintaan */}
-                    <div className="col-span-3 max-md:col-span-6">
-                      <div className="flex flex-col">
-                        <p className="font-semibold text-gray-900 group-hover:text-blue-700 truncate transition-colors">
-                          {task.instanceTitle || "Permintaan Tanpa Judul"}
-                        </p>
-                        <p className="text-sm text-gray-600 mt-1 truncate">
-                          {task.flowTemplate?.title}
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Status */}
-                    <div className="col-span-2 max-md:hidden">
-                      <span className="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200">
-                        <div className="w-2 h-2 bg-amber-500 rounded-full mr-2"></div>
-                        {task.currentStatusTitle}
-                      </span>
-                    </div>
-
-                    {/* Requestor */}
-                    <div className="col-span-2 max-md:hidden">
-                      <p className="text-sm font-medium text-gray-900 truncate">
-                        {task.requestedByUsername}
-                      </p>
-                    </div>
-
-                    {/* Global Index */}
-                    <div className="col-span-2 max-md:col-span-3">
-                      <p className="text-sm font-mono text-gray-700 bg-gray-100 px-2 py-1 rounded-lg inline-block">
-                        {task.globalIndex}
-                      </p>
-                    </div>
-
-                    {/* Checkbox Selection */}
-                    <div
-                      className="col-span-1 flex justify-center"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={selectedFlowInstances.includes(task._id)}
-                        onChange={(e) => {
-                          e.stopPropagation();
-                          setSelectedFlowInstances((prev) => {
-                            if (prev.includes(task._id)) {
-                              return prev.filter((id) => id !== task._id);
-                            } else {
-                              return [...prev, task._id];
-                            }
-                          });
+                        onChange={() => {
+                          if (
+                            myTasksQuery?.data?.length > 0 &&
+                            selectedFlowInstances.length ===
+                              myTasksQuery.data.length
+                          ) {
+                            setSelectedFlowInstances([]);
+                          } else {
+                            setSelectedFlowInstances(
+                              myTasksQuery?.data?.map((task) => task._id) || []
+                            );
+                          }
                         }}
-                        onClick={(e) => e.stopPropagation()}
-                        className="checkbox text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500 focus:ring-2"
+                        className="checkbox"
                       />
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {/* Table Footer */}
-              {myTasksQuery?.data?.length > 0 && (
-                <div className="px-6 py-4 bg-gray-50 border-t border-gray-200">
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm text-gray-600">
-                      Menampilkan {myTasksQuery.data.length} tugas
                     </span>
-                    <button
-                      disabled={isPendingBulkApprove}
-                      onClick={() => {
-                        if (selectedFlowInstances.length === 0) return;
-                        document
-                          .getElementById("modal_confirmation")
-                          .showModal();
-                      }}
-                      className="btn"
-                    >
-                      Approve masal
-                    </button>
                   </div>
                 </div>
-              )}
-            </div>
-          )}
-        </div>
+
+                {/* Table Rows */}
+                <div className="divide-y ">
+                  {myTasksQuery.data.map((task) => (
+                    <div
+                      key={task._id}
+                      onClick={() =>
+                        navigate(`/status/fulfillment/${task._id}`)
+                      }
+                      className="grid grid-cols-12 gap-4 px-6 py-4 items-center hover:bg-blue-50/30 transition-all duration-200 cursor-pointer group border-l-4 border-l-transparent hover:border-l-blue-500"
+                    >
+                      {/* Tanggal */}
+                      <div className="col-span-2">
+                        <div className="flex flex-col">
+                          <p className="text-sm font-medium text-gray-900">
+                            {new Date(task.createdAt).toLocaleString("id-ID", {
+                              day: "numeric",
+                              month: "short",
+                            })}
+                          </p>
+                          <p className="text-xs text-gray-500 mt-1">
+                            {new Date(task.createdAt).toLocaleString("id-ID", {
+                              timeStyle: "short",
+                            })}
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* Judul Permintaan */}
+                      <div className="col-span-3 max-md:col-span-6">
+                        <div className="flex flex-col">
+                          <p className="font-semibold text-gray-900 group-hover:text-blue-700 truncate transition-colors">
+                            {task.instanceTitle || "Permintaan Tanpa Judul"}
+                          </p>
+                          <p className="text-sm text-gray-600 mt-1 truncate">
+                            {task.flowTemplate?.title}
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* Status */}
+                      <div className="col-span-2 max-md:hidden">
+                        <span className="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200">
+                          <div className="w-2 h-2 bg-amber-500 rounded-full mr-2"></div>
+                          {task.currentStatusTitle}
+                        </span>
+                      </div>
+
+                      {/* Requestor */}
+                      <div className="col-span-2 max-md:hidden">
+                        <p className="text-sm font-medium text-gray-900 truncate">
+                          {task.requestedByUsername}
+                        </p>
+                      </div>
+
+                      {/* Global Index */}
+                      <div className="col-span-2 max-md:col-span-3">
+                        <p className="text-sm font-mono text-gray-700 bg-gray-100 px-2 py-1 rounded-lg inline-block">
+                          {task.globalIndex}
+                        </p>
+                      </div>
+
+                      {/* Checkbox Selection */}
+                      <div
+                        className="col-span-1 flex justify-center"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={selectedFlowInstances.includes(task._id)}
+                          onChange={(e) => {
+                            e.stopPropagation();
+                            setSelectedFlowInstances((prev) => {
+                              if (prev.includes(task._id)) {
+                                return prev.filter((id) => id !== task._id);
+                              } else {
+                                return [...prev, task._id];
+                              }
+                            });
+                          }}
+                          onClick={(e) => e.stopPropagation()}
+                          className="checkbox text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500 focus:ring-2"
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Table Footer */}
+                {myTasksQuery?.data?.length > 0 && (
+                  <div className="px-6 py-4 bg-gray-50 border-t border-gray-200">
+                    <div className="flex justify-between items-center">
+                      <span className="text-sm text-gray-600">
+                        Menampilkan {myTasksQuery.data.length} tugas
+                      </span>
+                      <button
+                        disabled={isPendingBulkApprove}
+                        onClick={() => {
+                          if (selectedFlowInstances.length === 0) return;
+                          document
+                            .getElementById("modal_confirmation")
+                            .showModal();
+                        }}
+                        className="btn"
+                      >
+                        Approve masal
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Quick Actions - Startup Style */}
         <div className="mb-8">
           <h2 className="text-xl font-semibold text-primary-content mb-6">
             Aksi Cepat
           </h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5 ">
             <button
               onClick={() => navigate("/management/flow")}
-              className=" p-5 backdrop rounded-sm border border-gray-200 hover:border-blue-300 transition-all text-left group hover:shadow-md"
+              className={`${
+                userInfo?.description != "IT" ? "hidden" : ""
+              } p-5 backdrop rounded-sm border border-gray-200 hover:border-blue-300 transition-all text-left group hover:shadow-md`}
             >
               <div className="flex items-start gap-4">
                 <div className={`p-3 rounded-sm  transition-colors`}>
@@ -815,34 +834,36 @@ const Home = () => {
               </div>
             </button>
 
-            {quickActions.map((action, index) => (
-              <button
-                key={index}
-                onClick={() => navigate(action.path)}
-                className=" p-5 backdrop rounded-sm border border-gray-200 hover:border-blue-300 transition-all text-left group hover:shadow-md"
-              >
-                <div className="flex items-start gap-4">
-                  <div
-                    className={`p-3 rounded-sm ${action.color
-                      .replace("bg-", "bg-")
-                      .replace(
-                        "text-",
-                        "text-"
-                      )} bg-opacity-10 group-hover:bg-opacity-20 transition-colors`}
-                  >
-                    {action.icon}
+            {quickActions
+              .filter((e) => e.isHide !== true)
+              .map((action, index) => (
+                <button
+                  key={index}
+                  onClick={() => navigate(action.path)}
+                  className=" p-5 backdrop rounded-sm border border-gray-200 hover:border-blue-300 transition-all text-left group hover:shadow-md"
+                >
+                  <div className="flex items-start gap-4">
+                    <div
+                      className={`p-3 rounded-sm ${action.color
+                        .replace("bg-", "bg-")
+                        .replace(
+                          "text-",
+                          "text-"
+                        )} bg-opacity-10 group-hover:bg-opacity-20 transition-colors`}
+                    >
+                      {action.icon}
+                    </div>
+                    <div>
+                      <h3 className="font-semibold text-primary-content mb-1">
+                        {action.title}
+                      </h3>
+                      <p className="text-sm text-primary-content line-clamp-2">
+                        {action.description}
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <h3 className="font-semibold text-primary-content mb-1">
-                      {action.title}
-                    </h3>
-                    <p className="text-sm text-primary-content line-clamp-2">
-                      {action.description}
-                    </p>
-                  </div>
-                </div>
-              </button>
-            ))}
+                </button>
+              ))}
           </div>
         </div>
       </div>

@@ -1,5 +1,5 @@
 /*
-/Schema ini untuk menyimpan pengaturan preferensi user terkait, bisa ditentukan oleh
+/Schema ini untuk menyimpan pengaturan preferensi user terkait, bisa ditentukan oleh 
 /
 */
 
@@ -20,6 +20,11 @@ const applicationSettingsSchema = new mongoose.Schema({
     default: 28,
   },
   SMDManagement: [userSchema],
+  isCustomerAroundSectionShow: {
+    type: Boolean,
+    required: true,
+    default: true,
+  },
 });
 
 const ApplicationSettings = mongoose.model(

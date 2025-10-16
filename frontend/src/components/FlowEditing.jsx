@@ -31,7 +31,6 @@ export default function FlowEditing() {
       const res = await getAllAccount();
       return res;
     },
-    enabled: !!flow,
   });
 
   const { data: departments } = useQuery({

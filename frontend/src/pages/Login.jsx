@@ -7,11 +7,12 @@ import OrgApi from "@/api/orgApi";
 import { useUserInfo } from "@/store";
 import { useNavigate } from "react-router";
 import TurnstileCaptcha from "@/components/TurnstileCaptcha";
+import { Building2Icon } from "lucide-react";
 
 export default function SignupFormDemo() {
   const [body, setBody] = useState({
-    username: "yafizham",
-    password: "Catur2025!",
+    username: "",
+    password: "",
   });
   const [selectedOrg, setSelectedOrg] = useState({
     organizationName: "CATUR SUKSES INTERNASIONAL",
@@ -248,22 +249,10 @@ export default function SignupFormDemo() {
         </div>
 
         {/* Organization Selection */}
-        <div className="group">
+        {/* <div className="group">
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
             <div className="flex items-center gap-2">
-              <svg
-                className="w-4 h-4 text-blue-600"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
-                />
-              </svg>
+              <Building2Icon />
               Pilih Organisasi
             </div>
           </label>
@@ -303,7 +292,7 @@ export default function SignupFormDemo() {
               )
             )}
           </div>
-        </div>
+        </div> */}
 
         {/* Captcha */}
         {NODE_ENV == "production" && (

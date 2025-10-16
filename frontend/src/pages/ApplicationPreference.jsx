@@ -113,127 +113,224 @@ const ApplicationPreference = () => {
 
   return (
     <PengelolaSideBarMenu>
-      <div className="mx-auto p-4 sm:p-6 lg:p-8 min-h-screen backdrop rounded-lg shadow-md">
-        {/* Header Halaman */}
-        <div className="flex items-center justify-between mb-8">
-          <h1 className="text-3xl font-extrabold text-primary-content flex items-center gap-3">
-            <Settings2 className="w-8 h-8 text-primary-content" />
-            Application Preference{" "}
-            <span className="text-sm text-clip">beta</span>
-          </h1>
-        </div>
-        <div className="space-y-4">
-          <div className="form-control w-full max-w-xs">
-            <label className="label">
-              <span className="label-text">Days</span>
-            </label>
-            <input
-              type="number"
-              min="1"
-              value={days}
-              onChange={handleDaysChange}
-              placeholder="Masukkan jumlah hari"
-              className="input input-bordered w-full max-w-xs"
-            />
-            <label className="label">
-              <span className="label-text-alt">
-                Ini untuk menentukan kapan kunjungan pada customer yang sama
-                oleh satu akun (ex: 28 hari = si A tidak bisa mengunjungi toko R
-                lagi karena sudah pernah tapi si B bisa)
-              </span>
-            </label>
-          </div>
-          <div className="form-control w-full max-w-xs border p-3 rounded-sm">
-            <label className="label">
-              <span className="label-text">
-                Email Target For Today's Summary
-              </span>
-            </label>
-            <input
-              type="text"
-              placeholder="Cari username"
-              className="input w-full max-w-xs"
-              onChange={(e) => setSmdManagementSearchKey(e.target.value)}
-            />
-
-            <div className="flex flex-col h-52 overflow-y-scroll ">
-              {userList?.length > 0 &&
-                userList?.map((user) => (
-                  <div key={user?.No} className="flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      checked={selectedUserForEmailTarget.some(
-                        (selected) => selected._id === user._id
-                      )}
-                      onChange={() => handleSelectUser(user)}
-                    />
-                    <span>{user?.username}</span>
-                    <span className="text-sm text-gray-500">
-                      ({user?.email})
-                    </span>
-                  </div>
-                ))}
+      <div className="mx-auto p-6 lg:p-8 min-h-screen bg-white">
+        {/* Header Section */}
+        <div className="mb-8 pb-6 border-b border-gray-200">
+          <div className="flex items-center gap-3 mb-2">
+            <div className="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center">
+              <Settings2 className="w-6 h-6 text-white" />
             </div>
-
-            {/* Display selected users */}
-            {selectedUserForEmailTarget.length > 0 && (
-              <div className="mt-4">
-                <label className="label">
-                  <span className="label-text font-semibold">
-                    Selected Users:
-                  </span>
-                </label>
-                <div className="flex flex-wrap gap-2">
-                  {selectedUserForEmailTarget.map((user) => (
-                    <div key={user._id} className="badge badge-primary gap-1">
-                      {user.username}
-                      <button
-                        type="button"
-                        onClick={() => handleSelectUser(user)}
-                        className="btn btn-xs btn-circle btn-ghost"
-                      >
-                        ×
-                      </button>
-                    </div>
-                  ))}
+            <div>
+              <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
+                Application Preference
+                <span className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded-full font-medium">
+                  beta
+                </span>
+              </h1>
+              <p className="text-gray-600 text-sm mt-1">
+                Kelola pengaturan aplikasi dan preferensi sistem
+              </p>
+            </div>
+          </div>
+        </div>
+        {/* Settings Content */}
+        <div className="w-full space-y-8 grid grid-cols-2 gap-x-2 gap-y-4">
+          <div className="flex flex-col">
+            {/* Days Setting */}
+            <div className="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
+              <div className="flex items-start gap-4">
+                <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center flex-shrink-0 mt-1">
+                  <span className="text-blue-600 font-semibold text-sm">1</span>
+                </div>
+                <div className="flex-1">
+                  <label className="block text-sm font-semibold text-gray-900 mb-3">
+                    Interval Hari Kunjungan
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    value={days}
+                    onChange={handleDaysChange}
+                    placeholder="Masukkan jumlah hari"
+                    className="w-full max-w-xs px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                  />
+                  <p className="text-sm text-gray-600 mt-3 leading-relaxed">
+                    Menentukan interval hari untuk kunjungan pada customer yang
+                    sama oleh satu akun.
+                    <span className="font-medium text-gray-700">
+                      {" "}
+                      Contoh: 28 hari
+                    </span>{" "}
+                    berarti user A tidak dapat mengunjungi toko R lagi dalam 28
+                    hari ke depan, namun user B masih dapat mengunjunginya.
+                  </p>
                 </div>
               </div>
-            )}
-          </div>
+            </div>
 
-          {/* Save Button */}
-          <div className="flex gap-2">
-            <button
-              onClick={handleSave}
-              disabled={!isDirty || isPending}
-              className={`btn btn-primary ${isPending ? "loading" : ""}`}
-            >
-              {isPending ? (
-                "Menyimpan..."
-              ) : (
-                <>
-                  <Save className="w-4 h-4" />
-                  Simpan
-                </>
-              )}
-            </button>
+            {/* Email Target Setting */}
+            <div className="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
+              <div className="flex items-start gap-4">
+                <div className="w-8 h-8 bg-green-100 rounded-lg flex items-center justify-center flex-shrink-0 mt-1">
+                  <span className="text-green-600 font-semibold text-sm">
+                    2
+                  </span>
+                </div>
+                <div className="flex-1">
+                  <label className="block text-sm font-semibold text-gray-900 mb-3">
+                    Target Email untuk Ringkasan Harian
+                  </label>
 
-            {isDirty && (
+                  <input
+                    type="text"
+                    placeholder="Cari username..."
+                    className="w-full max-w-md px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 mb-4"
+                    onChange={(e) => setSmdManagementSearchKey(e.target.value)}
+                  />
+
+                  {/* User List */}
+                  <div className="border border-gray-200 rounded-lg max-h-60 overflow-y-auto">
+                    {userList?.length > 0 ? (
+                      <div className="divide-y divide-gray-100">
+                        {userList.map((user) => (
+                          <label
+                            key={user?.No}
+                            className="flex items-center gap-3 p-3 hover:bg-gray-50 cursor-pointer transition-colors"
+                          >
+                            <input
+                              type="checkbox"
+                              checked={selectedUserForEmailTarget.some(
+                                (selected) => selected._id === user._id
+                              )}
+                              onChange={() => handleSelectUser(user)}
+                              className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                            />
+                            <div className="flex-1 min-w-0">
+                              <span className="font-medium text-gray-900 block">
+                                {user?.username}
+                              </span>
+                              <span className="text-sm text-gray-500 block">
+                                {user?.email}
+                              </span>
+                            </div>
+                          </label>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="p-4 text-center text-gray-500">
+                        Tidak ada user ditemukan
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Selected Users */}
+                  {selectedUserForEmailTarget.length > 0 && (
+                    <div className="mt-6">
+                      <label className="block text-sm font-semibold text-gray-900 mb-3">
+                        User Terpilih ({selectedUserForEmailTarget.length})
+                      </label>
+                      <div className="flex flex-wrap gap-2">
+                        {selectedUserForEmailTarget.map((user) => (
+                          <div
+                            key={user._id}
+                            className="inline-flex items-center gap-2 bg-blue-100 text-blue-800 px-3 py-1.5 rounded-full text-sm font-medium"
+                          >
+                            {user.username}
+                            <button
+                              type="button"
+                              onClick={() => handleSelectUser(user)}
+                              className="w-4 h-4 rounded-full hover:bg-blue-200 transition-colors flex items-center justify-center"
+                            >
+                              ×
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+            {/* Action Buttons */}
+            <div className="flex gap-3 pt-4 border-t border-gray-200">
               <button
-                onClick={() => {
-                  setDays(
-                    applicationSettingsData?.data?.days?.toString() ?? ""
-                  );
-                  setSelectedUserForEmailTarget(
-                    applicationSettingsData?.data?.SMDManagement || []
-                  );
-                  setIsDirty(false);
-                }}
-                className="btn btn-outline"
+                onClick={handleSave}
+                disabled={!isDirty || isPending}
+                className={`px-6 py-2.5 rounded-lg font-medium transition-colors ${
+                  !isDirty || isPending
+                    ? "bg-gray-300 text-gray-500 cursor-not-allowed"
+                    : "bg-blue-600 text-white hover:bg-blue-700"
+                }`}
               >
-                Batal
+                {isPending ? (
+                  <span className="flex items-center gap-2">
+                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                    Menyimpan...
+                  </span>
+                ) : (
+                  <span className="flex items-center gap-2">
+                    <Save className="w-4 h-4" />
+                    Simpan Perubahan
+                  </span>
+                )}
               </button>
-            )}
+
+              {isDirty && (
+                <button
+                  onClick={() => {
+                    setDays(
+                      applicationSettingsData?.data?.days?.toString() ?? ""
+                    );
+                    setSelectedUserForEmailTarget(
+                      applicationSettingsData?.data?.SMDManagement || []
+                    );
+                    setIsDirty(false);
+                  }}
+                  className="px-6 py-2.5 border border-gray-300 text-gray-700 rounded-lg font-medium hover:bg-gray-50 transition-colors"
+                >
+                  Batalkan
+                </button>
+              )}
+            </div>
+          </div>
+          {/* right side */}
+          <div className="flex flex-col">
+            {/* Feature Toggle */}
+            <div className="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
+              <div className="flex items-start gap-4">
+                <div className="w-8 h-8 bg-purple-100 rounded-lg flex items-center justify-center flex-shrink-0 mt-1">
+                  <span className="text-purple-600 font-semibold text-sm">
+                    3
+                  </span>
+                </div>
+                <div className="flex-1">
+                  <label className="flex items-center justify-between cursor-pointer group">
+                    <div>
+                      <span className="block text-sm font-semibold text-gray-900 mb-1">
+                        Fitur Customer di Sekitar
+                      </span>
+                      <span className="text-sm text-gray-600">
+                        Tampilkan fitur pencarian customer berdasarkan lokasi
+                        terdekat (fitur berada di Home)
+                      </span>
+                    </div>
+                    <input
+                      onChange={(e) =>
+                        updateSetting({
+                          isCustomerAroundSectionShow: e.target.checked,
+                        })
+                      }
+                      type="checkbox"
+                      checked={
+                        applicationSettingsData?.data
+                          ?.isCustomerAroundSectionShow
+                      }
+                      className="w-11 h-6 bg-gray-200 peer checked:bg-blue-600 rounded-full transition-colors relative"
+                    />
+                  </label>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>

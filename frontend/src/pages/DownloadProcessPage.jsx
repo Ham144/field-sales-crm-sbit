@@ -82,95 +82,88 @@ const DownloadProcessPage = () => {
   };
 
   return (
-    <div className="relative pb-20 min-h-screen overflow-hidden px-4 py-8 sm:px-6 lg:px-8 mx-auto flex justify-center items-center flex-col ">
-      <div className="flex flex-col w-96 gap-y-3 justify-center items-center border rounded-lg p-3  shadow-lg  ">
-        <h2 className="text-2xl font-semibold mb-6">Download History </h2>
-
-        {!simpleMode && (
-          <div
-            role="alert"
-            className="alert max-md:w-full alert-info w-96 text-white"
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 24 24"
-              className="stroke-current shrink-0 w-6 h-6"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="2"
-                d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-              ></path>
-            </svg>
-            <span className="text-white">
-              Untuk mengunduh data keseluruhan, diperlukan keseragaman header
-              kolom, sehingga perlu memilih .
-            </span>
+    <div className="min-h-screen bg-gray-50 py-8 px-4">
+      <div className="max-w-md mx-auto">
+        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+          {/* Header */}
+          <div className="text-center mb-6">
+            <h2 className="text-2xl font-bold text-gray-800 mb-1">
+              Download History
+            </h2>
+            <p className="text-gray-600 text-sm">Export data dan laporan</p>
           </div>
-        )}
 
-        <div className="flex flex-col flex-wrap justify-center w-full  sm:flex-row sm:items-center gap-4">
-          <DatePicker
-            picker="month"
-            onChange={onChange}
-            value={month}
-            allowClear
-            placeholder="Pilih Bulan"
-          />
+          {/* Filters */}
+          <div className="space-y-4 mb-6">
+            <DatePicker
+              picker="month"
+              onChange={onChange}
+              value={month}
+              allowClear
+              placeholder="Pilih Bulan"
+              className="w-full h-10"
+            />
 
-          <select
-            className="select select-bordered w-full rounded-md bg-slate-50"
-            value={selectedFlowTemplateId}
-            onChange={(e) => setSelectedFlowTemplateId(e.target.value)}
-          >
-            <option value="">Pilih Flow</option>
-            {flowDataList?.data?.map((flow) => (
-              <option key={flow._id} value={flow._id}>
-                {flow.title + "-" + flow.desc}
-              </option>
-            ))}
-          </select>
+            <select
+              className="w-full h-10 border border-gray-300 rounded-lg px-3 bg-white"
+              value={selectedFlowTemplateId}
+              onChange={(e) => setSelectedFlowTemplateId(e.target.value)}
+            >
+              <option value="">Pilih Flow Template</option>
+              {flowDataList?.data?.map((flow) => (
+                <option key={flow._id} value={flow._id}>
+                  {flow.title}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Download Options */}
+          <div className="space-y-2">
+            <button
+              onClick={handleDownloadSimpleMode}
+              className="w-full bg-blue-500 text-white py-2.5 px-4 rounded-lg font-medium hover:bg-blue-600 transition-colors"
+            >
+              Download Simple
+            </button>
+
+            <button
+              disabled={!selectedFlowTemplateId}
+              onClick={handleDownloadDetailMode}
+              className={`w-full py-2.5 px-4 rounded-lg font-medium transition-colors ${
+                !selectedFlowTemplateId
+                  ? "bg-gray-200 text-gray-500 cursor-not-allowed"
+                  : "bg-green-500 text-white hover:bg-green-600"
+              }`}
+            >
+              Download Detail (Merge)
+            </button>
+
+            <button
+              disabled={!selectedFlowTemplateId}
+              onClick={handleDownloadDetailModeTableColumn}
+              className={`w-full py-2.5 px-4 rounded-lg font-medium transition-colors ${
+                !selectedFlowTemplateId
+                  ? "bg-gray-200 text-gray-500 cursor-not-allowed"
+                  : "bg-purple-500 text-white hover:bg-purple-600"
+              }`}
+            >
+              Download Detail (Table)
+            </button>
+          </div>
+
+          {/* Selection Info */}
+          {month && (
+            <div className="mt-4 p-3 bg-gray-100 rounded-lg">
+              <p className="text-sm text-gray-700 text-center">
+                Selected:{" "}
+                <span className="font-semibold">
+                  {month.format("MMM YYYY")}
+                </span>
+              </p>
+            </div>
+          )}
         </div>
-        <div className="flex flex-col flex-wrap justify-center w-full  sm:flex-row sm:items-center gap-4">
-          <Button
-            className="w-full sm:w-auto min-w-[200px]"
-            type="primary"
-            onClick={() => {
-              handleDownloadSimpleMode();
-            }}
-          >
-            Download
-          </Button>
-          <Button
-            disabled={!selectedFlowTemplateId}
-            className="w-full sm:w-auto min-w-[200px]"
-            type="primary"
-            onClick={() => {
-              handleDownloadDetailMode();
-            }}
-          >
-            Download Detail mode Merge Table 1 Column
-          </Button>
-          <Button
-            disabled={!selectedFlowTemplateId}
-            className="w-full sm:w-auto min-w-[200px]"
-            type="primary"
-            onClick={() => {
-              handleDownloadDetailModeTableColumn();
-            }}
-          >
-            Download Detail mode Table To Columns
-          </Button>
-        </div>
-
-        {month && (
-          <p className="mt-4 text-sm text-gray-600">
-            Dipilih:{" "}
-            <span className="font-medium">{month.format("MMMM YYYY")}</span>
-          </p>
-        )}
       </div>
     </div>
   );

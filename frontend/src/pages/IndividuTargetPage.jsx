@@ -2,7 +2,7 @@ import React, { useMemo, useState } from "react";
 import individuTargetApi from "@/api/individuTargetApi";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { getAllAccount } from "@/api/authApi";
+import { getAllAccount, searchAccount } from "@/api/authApi";
 import { Search } from "lucide-react";
 
 const IndividuTargetPage = () => {
@@ -11,11 +11,9 @@ const IndividuTargetPage = () => {
   // State tambahan yang diperlukan
   const [selectedUsers, setSelectedUsers] = useState([]);
   const [userSearch, setUserSearch] = useState("");
-
   const { data: accounts } = useQuery({
-    queryKey: ["all-accounts"],
-    queryFn: () => getAllAccount({ username: userSearch }),
-    enabled: userSearch?.length > 1,
+    queryKey: ["all-accounts", userSearch],
+    queryFn: () => searchAccount({ username: userSearch }),
   });
 
   //pagination individu target

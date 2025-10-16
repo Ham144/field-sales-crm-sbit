@@ -3,7 +3,7 @@ import myCustomerApi from "@/api/myCustomerApi";
 import CustomerApi from "@/api/CustomerApi";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { getAllAccount } from "@/api/authApi";
+import { searchAccount } from "@/api/authApi";
 import { Search, Plus, X, Users, Calendar, Target } from "lucide-react";
 
 const MyCustomerManagePage = () => {
@@ -23,9 +23,8 @@ const MyCustomerManagePage = () => {
 
   // Query for accounts
   const { data: accounts } = useQuery({
-    queryKey: ["all-accounts"],
-    queryFn: () => getAllAccount({ username: userSearch }),
-    enabled: userSearch?.length > 1,
+    queryKey: ["all-accounts", userSearch],
+    queryFn: () => searchAccount({ username: userSearch }),
   });
 
   // Query for customers

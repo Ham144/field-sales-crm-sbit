@@ -23,7 +23,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import axiosInstance from "@/api/axiosInstance";
 import { toast, Toaster } from "sonner";
-import { getAllAccount } from "@/api/authApi";
+import { searchAccount } from "@/api/authApi";
 import { useUserInfo } from "@/store";
 
 export default function AgendaPage() {
@@ -71,11 +71,7 @@ export default function AgendaPage() {
 
   const { data: smdList } = useQuery({
     queryKey: ["users", assignedForSearch],
-    queryFn: async () =>
-      getAllAccount({
-        username: assignedForSearch,
-      }),
-    enabled: !!assignedForSearch,
+    queryFn: () => searchAccount({ username: assignedForSearch }),
   });
 
   const { data: productList, isPending: isLoadingProducts } = useQuery({

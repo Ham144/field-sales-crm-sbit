@@ -37,10 +37,17 @@ export const getUserInfo = async () => {
   }
 };
 
-export const getAllAccount = async ({ username }) => {
+//ini banyak yang gunain hati hati, edit update user saja
+
+export const getAllAccount = async () => {
+  const response = await axiosInstance.get(`/so/api/auth/getAllAccount`);
+  return response.data;
+};
+
+export const searchAccount = async ({ username }) => {
   const params = new URLSearchParams();
   params.append("username", username);
-  const response = await axiosInstance.get(`/so/api/auth/getAllAccount`, {
+  const response = await axiosInstance.get(`/so/api/auth/searchAccount`, {
     params,
   });
   return response.data;
