@@ -14,7 +14,7 @@ body {
   padding: 0;
 }
 
-.backdrop {
+.backdrop { 
   @apply backdrop-blur-md bg-white/50;
 }
 

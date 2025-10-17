@@ -2,6 +2,7 @@ import { Router } from "express";
 import MyCustomer from "../models/MyCustomer.model.js";
 import { userService } from "../utils/userServices.js";
 import Customer from "../models/Customer.model.js";
+import FlowInstance from "../models/FlowInstance.model.js";
 
 const router = Router();
 
@@ -129,12 +130,80 @@ router.get("/my", async (req, res) => {
         message: "myCustomer belum di set untuk akun anda",
       });
     }
+    
+    // Ambil daftar No customer dari target
+    const targetNos = (myCustomer?.target || []).map((t) => String(t.customer));
+    if (!targetNos.length) {
+      return res.json({ message: "success", data: [] });
+    }
 
-    return res.json({ data: myCustomer });
+    // Map targetNumber per No
+    const targetNumberMap = new Map(
+      myCustomer.target.map((t) => [
+        String(t.customer),
+        Number(t.targetNumber) || 0,
+      ])
+    );
+
+    // Ambil dokumen customer berdasarkan No
+    const customers = await Customer.find({
+      No: { $in: targetNos },
+    }).lean();
+
+    // Tentukan deadline berdasarkan interval untuk menghitung visit
+    let createdAtFilter = undefined;
+    if (myCustomer.interval === "day") {
+      createdAtFilter = { $gt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000) };
+    } else if (myCustomer.interval === "week") {
+      createdAtFilter = { $gt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) };
+    } else if (myCustomer.interval === "month") {
+      createdAtFilter = {
+        $gt: new Date(new Date().setMonth(new Date().getMonth() - 1)),
+      };
+    } else if (myCustomer.interval === "year") {
+      createdAtFilter = {
+        $gt: new Date(new Date().setFullYear(new Date().getFullYear() - 1)),
+      };
+    }
+
+    // Siapkan daftar ObjectId customer untuk aggregate visit
+    const customerIds = customers.map((c) => c._id);
+
+    // Hitung visitCount per customer (FlowInstance.customer adalah ObjectId ref ke Customer)
+    const visitAgg = await FlowInstance.aggregate([
+      {
+        $match: {
+          org: req.user.org,
+          isRequestFinished: true,
+          ...(createdAtFilter ? { createdAt: createdAtFilter } : {}),
+          "requestedBy._id": req.user._id,
+          customer: { $in: customerIds },
+        },
+      },
+      {
+        $group: {
+          _id: "$customer",
+          count: { $sum: 1 },
+        },
+      },
+    ]);
+
+    const visitCountMap = new Map(
+      visitAgg.map((v) => [String(v._id), v.count])
+    );
+
+    // Gabungkan customer doc dengan targetNumber dan visitCount
+    const data = customers.map((c) => ({
+      ...c,
+      targetNumber: targetNumberMap.get(String(c.No)) || 0,
+      visitCount: visitCountMap.get(String(c._id)) || 0,
+      highlight: myCustomer.highlight,
+    }));
+
+    return res.json({ message: "success", data });
   } catch (error) {
-    console.log("My customer error:", error);
     return res.status(500).json({
-      message: error.message,
+      message: error?.message || "Internal server error",
     });
   }
 });

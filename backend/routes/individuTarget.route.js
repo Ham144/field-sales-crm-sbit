@@ -98,7 +98,7 @@ router.get("/", async (req, res) => {
         .json({ message: "Target individu tidak ditemukan" });
     }
 
-    // Tentukan batas waktu berdasarkan interval
+    // Tentukan deadline berdasarkan interval
     let dateFilter = {};
     if (doc.interval === "day") {
       dateFilter = { $gt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000) };
@@ -184,7 +184,6 @@ router.get("/", async (req, res) => {
     // MODE 2: byVisitQuantity
     // ===============================
     else {
-      console.log(userId);
       const visitCount = await FlowInstance.countDocuments({
         "requestedBy._id": userId,
         org: req.user.org,

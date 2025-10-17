@@ -43,8 +43,8 @@
 [x] add: whatsapp otp login
 [x] add: fitur print QR customer massal pakai thermal pos sj
 [tunda] add: fitur promo hanya untuk di apply dan tampil contekan, tidak mempengaruhi apa apa
-[x] fix: bug gagal hapus temporary SO
 [] fix: bug login app gagal mempertahankan sesi
+[x] fix: bug gagal hapus temporary SO
 [x] add: fitur myCustomer untuk menentukan aturan customer yang perlu didatangi dalam periode waktu x
 [tunda] add: lengkapi menu customer detail untuk menampilkan sku:qty,
 
@@ -55,24 +55,6 @@
 [x] add: overdue page
 [x] add: 2fa activation, input otp page dll
 [x] komplit (semua fitur&page midcsi sudah ada di sini)
-
-[x] IT: Tampil Semua fitur
-[x] mod: description SALES_{vendor} :
-   - tampil kunjungan baru
-   - tampil buat so langsung
-   - tampil lihat semua kunjungan belum review
-   - Tampil SO telah terkirim
-   - di page process: default munculkan semua status exclude completed
-   - hilangkan Customer sekitar radius 1km di home
-   - hilangkan section Tugas anda di home
-[x] mod: description SALES :
-   - hilangkan Customer sekitar radius 1km di home
-   - hilangkan section Tugas anda di home
-   - Tampil SO telah terkirim
-   - tampil pergi ke stock page
-[x] mod: description ADMIN_{vendor} : 
-   - munculkan semua SO terkirim {vendor} (completed)
-   - hilangkan fitur fitur visit
 
 //berikut format kolom tiap sheet :
 //- account name (fixed)

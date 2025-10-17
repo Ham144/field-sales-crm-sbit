@@ -225,26 +225,14 @@ const Home = () => {
                   <img
                     src="/csi-logo.png"
                     alt="CSI Logo"
-                    className="h-16 w-16 object-contain filter drop-shadow-lg max-md:h-12 max-md:w-12"
+                    className="h-32 w-32 object-contain filter drop-shadow-lg max-md:h-12 max-md:w-12"
                   />
                 </div>
               </div>
             </div>
 
             {/* App Name & Badge - compact di mobile */}
-            <div className="flex flex-col items-center justify-center gap-2 mb-4 max-md:mb-0 max-md:items-start max-md:gap-1">
-              <div className="flex items-center gap-3 max-md:gap-2 max-md:flex-col max-md:items-start">
-                {/* Beta Badge - lebih compact di mobile */}
-                <div className="relative max-md:scale-90 max-md:origin-left">
-                  <div className="flex items-center gap-1.5 px-2.5 py-1 bg-gradient-to-br from-green-400 to-green-600 rounded-full shadow-md border border-green-300/50 dark:border-green-600/30 max-md:px-2 max-md:py-0.5">
-                    <div className="w-1.5 h-1.5 bg-white/90 rounded-full animate-pulse max-md:w-1 max-md:h-1"></div>
-                    <span className="text-[10px] font-semibold text-white tracking-tight max-md:text-[9px]">
-                      BETA 0.0.9
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <div className="flex flex-col items-center justify-center gap-2 mb-4 max-md:mb-0 max-md:items-start max-md:gap-1"></div>
           </div>
 
           {/* App Description - text lebih kecil di mobile */}
@@ -792,7 +780,7 @@ const Home = () => {
                             .getElementById("modal_confirmation")
                             .showModal();
                         }}
-                        className="btn"
+                        className="btn bg-blue-700 text-primary-content"
                       >
                         Approve masal
                       </button>
