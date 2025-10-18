@@ -24,7 +24,7 @@ export default function KunjunganPage() {
   };
 
   return (
-    <div className="max-w-6xl mx-auto py-10 px-4 sm:px-6 lg:px-8">
+    <div className="container mx-auto pb-28">
       {/* Area Pencarian dengan Ikon */}
       <div className="relative mb-8">
         <input

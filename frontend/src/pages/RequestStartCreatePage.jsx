@@ -112,7 +112,8 @@ export default function RequestStartCreatePage() {
       onSuccess: (res) => {
         //kembali instance Id
         setTimeout(() => {
-          window.location.href = "/process?isMyRequestOnlyQuery=true";
+          window.location.href =
+            "/process?isMyRequestOnly=true&overallStatus=all";
           resetRequestData();
         }, 500);
         setSelectedAuthorized([]);

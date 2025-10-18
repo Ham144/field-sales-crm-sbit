@@ -81,10 +81,10 @@ const StockCheckPage = () => {
   };
 
   return (
-    <div className="min-h-screen relative overflow-hidden flex flex-col items-center py-6 px-4 max-md:pb-24">
+    <div className="mx-auto container pb-20">
       <Toaster position="top-center" />
 
-      <div className="relative flex flex-col  max-md:flex-col-reverse w-full max-w-6xl bg-white/80 backdrop-blur-md rounded-2xl shadow-xl overflow-hidden mt-8">
+      <div className="relative flex flex-col  max-md:flex-col-reverse bg-white/80 backdrop-blur-md rounded-2xl shadow-xl overflow-hidden ">
         {/* Header Section with your gradient */}
         <div className="bg-gradient-to-r from-indigo-500 to-purple-600 text-white p-6">
           {/* header */}

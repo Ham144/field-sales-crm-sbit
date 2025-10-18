@@ -155,9 +155,8 @@ export default function SignupFormDemo() {
 
   return (
     <div className="mx-auto w-full max-w-md rounded-2xl bg-gradient-to-br from-white to-blue-50 px-8 py-3 shadow-2xl dark:from-gray-900 dark:to-blue-950 border border-blue-200 dark:border-blue-800">
-      {/* Logo Section */}
       <div className="mb-8 text-center">
-        <div className="relative mx-auto mb-6 md:w-44 w-20">
+        <div className="relative mx-auto mb-6 md:w-80 w-52">
           <img
             src="/csi-logo.png"
             alt="CSI Logo"

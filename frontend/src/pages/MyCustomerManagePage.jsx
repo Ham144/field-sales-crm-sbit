@@ -177,7 +177,7 @@ const MyCustomerManagePage = () => {
     <div className="mx-auto p-4 space-y-6 w-full backdrop container">
       {/* Header */}
       <div className="text-center">
-        <h1 className="text-2xl font-bold bg-gradient-to-r uppercase bg-clip-text text-primary text-transparent">
+        <h1 className="text-2xl font-bold text-primary">
           My Customer Management
         </h1>
         <p className="text-secondary-content text-sm mt-1">

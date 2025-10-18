@@ -109,8 +109,8 @@ const Home = () => {
       );
       return res.data;
     },
-    enabled: !!userInfo._id, // Hanya jalankan jika user sudah login
-    refetchInterval: 2 * 60000, // Refresh setiap  2 menit
+    enabled: !!userInfo._id,
+    refetchInterval: 2 * 60000,
     retry: 2,
   });
 
@@ -225,7 +225,7 @@ const Home = () => {
                   <img
                     src="/csi-logo.png"
                     alt="CSI Logo"
-                    className="h-32 w-32 object-contain filter drop-shadow-lg max-md:h-12 max-md:w-12"
+                    className="h-32 w-32 object-contain filter drop-shadow-lg max-md:h-32 max-md:w-32"
                   />
                 </div>
               </div>
@@ -621,7 +621,7 @@ const Home = () => {
                 </p>
               </div>
             ) : (
-              <div className=" glass rounded-sm shadow-sm border border-gray-200 overflow-hidden bg-white/50 ">
+              <div className=" rounded-sm shadow-sm border border-gray-200 overflow-hidden bg-white/50 ">
                 {/* Table Header */}
                 <div className="grid grid-cols-12   items-center gap-2 mb-3 px-4 py-2 bg-white/80 backdrop-blur-sm rounded-sm shadow-sm border border-gray-200">
                   <div className="col-span-2">
@@ -651,7 +651,6 @@ const Home = () => {
                   </div>
                   <div className="col-span-1">
                     <span className="text-xs font-semibold text-gray-700 uppercase tracking-wide">
-                      Pilih{" "}
                       <input
                         type="checkbox"
                         checked={
@@ -767,7 +766,7 @@ const Home = () => {
 
                 {/* Table Footer */}
                 {myTasksQuery?.data?.length > 0 && (
-                  <div className="px-6 py-4 bg-gray-50 border-t border-gray-200">
+                  <div className="p-3">
                     <div className="flex justify-between items-center">
                       <span className="text-sm text-gray-600">
                         Menampilkan {myTasksQuery.data.length} tugas

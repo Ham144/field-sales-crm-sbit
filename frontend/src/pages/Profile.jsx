@@ -168,7 +168,7 @@ const Profile = () => {
   return (
     <div className="min-h-screen flex flex-col ">
       {/* Header with Tab Navigation */}
-      <div className="sticky  top-0 z-20  py-3 px-4 sm:px-6">
+      <div className="sticky  top-0 z-20   sm:px-6">
         <div className="max-w-6xl mx-auto grid grid-cols-3 gap-x-2">
           {tabs.map((tab) => (
             <button
@@ -213,16 +213,13 @@ const Profile = () => {
       </div>
 
       {/* Main Content Area */}
-      <div className="flex-1 p-4 mx-auto sm:p-6 lg:p-8 max-w-6xl max-md:pb-20">
+      <div className="flex-1  container mx-auto pb-20">
         <div className="">
           {activeTab === "profile" && (
             <div className="space-y-8">
-              <h2 className="text-2xl sm:text-3xl text-center  text-primary-content pb-4 font-light  mb-4">
-                Informasi Profile
-              </h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 py-5">
                 {/* Username Card */}
-                <div className="bg-gradient-to-br from-white to-blue-50 rounded-2xl p-6 shadow-lg border border-blue-100 dark:from-gray-800 dark:to-gray-900 dark:border-gray-700 transition-all duration-300 hover:shadow-xl">
+                <div className="flex flex-col justify-between py-6 bg-white px-3 rounded-md">
                   <div className="flex items-center gap-3 mb-4">
                     <div className="p-2 bg-blue-100 rounded-lg dark:bg-blue-900/30">
                       <User className="w-5 h-5 text-blue-600 dark:text-blue-400" />
@@ -237,7 +234,7 @@ const Profile = () => {
                 </div>
 
                 {/* Organization Card */}
-                <div className="bg-gradient-to-br from-white to-green-50 rounded-2xl p-6 shadow-lg border border-green-100 dark:from-gray-800 dark:to-gray-900 dark:border-gray-700 transition-all duration-300 hover:shadow-xl">
+                <div className="flex flex-col justify-between py-6 bg-white px-3 rounded-md">
                   <div className="flex items-center gap-3 mb-4">
                     <div className="p-2 bg-green-100 rounded-lg dark:bg-green-900/30">
                       <Users className="w-5 h-5 text-green-600 dark:text-green-400" />
@@ -252,7 +249,7 @@ const Profile = () => {
                 </div>
 
                 {/* AD Description Card */}
-                <div className="bg-gradient-to-br from-white to-purple-50 rounded-2xl p-6 shadow-lg border border-purple-100 dark:from-gray-800 dark:to-gray-900 dark:border-gray-700 transition-all duration-300 hover:shadow-xl">
+                <div className="flex flex-col justify-between py-6 bg-white px-3 rounded-md">
                   <div className="flex items-center gap-3 mb-4">
                     <div className="p-2 bg-purple-100 rounded-lg dark:bg-purple-900/30">
                       <KeyRoundIcon className="w-5 h-5 text-purple-600 dark:text-purple-400" />
@@ -267,7 +264,7 @@ const Profile = () => {
                 </div>
 
                 {/* 2FA Authenticator Card */}
-                <div className="bg-gradient-to-br from-white to-indigo-50 rounded-2xl p-6 shadow-lg border border-indigo-100 dark:from-gray-800 dark:to-gray-900 dark:border-gray-700 transition-all duration-300 hover:shadow-xl">
+                <div className="flex flex-col justify-between py-6 bg-white px-3 rounded-md">
                   <div className="flex items-center gap-3 mb-4">
                     <div className="p-2 bg-indigo-100 rounded-lg dark:bg-indigo-900/30">
                       <QrCode className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
@@ -314,7 +311,7 @@ const Profile = () => {
                 </div>
 
                 {/* Update Profile Card */}
-                <div className="bg-gradient-to-br from-white to-pink-50 rounded-2xl p-6 shadow-lg border border-pink-100 dark:from-gray-800 dark:to-gray-900 dark:border-gray-700 transition-all duration-300 hover:shadow-xl">
+                <div className="flex flex-col justify-between py-6 bg-white px-3 rounded-md">
                   <div className="flex items-center gap-3 mb-4">
                     <div className="p-2 bg-pink-100 rounded-lg dark:bg-pink-900/30">
                       <Pencil className="w-5 h-5 text-pink-600 dark:text-pink-400" />
@@ -330,7 +327,7 @@ const Profile = () => {
                         .getElementById("ModalUpdateMyProfile")
                         ?.showModal();
                     }}
-                    className="w-full btn btn-lg bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white font-semibold border-0 shadow-lg hover:shadow-xl transition-all duration-300 rounded-xl"
+                    className="w-full btn bg-primary  font-semibold border-0 shadow-lg hover:shadow-xl transition-all duration-300 rounded-xl "
                   >
                     <Pencil className="w-4 h-4 mr-2" />
                     Update My Profile
@@ -338,7 +335,7 @@ const Profile = () => {
                 </div>
 
                 {/* WhatsApp OTP Card */}
-                <div className="bg-gradient-to-br from-white to-emerald-50 rounded-2xl p-6 shadow-lg border border-emerald-100 dark:from-gray-800 dark:to-gray-900 dark:border-gray-700 transition-all duration-300 hover:shadow-xl">
+                <div className="flex flex-col justify-between py-6 bg-white px-3 rounded-md">
                   <div className="flex items-center gap-3 mb-4">
                     <div className="p-2 bg-emerald-100 rounded-lg dark:bg-emerald-900/30">
                       <MessageCircle className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
@@ -393,7 +390,7 @@ const Profile = () => {
             </div>
           )}
           {activeTab === "settings" && (
-            <div className="space-y-8 px-4 py-6 max-w-4xl mx-auto">
+            <div className="container py-5 mx-auto">
               {userInfo?.role !== "owner" ? (
                 <ManagementButton />
               ) : (

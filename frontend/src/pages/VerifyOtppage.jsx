@@ -86,11 +86,6 @@ const VerifyOtp = () => {
     },
   });
 
-  const { mutateAsync: sendOtp, isPending: isSending } = useMutation({
-    mutationKey: ["resend-otp-wa"],
-    mutationFn: resendOtpWhatsapp,
-  });
-
   // Format countdown timer (mm:ss)
   const formatTime = (time) => {
     const minutes = Math.floor(time / 60);
@@ -152,7 +147,7 @@ const VerifyOtp = () => {
 
           {isLoading || isSending ? (
             <div className="flex flex-col items-center justify-center py-12">
-              <div className="loading loading-ring loading-lg text-primary w-16 h-16"></div>
+              <div className="loading loading-ring  text-primary w-16 h-16"></div>
               <p className="mt-4 text-gray-600 dark:text-gray-400">
                 {isSending ? "Mengirim OTP..." : "Memverifikasi..."}
               </p>

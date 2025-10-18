@@ -45,10 +45,9 @@ const OverduePage = () => {
 
   return (
     <OverdueSideBarMenu>
-      <div className="max-w-7xl mx-auto p-6 space-y-6 flex flex-col">
+      <div className="container mx-auto">
         {/* Header */}
-        <div className="flex flex-col md:flex-row justify-between gap-4 items-center">
-          <h2 className="text-3xl text-primary-content title">Overdue Page</h2>
+        <div className="flex flex-col md:flex-row justify-between gap-4 items-center backdrop p-3 rounded-sm">
           <div className="flex gap-x-7 max-md:flex-col items-center">
             <label className="text-primary-content font-semibold text-sm">
               Dari
@@ -75,13 +74,13 @@ const OverduePage = () => {
                 value={search}
                 onChange={handleSearch}
                 placeholder="Cari by Doc No | Customer No | Customer Name..."
-                className="input rounded-lg input-bordered w-64"
+                className="input border max-md:mt-4"
               />
             </div>
           </div>
         </div>
         {/* Table */}
-        <div className="overflow-x-auto overflow-y-auto md:h-[70vh]  backdrop rounded-lg shadow relative">
+        <div className="overflow-x-auto overflow-y-auto container mx-auto backdrop max-h-[70vh]">
           <table className="table w-full">
             <thead className="sticky top-0 backdrop text-black">
               <tr>

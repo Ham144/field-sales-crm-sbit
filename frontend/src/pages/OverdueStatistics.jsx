@@ -41,7 +41,7 @@ const OverdueStatistics = () => {
 
   return (
     <OverdueSideBarMenu>
-      <div className="container mx-auto p-6 space-y-6 flex flex-col">
+      <div className="container mx-auto">
         {/* Header */}
         <div className="flex flex-col md:flex-row justify-between gap-4 items-center"></div>
 

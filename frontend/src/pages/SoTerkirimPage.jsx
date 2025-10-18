@@ -1,7 +1,6 @@
 "use client";
 
-import React, { useEffect, useId, useRef, useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import React, { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import SalesOrderApi from "@/api/SalesOrderApi";
 import { toast } from "sonner";
@@ -10,10 +9,7 @@ import { useNavigate } from "react-router";
 import { Delete, Plus, Search } from "lucide-react";
 
 function SoTerkirimPage() {
-  const [active, setActive] = useState(null);
   const [selectedSalesOrder, setSelectedSalesOrder] = useState(null);
-  const ref = useRef(null);
-  const id = useId();
 
   const { userInfo } = useUserInfo();
   const navigate = useNavigate();
@@ -85,7 +81,7 @@ function SoTerkirimPage() {
 
       {/* Detail inline (mengganti dialog) */}
       {selectedSalesOrder && (
-        <div className="absolute z-20 mt-4 bg-white/80 rounded-2xl shadow border w-[500px]">
+        <div className="absolute z-20 mt-4 bg-white/80 rounded-2xl shadow border md:w-[500px]">
           <div className="flex justify-between items-center p-4 border-b border-gray-200">
             <h3 className="font-bold text-xl">Sales Order Detail</h3>
             <button
@@ -204,7 +200,7 @@ function SoTerkirimPage() {
               onClick={() => {
                 setSelectedSalesOrder(so);
               }}
-              className="p-4 flex justify-between items-center backdrop-blur-lg bg-white/50 border rounded-lg shadow-sm hover:bg-gray-50 cursor-pointer"
+              className="bg-white p-3 rounded-sm text-slate-600"
             >
               <div className="flex flex-col w-full">
                 <p className="font-semibold text-gray-800">{so.return_value}</p>
@@ -244,10 +240,14 @@ function SoTerkirimPage() {
       </ul>
       <button
         onClick={() => navigate("/so-langsung")}
-        className="p-2 flex items-center space-x-2 rounded-sm fixed bottom-24 btn-secondary max-md:w-1/2 w-1/8 border hover:bg-primary"
+        className="
+    p-3 flex items-center space-x-2 rounded-full fixed bottom-24
+    left-5 md:left-1/2 md:-translate-x-1/2
+    bg-blue-600 text-white btn-secondary
+  "
       >
         <Plus />
-        Buat Langsung
+        <span className="max-md:hidden">Buat SO Langsung</span>
       </button>
     </div>
   );

@@ -2,9 +2,16 @@ import React, { useState, useEffect } from "react";
 import { useUnfinishedList, useUserInfo } from "../store";
 import flowInstanceApi from "../api/flowInstanceApi";
 import { toast } from "sonner";
-import { Rocket, X, RefreshCw, Calendar, BuildingIcon } from "lucide-react";
+import {
+  Rocket,
+  X,
+  RefreshCw,
+  Calendar,
+  BuildingIcon,
+  Delete,
+} from "lucide-react";
 import { useNavigate } from "react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import individuTargetApi from "@/api/individuTargetApi";
 import axiosInstance from "@/api/axiosInstance";
 import AgendaDetailModal from "./AgendaDetailModal";
@@ -40,6 +47,18 @@ const FloatingChat = () => {
       fetchUnfinishedList();
     }
   };
+
+  const { mutateAsync: handleDeleteKunjungan } = useMutation({
+    mutationKey: ["flowInstance", "delete"],
+    mutationFn: async (id) => await flowInstanceApi.delete(id),
+    onSuccess: () => {
+      toast.success("Flow instance berhasil dihapus");
+      fetchUnfinishedList();
+    },
+    onError: () => {
+      toast.error("Flow instance gagal dihapus");
+    },
+  });
 
   const handleItemClick = (item) => {
     navigate(
@@ -87,10 +106,14 @@ const FloatingChat = () => {
 
   return (
     <>
-      <div className="fixed max-md:bottom-24 bottom-5 right-8 z-[9999]">
+      <div
+        className={`fixed max-md:bottom-24 bottom-5 ${
+          isOpen ? "right-0" : "right-8"
+        } mx-auto  z-[9999]`}
+      >
         <div
           className={`bg-white rounded-xl shadow-2xl border transition-all duration-300 ${
-            isOpen ? "w-96 h-[500px]" : "w-16 h-16"
+            isOpen ? "w-96  h-[500px]" : "w-16 h-16"
           }`}
         >
           {isOpen ? (
@@ -201,36 +224,51 @@ const FloatingChat = () => {
                       ) : unfinished && unfinished.length > 0 ? (
                         <div className="space-y-3">
                           {unfinished.map((item, index) => (
-                            <div
-                              key={index}
-                              className="bg-gradient-to-r from-orange-50 to-yellow-50 p-4 rounded-lg border-l-4 border-orange-400 hover:shadow-md transition-all duration-200 cursor-pointer group"
-                              onClick={() => handleItemClick(item)}
-                            >
-                              <div className="flex justify-between items-start">
-                                <div className="flex-1">
-                                  <h4 className="font-medium text-gray-800 group-hover:text-orange-600 transition-colors">
-                                    {item.instanceTitle || "Tanpa Judul"}
-                                  </h4>
-                                  <div className="mt-2 space-y-1">
-                                    <div className="flex items-center space-x-2">
-                                      <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                                        {item.overallStatus}
-                                      </span>
+                            <div className="flex items-center gap-3 bg-gradient-to-r from-orange-50 to-yellow-50  rounded-lg border-l-4 border-orange-400 ">
+                              <div
+                                key={index}
+                                className="p-4 hover:shadow-md transition-all duration-200 cursor-pointer group"
+                                onClick={() => handleItemClick(item)}
+                              >
+                                <div className="flex justify-between items-start">
+                                  <div className="flex-1">
+                                    <h4 className="font-medium text-gray-800 group-hover:text-orange-600 transition-colors">
+                                      {item.instanceTitle || "Tanpa Judul"}
+                                    </h4>
+                                    <div className="mt-2 space-y-1">
+                                      <div className="flex items-center space-x-2">
+                                        <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                                          {item.overallStatus}
+                                        </span>
+                                      </div>
+                                      {item.requestData && (
+                                        <p className="text-sm text-gray-600">
+                                          <span className="font-medium">
+                                            Customer:
+                                          </span>{" "}
+                                          {item.requestData.customerName ||
+                                            "N/A"}
+                                        </p>
+                                      )}
                                     </div>
-                                    {item.requestData && (
-                                      <p className="text-sm text-gray-600">
-                                        <span className="font-medium">
-                                          Customer:
-                                        </span>{" "}
-                                        {item.requestData.customerName || "N/A"}
-                                      </p>
-                                    )}
+                                  </div>
+                                  <div className="ml-3 opacity-0 group-hover:opacity-100 transition-opacity">
+                                    <div className="w-2 h-2 bg-orange-400 rounded-full"></div>
                                   </div>
                                 </div>
-                                <div className="ml-3 opacity-0 group-hover:opacity-100 transition-opacity">
-                                  <div className="w-2 h-2 bg-orange-400 rounded-full"></div>
-                                </div>
                               </div>
+                              <button
+                                onClick={() => {
+                                  const confirm = window.confirm(
+                                    "Apakah Anda yakin ingin menghapus kunjungan ini?"
+                                  );
+                                  if (confirm) handleDeleteKunjungan(item._id);
+                                }}
+                                type="button"
+                                className="hover:shadow-md"
+                              >
+                                <Delete color="red" />
+                              </button>
                             </div>
                           ))}
                         </div>

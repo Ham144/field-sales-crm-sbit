@@ -165,8 +165,8 @@ const OnlyAsk = ({ setSalesOrder, salesOrder, locationCode }) => {
   return (
     <dialog id="only-ask" className="modal modal-bottom sm:modal-middle">
       <Toaster position="top-center" />
-      <div className="modal-box p-4 sm:p-6 max-w-md mx-auto w-full sm:max-w-lg">
-        {/* Header yang Lebih Clean */}
+      <div className="modal-box p-4 sm:p-6 max-w-md mx-auto w-full sm:max-w-lg bg-white">
+        {/* Header */}
         <div className="text-center mb-6">
           <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-3">
             <svg
@@ -193,7 +193,20 @@ const OnlyAsk = ({ setSalesOrder, salesOrder, locationCode }) => {
         {/* Search Section */}
         <div className="mb-6">
           <div className="relative">
-            <Search />
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              className="h-4 w-4 text-gray-400 absolute left-3 top-3.5"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+              />
+            </svg>
             <input
               disabled={!salesOrder.customer?.No}
               placeholder={
@@ -208,24 +221,24 @@ const OnlyAsk = ({ setSalesOrder, salesOrder, locationCode }) => {
             />
           </div>
 
-          {/* Product Suggestions dengan Scroll yang Lebih Baik */}
+          {/* Product Suggestions */}
           {productList?.data?.length > 0 && (
-            <div className="mt-2 bg-white border border-gray-200 rounded-xl shadow-lg max-h-48 overflow-y-auto">
-              <ul className="text-sm py-1">
+            <div className="mt-2 bg-white border border-gray-200 rounded-lg shadow-sm max-h-40 overflow-y-auto">
+              <ul className="text-sm">
                 {productList.data?.map((prod, index) => (
                   <li
                     key={prod._id}
                     className="border-b border-gray-100 last:border-b-0"
                   >
                     <button
-                      className={`w-full text-left px-4 py-3 flex items-center gap-3 transition-colors ${
+                      className={`w-full text-left px-3 py-2.5 flex items-center gap-2 transition-colors ${
                         index === activeProductOptionIdx
                           ? "bg-blue-50 text-blue-700"
                           : "hover:bg-gray-50 text-gray-700"
                       }`}
                       onClick={() => addProduct(prod)}
                     >
-                      <span className="font-mono text-blue-600 text-xs bg-blue-50 px-2 py-1 rounded">
+                      <span className="font-mono text-blue-600 text-xs">
                         {prod.No}
                       </span>
                       <span className="flex-1 truncate text-sm">
@@ -239,7 +252,7 @@ const OnlyAsk = ({ setSalesOrder, salesOrder, locationCode }) => {
           )}
         </div>
 
-        {/* Product List Section dengan Layout yang Responsif */}
+        {/* Product List Section */}
         {askedProduct?.length > 0 && (
           <div className="mb-6">
             <div className="flex items-center justify-between mb-3">
@@ -257,13 +270,13 @@ const OnlyAsk = ({ setSalesOrder, salesOrder, locationCode }) => {
               </span>
             </div>
 
-            <div className="max-h-64 overflow-y-auto space-y-3 pr-1">
+            <div className="max-h-48 overflow-y-auto space-y-2">
               {askedProduct?.map((prod) => (
                 <div
                   key={prod.No}
-                  className="bg-white border border-gray-200 rounded-xl p-3 hover:shadow-sm transition-shadow"
+                  className="bg-gray-50 rounded-lg p-3 border border-gray-200"
                 >
-                  <div className="flex flex-col sm:flex-row sm:items-start gap-3">
+                  <div className="flex items-start justify-between gap-2">
                     {/* Product Item Compact */}
                     <div className="flex-1 min-w-0">
                       <Item
@@ -292,29 +305,27 @@ const OnlyAsk = ({ setSalesOrder, salesOrder, locationCode }) => {
                       />
                     </div>
 
-                    {/* Checkbox dengan Label yang Lebih Clear */}
-                    <label className="flex items-center gap-2 cursor-pointer sm:pt-2">
-                      <div className="relative">
-                        <input
-                          type="checkbox"
-                          className="w-5 h-5 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500"
-                          checked={prod.selectedForSalesOrder}
-                          onChange={() => {
-                            setAskedProduct((prev) =>
-                              prev.map((p) =>
-                                p.No === prod.No
-                                  ? {
-                                      ...p,
-                                      selectedForSalesOrder:
-                                        !p.selectedForSalesOrder,
-                                    }
-                                  : p
-                              )
-                            );
-                          }}
-                        />
-                      </div>
-                      <span className="text-sm text-gray-600 whitespace-nowrap">
+                    {/* Checkbox */}
+                    <label className="flex items-center gap-1 cursor-pointer flex-shrink-0 mt-1">
+                      <input
+                        type="checkbox"
+                        className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                        checked={prod.selectedForSalesOrder}
+                        onChange={() => {
+                          setAskedProduct((prev) =>
+                            prev.map((p) =>
+                              p.No === prod.No
+                                ? {
+                                    ...p,
+                                    selectedForSalesOrder:
+                                      !p.selectedForSalesOrder,
+                                  }
+                                : p
+                            )
+                          );
+                        }}
+                      />
+                      <span className="text-xs text-gray-600 whitespace-nowrap">
                         Pilih
                       </span>
                     </label>
@@ -325,27 +336,32 @@ const OnlyAsk = ({ setSalesOrder, salesOrder, locationCode }) => {
           </div>
         )}
 
-        {/* Action Buttons yang Responsif */}
-        <div className="modal-action mt-6 flex flex-col sm:flex-row gap-3">
-          <form method="dialog" className="w-full sm:w-auto order-2 sm:order-1">
-            <button className="btn btn-outline w-full sm:w-auto text-gray-600 border-gray-300 hover:bg-gray-50">
-              Batal
-            </button>
-          </form>
-
+        {/* Action Buttons */}
+        <div className="flex flex-col sm:flex-row gap-2">
           <button
             disabled={
               !salesOrder?.customer?.No ||
               !askedProduct?.some((p) => p?.selectedForSalesOrder)
             }
-            className="btn btn-primary w-full sm:flex-1 text-white py-3 rounded-xl disabled:bg-gray-300 disabled:border-gray-300 disabled:text-gray-500 order-1 sm:order-2"
+            className={`flex-1 py-3 px-4 rounded-xl font-medium transition-colors flex items-center justify-center gap-2 ${
+              !salesOrder?.customer?.No ||
+              !askedProduct?.some((p) => p?.selectedForSalesOrder)
+                ? "bg-gray-300 text-gray-500 cursor-not-allowed"
+                : "bg-blue-600 hover:bg-blue-700 text-white"
+            }`}
             onClick={handleAddToSalesOrder}
           >
             <span className="text-sm font-medium">Tambah ke Sales Order</span>
-            <span className="badge badge-sm bg-white text-blue-600 ml-2 border-0">
+            <span className="bg-white text-blue-600 text-xs px-2 py-1 rounded-full font-bold min-w-6">
               {askedProduct?.filter((p) => p.selectedForSalesOrder).length || 0}
             </span>
           </button>
+
+          <form method="dialog" className="sm:w-auto">
+            <button className="w-full sm:w-auto py-3 px-6 border border-gray-300 text-gray-700 rounded-xl font-medium hover:bg-gray-50 transition-colors">
+              Batal
+            </button>
+          </form>
         </div>
 
         {/* Footer Notes */}

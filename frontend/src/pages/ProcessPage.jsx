@@ -30,7 +30,7 @@ const initialFilterState = {
 };
 
 export default function ProcessPage() {
-  const [filter, setFilter] = useState();
+  const [filter, setFilter] = useState(initialFilterState);
 
   const [selectedInstance, setSelectedInstance] = useState(null);
 
@@ -40,7 +40,7 @@ export default function ProcessPage() {
   const [searchParams] = useSearchParams();
   const overallStatusquery = searchParams.get("overallStatus");
   const flowTemplateCategoryquery = searchParams.get("flowTemplateCategory");
-  const isMyRequestOnlyQuery = searchParams.get("isMyRequestOnlyQuery");
+  const isMyRequestOnlyQuery = searchParams.get("isMyRequestOnly");
 
   const [isExpanded, setIsExpanded] = useState(false);
 
@@ -128,42 +128,37 @@ export default function ProcessPage() {
   };
 
   useEffect(() => {
-    if (overallStatusquery) {
-      setFilter((prev) => ({
-        ...prev,
-        overallStatus: overallStatusquery,
-      }));
+    // Initialize filter based on user role first
+    let initialFilter =
+      userInfo?.role === "member"
+        ? { ...initialFilterState, isMyDepartmentOnly: true }
+        : initialFilterState;
+
+    // Apply query parameters if they exist
+    if (overallStatusquery && overallStatusquery !== "all") {
+      initialFilter.overallStatus = overallStatusquery;
     }
-    if (flowTemplateCategoryquery) {
-      setFilter((prev) => ({
-        ...prev,
-        flowTemplateCategory: flowTemplateCategoryquery,
-      }));
+    if (flowTemplateCategoryquery && flowTemplateCategoryquery !== "all") {
+      initialFilter.flowTemplateCategory = flowTemplateCategoryquery;
     }
-    if (isMyRequestOnlyQuery) {
-      setFilter((prev) => ({
-        ...prev,
-        isMyRequestOnly: isMyRequestOnlyQuery,
-      }));
+    if (isMyRequestOnlyQuery !== null) {
+      initialFilter.isMyRequestOnly = isMyRequestOnlyQuery === "true";
+      // If isMyRequestOnly is true, disable isMyDepartmentOnly
+      if (isMyRequestOnlyQuery === "true") {
+        initialFilter.isMyDepartmentOnly = false;
+      }
     }
-    if (userInfo?.role == "member") {
-      const initialFilterforMember = {
-        ...initialFilterState,
-        isMyDepartmentOnly: true,
-      };
-      setFilter(initialFilterforMember);
-    } else if (
-      userInfo.role != "member" &&
-      !isMyRequestOnlyQuery &&
-      !flowTemplateCategoryquery &&
-      !overallStatusquery
-    ) {
-      setFilter(initialFilterState);
-    }
-  }, []);
+
+    setFilter(initialFilter);
+  }, [
+    userInfo?.role,
+    overallStatusquery,
+    flowTemplateCategoryquery,
+    isMyRequestOnlyQuery,
+  ]);
 
   return (
-    <div className="p-4 md:p-6 lg:p-8   min-h-screen">
+    <div className="container  mx-auto min-h-screen">
       <div className="space-y-6 ">
         <div className="card glass shadow-lg"></div>
         {!filter?.verboseSearch && (
@@ -294,7 +289,7 @@ export default function ProcessPage() {
         <div className="flex flex-wrap justify-between gap-2">
           <div className="flex flex-wrap gap-y-3 gap-x-4 items-center">
             <button
-              disabled={userInfo?.role == "member"}
+              disabled={userInfo?.description != "IT"}
               onClick={() =>
                 setFilter((prev) => ({
                   ...prev,
@@ -325,7 +320,7 @@ export default function ProcessPage() {
                   : "bg-white text-gray-600 border border-gray-200 hover:bg-gray-50"
               }`}
             >
-              Departemen Saya
+              SMD Saya (vendor)
             </button>
 
             <button
@@ -344,7 +339,13 @@ export default function ProcessPage() {
             >
               Request Saya
             </button>
-
+            <button
+              onClick={handleSummarize}
+              disabled={isPendingSummary}
+              className="btn "
+            >
+              Summarize Today (fitur sementara)
+            </button>
             <a
               className="text-primary-content hover:link flex items-center gap-1"
               href="/process/download"
@@ -352,13 +353,6 @@ export default function ProcessPage() {
               Ingin Mendownload data menjadi csv? <ArrowBigRight />
             </a>
           </div>
-          <button
-            onClick={handleSummarize}
-            disabled={isPendingSummary}
-            className="btn btn-neutral"
-          >
-            Summarize Today
-          </button>
 
           <div className="flex items-center gap-4 p-4 w-full bg-primary-content rounded-sm shadow-sm border border-gray-200">
             {/* Search Input */}
@@ -406,7 +400,7 @@ export default function ProcessPage() {
           ) : flowInstanceData?.data.length > 0 ? (
             <>
               {/* tampilan mobile */}
-              <div className="md:hidden flex-wrap text-wrap">
+              <div className="md:hidden flex-wrap text-wrap ">
                 <div className="grid gap-4 md:hidden flex-wrap text-wrap">
                   {flowInstanceData?.data.map((instance) => {
                     const statusLength =

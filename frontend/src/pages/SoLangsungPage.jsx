@@ -11,7 +11,7 @@ import locationApi from "@/api/LocationApi";
 import Item from "@/components/Item";
 import CustomerApi from "@/api/CustomerApi";
 import SalesOrderApi from "@/api/SalesOrderApi";
-import { Search } from "lucide-react";
+import { MessageCircleQuestionIcon, Search } from "lucide-react";
 
 const initialSalesOrder = {
   customer: {},
@@ -504,7 +504,7 @@ const SoLangsungPage = () => {
               </div>
               {productList?.data?.length > 0 && (
                 <div className="bg-white border border-indigo-200 rounded-xl shadow-md overflow-hidden mt-1">
-                  <ul className="divide-y divide-indigo-100 max-h-60 overflow-y-auto">
+                  <ul className="divide-y divide-indigo-100 max-h-60 overflow-y-auto ">
                     {productList.data.map((prod) => (
                       <li key={prod._id}>
                         <button
@@ -530,21 +530,8 @@ const SoLangsungPage = () => {
               className="px-6 py-3 bg-gradient-to-r from-purple-500 to-indigo-600 text-white rounded-xl hover:from-purple-600 hover:to-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center gap-2 mt-6"
               onClick={() => document.getElementById("only-ask").showModal()}
             >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                className="h-5 w-5"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"
-                />
-              </svg>
-              Diskusi <span className="max-md:hidden">Produk</span>
+              <MessageCircleQuestionIcon />
+              <span className="max-md:hidden">Diskusi Produk</span>
             </button>
           </div>
         </div>

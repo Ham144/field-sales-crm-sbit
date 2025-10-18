@@ -1536,11 +1536,18 @@ router.put("/undo/:id", async (req, res) => {
 
 router.delete("/delete/:instanceId", async (req, res) => {
   const instanceId = req.params.instanceId;
+  
   try {
     const flowInstance = await FlowInstance.findOneAndDelete({
       _id: instanceId,
       org: req.user.org,
+      isRequestFinished: false
     });
+
+    if(!flowInstance) {
+      return res.status(400).json({ message: "instance telah di publik atau tidak ditemukan" });
+    }
+    
     return res.json({
       message: "berhasil menghapus data flow instance",
       data: flowInstance,

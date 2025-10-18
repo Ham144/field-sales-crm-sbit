@@ -43,10 +43,14 @@
 [x] add: whatsapp otp login
 [x] add: fitur print QR customer massal pakai thermal pos sj
 [tunda] add: fitur promo hanya untuk di apply dan tampil contekan, tidak mempengaruhi apa apa
-[] fix: bug login app gagal mempertahankan sesi
-[x] fix: bug gagal hapus temporary SO
 [x] add: fitur myCustomer untuk menentukan aturan customer yang perlu didatangi dalam periode waktu x
-[tunda] add: lengkapi menu customer detail untuk menampilkan sku:qty,
+[] fix: bug login app gagal mempertahankan sesi
+[tunda] add: lengkapi menu customer detail untuk menampilkan sku:qty
+[x] add: hapus kunjungan karena batal
+[x] mod: perbaiki tampilan di mobile
+[x] fix:  filter brand product  kurang pas
+[] fix: bug gagal hapus temporary SO
+[] fix: entitas "departement saya" ganti jadi "SMD saya"
 
 #ambil fitur dari midcsi lama
 [x] add: semua UI config sudah dipindahkan
