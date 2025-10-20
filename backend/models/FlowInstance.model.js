@@ -126,6 +126,7 @@ const flowInstanceSchema = new mongoose.Schema(
       type: String,
       required: true,
     },
+    vendor: mongoose.Schema.Types.ObjectId,
     globalIndex: {
       type: String,
       required: true,

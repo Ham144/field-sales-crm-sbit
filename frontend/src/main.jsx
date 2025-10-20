@@ -23,7 +23,6 @@ import StatusFullfillmentPage from "./components/StatusFullfillmentPage";
 import RequestEditPage from "./pages/RequestEditPage";
 import OnlyPreview from "./pages/OnlyPreview";
 import SuperTenantPage from "./pages/SuperTenantPage";
-import DepartmentManagement from "./pages/DepartmentManagement";
 import LibraryManagement from "./pages/LibraryManagement";
 import DownloadProcessPage from "./pages/DownloadProcessPage";
 import CustomerManagement from "./pages/CustomerManagement";
@@ -46,6 +45,7 @@ import OverdueDownloader from "./pages/OverdueDownloader";
 import ApplicationPreference from "./pages/ApplicationPreference";
 import IndividuTargetPage from "./pages/IndividuTargetPage";
 import MyCustomerManagePage from "./pages/MyCustomerManagePage";
+import VendorManagement from "./pages/VendorManagement";
 // import RegisterPage from "./pages/RegisterPage";
 
 const router = createBrowserRouter(
@@ -66,7 +66,10 @@ const router = createBrowserRouter(
           element={<RequestStartCreatePage />}
         />
         <Route path="/individu-target" element={<IndividuTargetPage />} />
-        <Route path="/my-customer-management" element={<MyCustomerManagePage />} />
+        <Route
+          path="/my-customer-management"
+          element={<MyCustomerManagePage />}
+        />
         <Route
           path="/request/absensi/:id" //templateId
           element={<AbsensiPage />}
@@ -114,10 +117,7 @@ const router = createBrowserRouter(
           element={<ApplicationPreference />}
         />
         <Route path="/management/flow" element={<FlowManagement />} />
-        <Route
-          path="/management/department"
-          element={<DepartmentManagement />}
-        />
+        <Route path="/management/vendor" element={<VendorManagement />} />
         <Route path="/supertenant/management" element={<SuperTenantPage />} />
         <Route
           path="/management/sourceData/options"

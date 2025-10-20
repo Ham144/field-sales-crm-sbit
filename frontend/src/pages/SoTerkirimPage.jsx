@@ -81,7 +81,7 @@ function SoTerkirimPage() {
 
       {/* Detail inline (mengganti dialog) */}
       {selectedSalesOrder && (
-        <div className="absolute z-20 mt-4 bg-white/80 rounded-2xl shadow border md:w-[500px]">
+        <div className="absolute z-20 mt-4 bg-white rounded-2xl shadow border md:w-[500px]">
           <div className="flex justify-between items-center p-4 border-b border-gray-200">
             <h3 className="font-bold text-xl">Sales Order Detail</h3>
             <button

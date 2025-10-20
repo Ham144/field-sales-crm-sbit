@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { v4 as uuidv4 } from "uuid";
 import { useEditor } from "../store";
-import DepartmentApi from "@/api/DepartmentApi";
+import vendorApi from "@/api/vendorApi";
 
 export default function FlowEditing() {
   const { setCurrentEditingInputID, flow, setFlow } = useEditor();
@@ -33,9 +33,9 @@ export default function FlowEditing() {
     },
   });
 
-  const { data: departments } = useQuery({
-    queryKey: ["departments"],
-    queryFn: DepartmentApi.getAllDepartment,
+  const { data: vendors } = useQuery({
+    queryKey: ["vendors"],
+    queryFn: vendorApi.getAllvendor,
   });
 
   const handleAddStatus = () => {
@@ -271,7 +271,7 @@ export default function FlowEditing() {
                   setFlow({
                     ...flow,
                     isAllowanceModeRequest: false,
-                    allowedDepartmentToRequest: [],
+                    allower: [],
                     allowedSpecificUserToRequest: [],
                     mode: "public",
                   });
@@ -429,7 +429,7 @@ export default function FlowEditing() {
                   <div className="form-control">
                     <label className="label">
                       <span className="label-text font-semibold text-lg">
-                        Select Departments
+                        Select vendors
                       </span>
                     </label>
                     <div className="alert alert-info mb-4">
@@ -448,8 +448,8 @@ export default function FlowEditing() {
                           />
                         </svg>
                         <span>
-                          In department mode, only users from selected
-                          departments can initiate requests.
+                          In department mode, only users from selected vendors
+                          can initiate requests.
                         </span>
                       </div>
                     </div>
@@ -457,7 +457,7 @@ export default function FlowEditing() {
                     <div className="relative mb-4">
                       <input
                         type="text"
-                        placeholder="Search departments..."
+                        placeholder="Search vendors..."
                         className="input input-bordered w-full pl-10"
                         onChange={(e) => setSearchTerm(e.target.value)}
                       />
@@ -477,7 +477,7 @@ export default function FlowEditing() {
 
                     <div className="border rounded-lg overflow-hidden">
                       <div className="max-h-64 overflow-y-auto">
-                        {departments?.data
+                        {vendors?.data
                           ?.filter((dept) =>
                             dept.name
                               .toLowerCase()
@@ -529,9 +529,9 @@ export default function FlowEditing() {
                               />
                             </label>
                           ))}
-                        {departments?.data?.length === 0 && (
+                        {vendors?.data?.length === 0 && (
                           <div className="text-center p-4 text-gray-500">
-                            No departments available
+                            No vendors available
                           </div>
                         )}
                       </div>

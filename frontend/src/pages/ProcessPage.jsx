@@ -24,6 +24,7 @@ const initialFilterState = {
   requestedBy: "all",
   requestDate: "", // Gunakan string kosong untuk input tanggal yang kosong
   isMyRequestOnly: false,
+  isMyVendorOnly: false,
   page: 1,
   limit: 25,
   search: "",
@@ -43,6 +44,9 @@ export default function ProcessPage() {
   const isMyRequestOnlyQuery = searchParams.get("isMyRequestOnly");
 
   const [isExpanded, setIsExpanded] = useState(false);
+
+  //get isAdmin Vendor
+  const isVendorAdmin = userInfo?.description.startsWith("ADMIN");
 
   //summary
   const { mutateAsync: handleSummarize, isPending: isPendingSummary } =
@@ -131,7 +135,7 @@ export default function ProcessPage() {
     // Initialize filter based on user role first
     let initialFilter =
       userInfo?.role === "member"
-        ? { ...initialFilterState, isMyDepartmentOnly: true }
+        ? { ...initialFilterState, isMyVendorOnly: true }
         : initialFilterState;
 
     // Apply query parameters if they exist
@@ -143,9 +147,9 @@ export default function ProcessPage() {
     }
     if (isMyRequestOnlyQuery !== null) {
       initialFilter.isMyRequestOnly = isMyRequestOnlyQuery === "true";
-      // If isMyRequestOnly is true, disable isMyDepartmentOnly
+      // If isMyRequestOnly is true, disable isMyVendorOnly
       if (isMyRequestOnlyQuery === "true") {
-        initialFilter.isMyDepartmentOnly = false;
+        initialFilter.isMyVendorOnly = false;
       }
     }
 
@@ -294,33 +298,34 @@ export default function ProcessPage() {
                 setFilter((prev) => ({
                   ...prev,
                   isMyRequestOnly: false,
-                  isMyDepartmentOnly: false,
+                  isMyVendorOnly: false,
                 }))
               }
               className={`px-4 disabled:bg-red-200  py-2 rounded-sm text-sm font-medium transition-all ${
-                !filter?.isMyRequestOnly && !filter?.isMyDepartmentOnly
+                !filter?.isMyRequestOnly && !filter?.isMyVendorOnly
                   ? "bg-blue-100 text-blue-700 border border-blue-200 shadow-inner"
                   : "bg-white text-gray-600 border border-gray-200 hover:bg-gray-50"
               }`}
             >
-              Semua Request
+              All (IT only)
             </button>
 
             <button
+              disabled={userInfo?.description != "IT" && !isVendorAdmin}
               onClick={() =>
                 setFilter((prev) => ({
                   ...prev,
                   isMyRequestOnly: false,
-                  isMyDepartmentOnly: true,
+                  isMyVendorOnly: true,
                 }))
               }
               className={`px-4 py-2 rounded-sm text-sm font-medium transition-all ${
-                filter?.isMyDepartmentOnly
+                filter?.isMyVendorOnly
                   ? "bg-indigo-100 text-indigo-700 border border-indigo-200 shadow-inner"
                   : "bg-white text-gray-600 border border-gray-200 hover:bg-gray-50"
               }`}
             >
-              SMD Saya (vendor)
+              SMD Admin
             </button>
 
             <button
@@ -328,7 +333,7 @@ export default function ProcessPage() {
                 setFilter((prev) => ({
                   ...prev,
                   isMyRequestOnly: true,
-                  isMyDepartmentOnly: false,
+                  isMyVendorOnly: false,
                 }))
               }
               className={`px-4 py-2 rounded-sm text-sm font-medium transition-all ${

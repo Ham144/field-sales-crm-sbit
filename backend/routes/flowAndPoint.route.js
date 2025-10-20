@@ -3,7 +3,7 @@ import Input from "../models/Input.model.js";
 import FlowAndPoint from "../models/FlowAndPoint.model.js";
 import FlowInstance from "../models/FlowInstance.model.js";
 import mongoose from "mongoose";
-import Department from "../models/Department.model.js";
+import Vendor from "../models/Vendor.model.js";
 import authorize from "../middlewares/authorize.js";
 import { userService } from "../utils/userServices.js";
 
@@ -16,7 +16,7 @@ router.post("/createFlow", async (req, res) => {
     request,
     status,
     isAllowanceModeRequest,
-    allowedDepartmentToRequest,
+    allowVendorToRequest,
     allowedSpecificUserToRequest,
     mode,
     logics, //todo
@@ -188,7 +188,7 @@ router.post("/createFlow", async (req, res) => {
       newFlowAndPoint.isAllowanceModeRequest = isAllowanceModeRequest;
 
       if (
-        allowedDepartmentToRequest?.length > 1 &&
+        allowVendorToRequest?.length > 1 &&
         allowedSpecificUserToRequest?.length > 1
       ) {
         return res
@@ -196,21 +196,21 @@ router.post("/createFlow", async (req, res) => {
           .json({ error: "Terdapat kejanggalan, terdapat 2 mode bertumpukan" });
       }
 
-      if (allowedDepartmentToRequest && allowedDepartmentToRequest.length > 0) {
+      if (allowVendorToRequest && allowVendorToRequest.length > 0) {
         // Validasi bahwa semua isi adalah ObjectId valid
         const validDepartment = await Department.find({
-          _id: { $in: allowedDepartmentToRequest },
+          _id: { $in: allowVendorToRequest },
         });
 
-        if (validDepartment.length !== allowedDepartmentToRequest.length) {
+        if (validDepartment.length !== allowVendorToRequest.length) {
           return res
             .status(400)
             .json({ error: "Beberapa departement id tidak valid" });
         }
 
-        newFlowAndPoint.allowedDepartmentToRequest = allowedDepartmentToRequest;
+        newFlowAndPoint.allowVendorToRequest = allowVendorToRequest;
       }
-      if (mode == "department" && allowedDepartmentToRequest?.length == 0) {
+      if (mode == "department" && allowVendorToRequest?.length == 0) {
         return res.status(400).json({
           error:
             "Jika Mode departement aktiv, setidaknya pilih satu departement",
@@ -309,9 +309,9 @@ router.get("/list/forOwner", authorize, async (req, res) => {
 
     const rawList = await FlowAndPoint.find(query)
       .select(
-        "title desc isAllowanceModeRequest designedBy mode allowedDepartmentToRequest status"
+        "title desc isAllowanceModeRequest designedBy mode allowVendorToRequest status"
       )
-      .populate("allowedDepartmentToRequest", "_id name")
+      .populate("allowVendorToRequest", "_id name")
       .sort({ createdAt: -1 })
       .lean();
 
@@ -319,7 +319,7 @@ router.get("/list/forOwner", authorize, async (req, res) => {
       if (template.isAllowanceModeRequest === false) {
         return {
           ...template,
-          allowedDepartmentToRequest: "all",
+          allowVendorToRequest: "all",
         };
       }
       return template;
@@ -351,9 +351,9 @@ router.get("/list/forRequest", async (req, res) => {
 
     const rawList = await FlowAndPoint.find(query)
       .select(
-        "title desc isAllowanceModeRequest designedBy mode allowedDepartmentToRequest allowedSpecificUserToRequest status noApprovalNeeded"
+        "title desc isAllowanceModeRequest designedBy mode allowVendorToRequest allowedSpecificUserToRequest status noApprovalNeeded"
       )
-      .populate("allowedDepartmentToRequest", "_id name")
+      .populate("allowVendorToRequest", "_id name")
       .sort({ createdAt: -1 })
       .lean();
 
@@ -373,8 +373,8 @@ router.get("/list/forRequest", async (req, res) => {
       if (template.mode === "department") {
         const userDeptId = department?.toString?.();
         return (
-          Array.isArray(template.allowedDepartmentToRequest) &&
-          template.allowedDepartmentToRequest.some(
+          Array.isArray(template.allowVendorToRequest) &&
+          template.allowVendorToRequest.some(
             (dept) => dept?._id?.toString?.() === userDeptId
           )
         );
@@ -408,14 +408,14 @@ router.get("/list/forLibrary", authorize, async (req, res) => {
       org: { $ne: req.user.org },
     })
       //tanpa scope org
-      .select("title desc isAllowanceModeRequest  mode") // ⚠️ HAPUS allowedDepartmentToRequest dari sini
+      .select("title desc isAllowanceModeRequest  mode") // ⚠️ HAPUS allowVendorToRequest dari sini
       .populate({
         path: "request",
       })
       .populate({
         path: "status",
       })
-      .populate("allowedDepartmentToRequest", "_id name") // ✅ populate ulang dengan field yg benar
+      .populate("allowVendorToRequest", "_id name") // ✅ populate ulang dengan field yg benar
       .sort({ createdAt: -1 })
       .lean();
 
@@ -482,7 +482,7 @@ router.put("/update/:id", async (req, res) => {
     request,
     status,
     isAllowanceModeRequest,
-    allowedDepartmentToRequest,
+    allowVendorToRequest,
     allowedSpecificUserToRequest,
     mode,
     logics,
@@ -529,13 +529,13 @@ router.put("/update/:id", async (req, res) => {
       isAllowanceModeRequest !== null &&
       isAllowanceModeRequest
     ) {
-      if (mode == "departement" && allowedDepartmentToRequest.length === 0) {
+      if (mode == "departement" && allowVendorToRequest.length === 0) {
         return res.status(400).json({
           message: "jika mode departement aktif: setidaknya pilih satu divisi",
         });
       } else {
         existingFlow.isAllowanceModeRequest = isAllowanceModeRequest;
-        existingFlow.allowedDepartmentToRequest = allowedDepartmentToRequest;
+        existingFlow.allowVendorToRequest = allowVendorToRequest;
       }
 
       if (mode == "private" && allowedSpecificUserToRequest.length === 0) {
@@ -730,7 +730,7 @@ router.post("/duplicate/:_id", async (req, res) => {
       status: existingFlow.status,
       designedBy: [req.user._id],
       isAllowanceModeRequest: existingFlow.isAllowanceModeRequest,
-      allowedDepartmentToRequest: existingFlow.allowedDepartmentToRequest,
+      allowVendorToRequest: existingFlow.allowVendorToRequest,
       org: req.user.org,
       mode: existingFlow?.mode,
       logics: existingFlow?.logics,
@@ -777,7 +777,7 @@ router.post("/clone-from-other-org/:id", async (req, res) => {
   try {
     const existingFlow = await FlowAndPoint.findOne({ _id: id })
       .select(
-        "title desc isAllowanceModeRequest allowedDepartmentToRequest mode designedBy request status org"
+        "title desc isAllowanceModeRequest allowVendorToRequest mode designedBy request status org"
       )
       .populate({
         path: "status.requirements",
@@ -858,7 +858,7 @@ router.post("/clone-from-other-org/:id", async (req, res) => {
       status: statuses,
       designedBy: existingFlow.designedBy,
       isAllowanceModeRequest: false,
-      allowedDepartmentToRequest: [],
+      allowVendorToRequest: [],
       allowedSpecificUserToRequest: [],
       org: req.user.org,
       mode: "public",

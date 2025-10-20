@@ -55,19 +55,11 @@ const SoLangsungPage = () => {
           salesOrder.customer.Name
         }`,
       }),
-    onSuccess: (res) => {
-      console.log("Berhasil buat temp SO");
-    },
-    onError: (err) => {
-      toast.error(err?.response?.data?.message) ||
-        "Terjadi kesalahan buat temp SO";
-    },
   });
 
   //states untuk Temp Sales order modal
   const [frontendSession, setFrontendSession] = useState();
   const debounceTimerRef = useRef(null);
-  const [tempSalesOrderOption, setTempSalesOrderOption] = useState([]);
 
   // Function untuk temporary save dengan debounce
   const debouncedTempSave = useCallback(() => {
@@ -104,14 +96,6 @@ const SoLangsungPage = () => {
         locationCode: data?.data?.customer?.Location_Code || prev.locationCode,
       }));
       setPembayaranTertunda(data?.data?.pembayaranTertunda);
-      //sekalian panggil temp so
-      console.log(data);
-      const tempSO = await SalesOrderApi.getTempSO(data?.data?.customer?._id);
-      if (tempSO?.data?.data?.length > 0) {
-        document.getElementById("modal-temp-so").showModal();
-        setTempSalesOrderOption(tempSO?.data?.data);
-      }
-
       const newFronendSession = uuidv4();
       setFrontendSession(newFronendSession);
       setSalesOrder((prev) => ({
@@ -122,9 +106,25 @@ const SoLangsungPage = () => {
       if (salesOrder.products?.length > 0) {
         debouncedTempSave();
       }
+      return data;
     },
     enabled: false,
   });
+
+  const { data: tempSalesOrderOption, refetch: refetchTempSalesOrderOption } =
+    useQuery({
+      queryKey: ["tempSalesOrderOption", salesOrder.customer?._id],
+      queryFn: async ({ queryKey }) => {
+        const [, customerId] = queryKey;
+        const res = await SalesOrderApi.getTempSO(customerId);
+        if (res?.data.length > 0) {
+          document.getElementById("modal-temp-so").showModal();
+        }
+        return res;
+      },
+      enabled: Boolean(salesOrder.customer?._id),
+      refetchOnWindowFocus: false,
+    });
 
   //get  all location to fill dim1 and  location code
   const { data: locationList } = useQuery({
@@ -681,7 +681,7 @@ const SoLangsungPage = () => {
           setFrontendSession={setFrontendSession}
           setSalesOrder={setSalesOrder}
           tempSalesOrderOption={tempSalesOrderOption}
-          setTempSalesOrderOption={setTempSalesOrderOption}
+          reftechList={refetchTempSalesOrderOption}
           key={"modal-temp-so"}
         />
         <OnlyAsk

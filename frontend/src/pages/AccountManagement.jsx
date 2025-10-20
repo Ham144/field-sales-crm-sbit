@@ -9,8 +9,8 @@ import {
 } from "@/api/authApi";
 import { Pencil, Plus, TrashIcon } from "lucide-react";
 import { toast } from "sonner";
-import DepartmentApi from "@/api/DepartmentApi";
 import DialogUserNonLdap from "@/components/DialogUserNonLdap";
+import vendorApi from "@/api/vendorApi";
 
 // Penjelasan Akun
 // ----------------------------------------
@@ -58,7 +58,7 @@ export default function AccountManagement() {
 
   const { data: departments } = useQuery({
     queryKey: ["department"],
-    queryFn: DepartmentApi.getAllDepartment,
+    queryFn: vendorApi.getAllvendor,
   });
 
   const handleCloseDialog = () => {

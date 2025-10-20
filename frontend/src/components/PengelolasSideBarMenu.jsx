@@ -10,10 +10,10 @@ import {
   Crown,
   Hotel,
   ShoppingBag,
-  Warehouse,
   Package,
   Link2Icon,
   Settings2Icon,
+  Handshake,
 } from "lucide-react";
 import { useUserInfo } from "@/store";
 import { IconBrandWhatsappFilled, IconHome } from "@tabler/icons-react";
@@ -31,7 +31,7 @@ export default function PengelolaSideBarMenu({ children }) {
       path: "/management/sourceData/options",
       icon: List,
     },
-    { name: "Customer Manager", path: "/management/customer", icon: Warehouse },
+    { name: "Vendor Management", path: "/management/vendor", icon: Handshake },
     { name: "Config Manager", path: "/management/config/app", icon: Cog },
     {
       name: "Application Preference",

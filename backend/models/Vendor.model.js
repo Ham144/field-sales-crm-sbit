@@ -2,7 +2,7 @@ import mongoose from "mongoose";
 import { userSchema } from "./FlowInstance.model.js";
 
 //depracated, departement tidak diperlukan lagi
-const departmentSchema = new mongoose.Schema({
+const vendorSchema = new mongoose.Schema({
   name: {
     type: String,
     required: true,
@@ -15,5 +15,5 @@ const departmentSchema = new mongoose.Schema({
   members: [userSchema],
 });
 
-const Department = mongoose.model("Department", departmentSchema);
-export default Department;
+const Vendor = mongoose.model("Vendor", vendorSchema);
+export default Vendor;

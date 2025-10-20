@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import { v4 as uuidv4 } from "uuid";
 import { useEditor } from "../store";
-import DepartmentApi from "@/api/DepartmentApi";
+import vendorApi from "@/api/vendorApi";
 
 export default function FlowCreation() {
   const { setCurrentEditingInputID, flow, setFlow } = useEditor();
@@ -46,7 +46,7 @@ export default function FlowCreation() {
 
   const { data: departments } = useQuery({
     queryKey: ["departments"],
-    queryFn: DepartmentApi.getAllDepartment,
+    queryFn: vendorApi.getAllDepartment,
   });
 
   const handleStatusChange = (index, field, value) => {

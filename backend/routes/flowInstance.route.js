@@ -3,7 +3,6 @@ import FlowInstance from "../models/FlowInstance.model.js";
 import FlowAndPoint from "../models/FlowAndPoint.model.js";
 import mongoose from "mongoose";
 import { sendApprovalRequestEmail } from "../utils/emailService.js";
-import Department from "../models/Department.model.js";
 import generateGlobalIndex from "../utils/generateGlobalIndex.js";
 import DownloadedProcess from "../models/DownloadedProcess.model.js";
 import generateExcelFile from "../utils/generateExcelFile.js";
@@ -14,6 +13,7 @@ import { userService } from "../utils/userServices.js";
 import salesOrderService from "../utils/sendSalesOrderService.js";
 import safeGet from "../utils/safeGetUtil.js";
 import checkSameCustomerAgain from "../utils/checkSameCustomerAgain.js";
+import Vendor from "../models/Vendor.model.js";
 
 const router = Router();
 
@@ -79,8 +79,8 @@ router.post("/request/new", async (req, res) => {
       : (() => null)();
     const globalIndex = await generateGlobalIndex(req, "globalIndex");
 
-    //cari department saya
-    const myDepartment = await Department.findOne({
+    //cari vendor saya
+    const myvendor = await Vendor.findOne({
       org: req.user.org,
       "members._id": String(userId),
     });
@@ -88,7 +88,7 @@ router.post("/request/new", async (req, res) => {
     const isDeparmentInclude = await FlowAndPoint.findOne({
       _id: flowTemplateId,
       org: req.user.org,
-      allowedDepartmentToRequest: { $in: [myDepartment._id] },
+      allowedVendorToRequest: { $in: [myvendor._id] },
     }).lean();
 
     const isUserPrivateInclude = await FlowAndPoint.findOne({
@@ -118,7 +118,7 @@ router.post("/request/new", async (req, res) => {
           });
         }
       }
-      if (template.mode == "department") {
+      if (template.mode == "vendor") {
         if (!isDeparmentInclude) {
           return res.status(400).json({
             message:
@@ -553,14 +553,14 @@ router.get("/getFlowInstanceList/:instanceId?", async (req, res) => {
     requestedBy,
     requestDate,
     isMyRequestOnly,
-    isMyDepartmentOnly,
+    isMyVendorOnly,
     limit = "10",
     page = "1",
     search,
   } = req.query;
 
   const isMyRequest = isMyRequestOnly === "true";
-  const isMyDept = isMyDepartmentOnly === "true";
+  const isMyVendorFilterOn = isMyVendorOnly === "true";
   const limitNum = Math.max(1, parseInt(limit) || 10);
   const pageNum = Math.max(1, parseInt(page) || 1);
 
@@ -573,20 +573,27 @@ router.get("/getFlowInstanceList/:instanceId?", async (req, res) => {
 
     // Ambil dept templates hanya jika tab dept dipilih
     let deptTemplateIds = [];
-    if (isMyDept) {
-      const myDept = await Department.findOne({
+    if (isMyVendorFilterOn) {
+      //periksa dulu apakah ia admin/IT
+      const vendor = userInfo.description.split("_")[0];
+      const isAdminOrITOrProcurement =
+        userInfo.description.startsWith("AMDIN") ||
+        userInfo.description.startsWith("IT") ||
+        userInfo.description.startsWith("PROCUREMENT");
+
+      const myVendor = await Vendor.findOne({
         org: req.user.org,
         "members._id": String(req.user._id),
       });
-      if (myDept) {
+      if (myVendor) {
         deptTemplateIds = await FlowAndPoint.find({
           org: req.user.org,
-          allowedDepartmentToRequest: myDept._id,
+          allowedVendorToRequest: myVendor._id,
         }).distinct("_id");
       }
       // jika myDept tidak ada -> deptTemplateIds tetap []
       if (!deptTemplateIds.length) {
-        // no templates for this department => result pasti kosong
+        // no templates for this vendor => result pasti kosong
         return res.status(200).json({ data: [], totalPage: 0, totalData: 0 });
       }
     }
@@ -615,7 +622,7 @@ router.get("/getFlowInstanceList/:instanceId?", async (req, res) => {
         "requestedBy._id": req.user._id,
       };
     } else if (isMyDept) {
-      // Tab "My Department" — hanya templates yg diijinkan dept
+      // Tab "My vendor" — hanya templates yg diijinkan dept
       finalQuery = {
         ...finalQuery,
         $or: [
@@ -1536,18 +1543,20 @@ router.put("/undo/:id", async (req, res) => {
 
 router.delete("/delete/:instanceId", async (req, res) => {
   const instanceId = req.params.instanceId;
-  
+
   try {
     const flowInstance = await FlowInstance.findOneAndDelete({
       _id: instanceId,
       org: req.user.org,
-      isRequestFinished: false
+      isRequestFinished: false,
     });
 
-    if(!flowInstance) {
-      return res.status(400).json({ message: "instance telah di publik atau tidak ditemukan" });
+    if (!flowInstance) {
+      return res
+        .status(400)
+        .json({ message: "instance telah di publik atau tidak ditemukan" });
     }
-    
+
     return res.json({
       message: "berhasil menghapus data flow instance",
       data: flowInstance,
@@ -2723,7 +2732,7 @@ router.post("/create-absensi", async (req, res) => {
           });
         }
       }
-      if (template.mode == "department") {
+      if (template.mode == "vendor") {
         if (!isDeparmentInclude) {
           return res.status(400).json({
             message:

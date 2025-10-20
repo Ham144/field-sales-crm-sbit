@@ -4,7 +4,7 @@ import CustomerApi from "@/api/CustomerApi";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { searchAccount } from "@/api/authApi";
-import { Search, Plus, X, Users, Calendar, Target } from "lucide-react";
+import { Search, Plus, X, Users, Target } from "lucide-react";
 
 const MyCustomerManagePage = () => {
   const qc = useQueryClient();

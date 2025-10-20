@@ -1,14 +1,9 @@
-import {
-  completeWhatsappOTPLogin,
-  resendOtpWhatsapp,
-  verifyOTPwhatsapp,
-} from "@/api/authApi";
+import { completeWhatsappOTPLogin } from "@/api/authApi";
 import { NODE_ENV } from "@/api/constant";
 import { useUserInfo } from "@/store";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
 import { useEffect, useState } from "react";
-import { toast } from "sonner";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
 const VerifyOtp = () => {

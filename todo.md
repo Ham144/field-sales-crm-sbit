@@ -48,9 +48,11 @@
 [tunda] add: lengkapi menu customer detail untuk menampilkan sku:qty
 [x] add: hapus kunjungan karena batal
 [x] mod: perbaiki tampilan di mobile
-[x] fix:  filter brand product  kurang pas
-[] fix: bug gagal hapus temporary SO
-[] fix: entitas "departement saya" ganti jadi "SMD saya"
+[x] fix: filter brand product kurang pas
+
+#20-10-2022
+[x] fix: bug gagal hapus temporary SO
+[x] fix: entitas "departement saya" ganti jadi "SMD saya" sehingga filtering decription ADMIN vendor berlaku
 
 #ambil fitur dari midcsi lama
 [x] add: semua UI config sudah dipindahkan

@@ -25,7 +25,7 @@ const SalesOrderApi = {
     const response = await axiosInstance.get(
       `/so/api/v1/salesOrder/temp/collect?customerId=${customerId}`
     );
-    return response;
+    return response.data;
   },
   getById: async (id) => {
     const response = await axiosInstance.get(
@@ -51,7 +51,12 @@ const SalesOrderApi = {
     const response = await axiosInstance.delete(
       `/so/api/v1/salesOrder/temp/delete/${id}`
     );
-    return response;
+    // Some backends return 204 No Content for DELETE, which axios exposes as ""
+    // Normalize to a useful result so callers don't have to special-case empty strings
+    if (response.status === 204 || response.data === "") {
+      return { success: true, status: response.status };
+    }
+    return response.data;
   },
 };
 

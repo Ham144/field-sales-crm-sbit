@@ -1,5 +1,5 @@
 import { Router } from "express";
-import Department from "../models/Department.model.js";
+import Vendor from "../models/Vendor.model.js";
 import mongoose from "mongoose";
 import { userService } from "../utils/userServices.js";
 
@@ -13,16 +13,16 @@ router.post("/create", async (req, res) => {
 
   try {
     if (!name) {
-      return res.status(400).json({ message: "Nama department wajib diisi" });
+      return res.status(400).json({ message: "Nama Vendor wajib diisi" });
     }
 
-    const isExistingDepartment = await Department.findOne({
+    const isExistingVendor = await Vendor.findOne({
       name,
       org: req.user.org,
     }).lean();
 
-    if (isExistingDepartment) {
-      return res.status(400).json({ message: "Department already exists" });
+    if (isExistingVendor) {
+      return res.status(400).json({ message: "Vendor already exists" });
     }
 
     //validasi semua members apakah valid
@@ -31,16 +31,16 @@ router.post("/create", async (req, res) => {
       return res.status(400).json({ message: "Beberapa userId tidak valid" });
     }
 
-    //periksa member yang diikutsertakan apakah sudah terdaftar di department lain
-    // periksa apakah ada anggota yang sudah tergabung di department lain dalam org ini
-    const departmentsWithMembers = await Department.find({
+    //periksa member yang diikutsertakan apakah sudah terdaftar di Vendor lain
+    // periksa apakah ada anggota yang sudah tergabung di Vendor lain dalam org ini
+    const VendorsWithMembers = await Vendor.find({
       org: req.user.org,
       members: { $in: members },
     }).lean();
 
-    if (departmentsWithMembers.length > 0) {
+    if (VendorsWithMembers.length > 0) {
       const usedMemberIds = new Set();
-      departmentsWithMembers.forEach((dept) => {
+      VendorsWithMembers.forEach((dept) => {
         dept.members.forEach((m) => {
           if (members.includes(m.toString())) {
             usedMemberIds.add(m.toString());
@@ -53,17 +53,17 @@ router.post("/create", async (req, res) => {
       );
 
       return res.status(400).json({
-        message: "Beberapa member sudah tergabung di department lain",
+        message: "Beberapa member sudah tergabung di Vendor lain",
         usedMembers: usedUsers,
       });
     }
 
-    await Department.create({
+    await Vendor.create({
       name,
       org: req.user.org,
       members,
     });
-    return res.json({ message: "Department berhasil dibuat" });
+    return res.json({ message: "Vendor berhasil dibuat" });
   } catch (error) {
     console.log(error);
     return res
@@ -79,32 +79,30 @@ router.get("/findById/:_id", async (req, res) => {
     return res.status(400).json({ message: "ID tidak valid" });
   }
 
-  const department = await Department.findOne({
+  const Vendor = await Vendor.findOne({
     _id,
     org: req.user.org,
   }).lean();
 
-  if (!department) {
-    return res
-      .status(404)
-      .json({ message: "Tidak ditemukan department tersebut" });
+  if (!Vendor) {
+    return res.status(404).json({ message: "Tidak ditemukan Vendor tersebut" });
   }
 
-  return res.json({ data: department });
+  return res.json({ data: Vendor });
 });
 
 router.get("/list", async (req, res) => {
   try {
-    const departments = await Department.find({ org: req.user.org }).lean();
+    const Vendors = await Vendor.find({ org: req.user.org }).lean();
 
     // Fetch member details via service
-    for (const dept of departments) {
+    for (const dept of Vendors) {
       if (dept.members && dept.members.length > 0) {
         dept.members = await userService.findManyByIds(dept.members);
       }
     }
     return res.json({
-      data: departments,
+      data: Vendors,
     });
   } catch (error) {
     console.log(error);
@@ -123,13 +121,13 @@ router.put("/edit/:_id", async (req, res) => {
   }
 
   try {
-    const isExistingDepartment = await Department.findOne({
+    const isExistingVendor = await Vendor.findOne({
       _id,
       org: req.user.org,
     });
 
-    if (!isExistingDepartment) {
-      return res.status(404).json({ message: "department tidak ditemukan" });
+    if (!isExistingVendor) {
+      return res.status(404).json({ message: "Vendor tidak ditemukan" });
     }
 
     // validasi semua members apakah valid
@@ -140,17 +138,17 @@ router.put("/edit/:_id", async (req, res) => {
         .json({ message: "Gagal, beberapa member dipilih tidak valid" });
     }
 
-    // cek apakah ada member yang sudah tergabung di department lain (selain department ini)
-    const departmentsWithMembers = await Department.find({
+    // cek apakah ada member yang sudah tergabung di Vendor lain (selain Vendor ini)
+    const VendorsWithMembers = await Vendor.find({
       org: req.user.org,
-      _id: { $ne: _id }, // exclude department yang sedang diedit
+      _id: { $ne: _id }, // exclude Vendor yang sedang diedit
       members: { $in: members },
     }).lean();
 
-    if (departmentsWithMembers.length > 0) {
+    if (VendorsWithMembers.length > 0) {
       const usedMemberIds = new Set();
 
-      departmentsWithMembers.forEach((dept) => {
+      VendorsWithMembers.forEach((dept) => {
         dept.members.forEach((m) => {
           if (members.includes(m.toString())) {
             usedMemberIds.add(m.toString());
@@ -164,14 +162,14 @@ router.put("/edit/:_id", async (req, res) => {
         );
 
         return res.status(400).json({
-          message: "Beberapa member sudah tergabung di department lain",
+          message: "Beberapa member sudah tergabung di Vendor lain",
           usedMembers: usedUsers,
         });
       }
     }
 
-    // update department
-    await Department.updateOne(
+    // update Vendor
+    await Vendor.updateOne(
       { _id },
       {
         $set: {
@@ -192,7 +190,7 @@ router.put("/edit/:_id", async (req, res) => {
 
 router.delete("/delete/:id", async (req, res) => {
   try {
-    await Department.deleteOne({ _id: req.params.id, org: req.user.org });
+    await Vendor.deleteOne({ _id: req.params.id, org: req.user.org });
     return res.json({ message: "Berhasil menghapus" });
   } catch (error) {
     console.log(error);
