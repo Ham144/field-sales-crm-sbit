@@ -401,7 +401,6 @@ router.get("/list/forRequest", async (req, res) => {
 });
 
 router.get("/list/forLibrary", authorize, async (req, res) => {
-  console.log("first");
   try {
     const flowList = await FlowAndPoint.find({
       org: { $ne: req.user.org },
@@ -543,9 +542,27 @@ router.put("/update/:id", async (req, res) => {
             "jika mode private aktif: setidaknya pilih satu specific user",
         });
       } else {
-        existingFlow.isAllowanceModeRequest = isAllowanceModeRequest;
+        //get object of allowedSpecificUserToRequest
+        const allowedSpecificUserToRequestObj = await userService.findManyByIds(
+          allowedSpecificUserToRequest
+        );
+        if (
+          allowedSpecificUserToRequestObj.length !==
+          allowedSpecificUserToRequest.length
+        ) {
+          return res.status(400).json({ error: "Beberapa userId tidak valid" });
+        }
+
         existingFlow.allowedSpecificUserToRequest =
-          allowedSpecificUserToRequest;
+          allowedSpecificUserToRequestObj.map((u) => ({
+            _id: String(u._id),
+            username: u.username,
+            email: u.email,
+            org: String(u.org),
+            description: u.description,
+          }));
+        existingFlow.isAllowanceModeRequest = isAllowanceModeRequest;
+        existingFlow.allowedVendorToRequest = [];
       }
     }
 
@@ -553,7 +570,6 @@ router.put("/update/:id", async (req, res) => {
     const youAreTheDesigner = existingFlow.designedBy.find(
       (d) => String(d?._id) === String(req.user._id)
     );
-    console.log("youAreTheDesigner: ", youAreTheDesigner);
     // Buang _id hanya kalau _id memang tidak valid (misal berasal dari frontend bodoh)
     const sanitizedInputs = [];
 

@@ -14,6 +14,7 @@ import {
   Link2Icon,
   Settings2Icon,
   Handshake,
+  Warehouse,
 } from "lucide-react";
 import { useUserInfo } from "@/store";
 import { IconBrandWhatsappFilled, IconHome } from "@tabler/icons-react";
@@ -32,6 +33,11 @@ export default function PengelolaSideBarMenu({ children }) {
       icon: List,
     },
     { name: "Vendor Management", path: "/management/vendor", icon: Handshake },
+    {
+      name: "Customer Management",
+      path: "/management/customer",
+      icon: Warehouse,
+    },
     { name: "Config Manager", path: "/management/config/app", icon: Cog },
     {
       name: "Application Preference",
@@ -43,7 +49,6 @@ export default function PengelolaSideBarMenu({ children }) {
       path: "/management/config/whatsapp/session",
       icon: IconBrandWhatsappFilled,
     },
-    { name: "vendor", path: "/management/vendor", icon: Handshake },
     { name: "supertenant", path: "/supertenant/management", icon: Crown },
     { name: "Product", path: "/management/product", icon: Package },
     { name: "Account", path: "/management/account", icon: Users2 },

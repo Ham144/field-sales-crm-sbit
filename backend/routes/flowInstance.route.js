@@ -574,11 +574,11 @@ router.get("/getFlowInstanceList/:instanceId?", async (req, res) => {
     let deptTemplateIds = [];
     if (isMyVendorFilterOn) {
       //periksa dulu apakah ia admin/IT
-      const vendor = userInfo.description.split("_")[1];
+      const vendor = req.user.description.split("_")[1];
       const isAdminOrITOrProcurement =
-        userInfo.description.startsWith("AMDIN") ||
-        userInfo.description.startsWith("IT") ||
-        userInfo.description.startsWith("PROCUREMENT");
+        req.user.description.startsWith("AMDIN") ||
+        req.user.description.startsWith("IT") ||
+        req.user.description.startsWith("PROCUREMENT");
 
       const myVendor = await Vendor.findOne({
         org: req.user.org,
@@ -620,7 +620,7 @@ router.get("/getFlowInstanceList/:instanceId?", async (req, res) => {
         ...finalQuery,
         "requestedBy._id": req.user._id,
       };
-    } else if (isMyDept) {
+    } else if (isMyVendorOnly) {
       // Tab "My vendor" — hanya templates yg diijinkan dept
       finalQuery = {
         ...finalQuery,

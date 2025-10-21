@@ -50,7 +50,7 @@
 [x] mod: perbaiki tampilan di mobile
 [x] fix: filter brand product kurang pas
 
-#20-10-2022
+#22-10-2025
 [x] fix: bug gagal hapus temporary SO
 [x] fix: entitas "departement saya" ganti jadi "SMD saya" sehingga filtering decription ADMIN vendor berlaku
 

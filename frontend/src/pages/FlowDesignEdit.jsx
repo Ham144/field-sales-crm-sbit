@@ -26,7 +26,7 @@ export default function FlowDesignEdit() {
       return res;
     },
     enabled: !!id,
-    refetchOnWindowFocus: false,
+    // refetchOnWindowFocus: false,
   });
 
   const { mutate: handleUpdateFlow } = useMutation({

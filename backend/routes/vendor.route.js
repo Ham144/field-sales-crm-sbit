@@ -205,14 +205,14 @@ router.put("/edit/:_id", async (req, res) => {
   }
 });
 
-router.delete("/delete/:id", async (req, res) => {
-  try {
-    await Vendor.deleteOne({ _id: req.params.id, org: req.user.org });
-    return res.json({ message: "Berhasil menghapus" });
-  } catch (error) {
-    console.log(error);
-    return res.status(500).json({ message: "Gagal mengahpsu" });
-  }
-});
+// router.delete("/delete/:id", async (req, res) => {
+//   try {
+//     await Vendor.deleteOne({ _id: req.params.id, org: req.user.org });
+//     return res.json({ message: "Berhasil menghapus" });
+//   } catch (error) {
+//     console.log(error);
+//     return res.status(500).json({ message: "Gagal mengahpsu" });
+//   }
+// });
 
 export default router;

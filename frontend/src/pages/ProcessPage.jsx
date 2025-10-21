@@ -45,9 +45,6 @@ export default function ProcessPage() {
 
   const [isExpanded, setIsExpanded] = useState(false);
 
-  //get isAdmin Vendor
-  const isVendorAdmin = userInfo?.description.startsWith("ADMIN");
-
   //summary
   const { mutateAsync: handleSummarize, isPending: isPendingSummary } =
     useMutation({
@@ -131,30 +128,41 @@ export default function ProcessPage() {
     }
   };
 
+  //get isAdmin Vendor
+  const isVendorAdmin = userInfo?.description.includes("ADMIN");
+
   useEffect(() => {
-    // Initialize filter based on user role first
-    let initialFilter =
-      userInfo?.role === "member"
-        ? { ...initialFilterState, isMyVendorOnly: true }
-        : initialFilterState;
+    // Initialize filter based on description
 
-    // Apply query parameters if they exist
-    if (overallStatusquery && overallStatusquery !== "all") {
-      initialFilter.overallStatus = overallStatusquery;
+    if (
+      userInfo?.description.includes("IT") ||
+      userInfo?.role == "SUPERTENANT"
+    ) {
+      //IT dan supertenang
+      setFilter((prev) => ({
+        ...prev,
+        isMyRequestOnly: false,
+        isMyVendorOnly: false,
+      }));
+    } else if (
+      isVendorAdmin ||
+      userInfo?.description.includes("IT") ||
+      userInfo?.description.includes("PROCUREMENT")
+    ) {
+      //AMDIN SMD
+      setFilter((prev) => ({
+        ...prev,
+        isMyVendorOnly: true,
+      }));
+    } else {
+      //KAO dan SMD
+      setFilter((prev) => ({
+        ...prev,
+        isMyRequestOnly: true,
+      }));
     }
-    if (flowTemplateCategoryquery && flowTemplateCategoryquery !== "all") {
-      initialFilter.flowTemplateCategory = flowTemplateCategoryquery;
-    }
-    if (isMyRequestOnlyQuery !== null) {
-      initialFilter.isMyRequestOnly = isMyRequestOnlyQuery === "true";
-      // If isMyRequestOnly is true, disable isMyVendorOnly
-      if (isMyRequestOnlyQuery === "true") {
-        initialFilter.isMyVendorOnly = false;
-      }
-    }
-
-    setFilter(initialFilter);
   }, [
+    userInfo?.description,
     userInfo?.role,
     overallStatusquery,
     flowTemplateCategoryquery,
@@ -301,7 +309,7 @@ export default function ProcessPage() {
                   isMyVendorOnly: false,
                 }))
               }
-              className={`px-4 disabled:bg-red-200  py-2 rounded-sm text-sm font-medium transition-all ${
+              className={`px-4 disabled:bg-slate-300  py-2 rounded-sm text-sm font-medium transition-all ${
                 !filter?.isMyRequestOnly && !filter?.isMyVendorOnly
                   ? "bg-blue-100 text-blue-700 border border-blue-200 shadow-inner"
                   : "bg-white text-gray-600 border border-gray-200 hover:bg-gray-50"
@@ -319,9 +327,9 @@ export default function ProcessPage() {
                   isMyVendorOnly: true,
                 }))
               }
-              className={`px-4 py-2 rounded-sm text-sm font-medium transition-all ${
+              className={`px-4 py-2 rounded-sm text-sm disabled:bg-slate-300 font-medium transition-all ${
                 filter?.isMyVendorOnly
-                  ? "bg-indigo-100 text-indigo-700 border border-indigo-200 shadow-inner"
+                  ? "bg-blue-100 text-blue-700 border border-blue-200 shadow-inner"
                   : "bg-white text-gray-600 border border-gray-200 hover:bg-gray-50"
               }`}
             >

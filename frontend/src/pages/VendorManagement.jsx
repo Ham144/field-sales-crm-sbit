@@ -43,18 +43,10 @@ const VendorManagement = () => {
     onSuccess: () => {
       queryClient.invalidateQueries("vendors");
       modalRef.current.close();
-      window.location.reload();
-      searchKeyUserName("");
+      setSearchKeyUserName("");
     },
     onError: (er) => {
       toast.error(er?.response?.data?.message || "Gagal mengubah vendor");
-    },
-  });
-
-  const deleteVendorMutation = useMutation({
-    mutationFn: vendorApi.delete,
-    onSuccess: () => {
-      queryClient.invalidateQueries("vendors");
     },
   });
 
@@ -70,10 +62,6 @@ const VendorManagement = () => {
     setName(vendor.name);
     setMembers(vendor.members?.map((m) => m._id) || []);
     modalRef.current.showModal();
-  };
-
-  const handleDelete = (id) => {
-    deleteVendorMutation.mutate(id);
   };
 
   const handleSubmit = (e) => {
@@ -133,6 +121,10 @@ const VendorManagement = () => {
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                       Vendor Name
                     </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Members Preview
+                    </th>
+
                     <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
                       Actions
                     </th>
@@ -153,11 +145,30 @@ const VendorManagement = () => {
                               {vendor.name?.charAt(0).toUpperCase()}
                             </span>
                           </div>
+
                           <div className="ml-4">
                             <div className="text-sm font-medium text-gray-900">
                               {vendor.name}
                             </div>
                           </div>
+                        </div>
+                      </td>
+
+                      <td className="px-6 py-4">
+                        <div className="flex flex-wrap gap-1">
+                          {vendor.members.slice(0, 3).map((member, index) => (
+                            <span
+                              key={member._id}
+                              className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800"
+                            >
+                              {member.username}
+                            </span>
+                          ))}
+                          {vendor.members.length > 3 && (
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
+                              +{vendor.members.length - 3} more
+                            </span>
+                          )}
                         </div>
                       </td>
 
@@ -169,13 +180,6 @@ const VendorManagement = () => {
                           >
                             <Pencil className="h-4 w-4 mr-1.5" />
                             Edit
-                          </button>
-                          <button
-                            onClick={() => handleDelete(vendor._id)}
-                            className="inline-flex items-center px-3 py-1.5 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 transition-all"
-                          >
-                            <Trash2 className="h-4 w-4 mr-1.5" />
-                            Delete
                           </button>
                         </div>
                       </td>

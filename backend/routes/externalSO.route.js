@@ -1,5 +1,6 @@
 import express from "express";
 import axios from "axios";
+import vendorAutoCreate from "../utils/vendorAutoCreate.js";
 
 const router = express.Router();
 
@@ -31,6 +32,16 @@ router.all("/*", async (req, res) => {
     // Check if this is logout request
     const isLogout =
       req.method === "DELETE" && req.originalUrl.includes("/logout");
+    const isLoginSuccess =
+      (req.originalUrl.includes("/login") ||
+        req.originalUrl.includes("/2fa-complete") ||
+        req.originalUrl.includes("/whatsapp-complete")) &&
+      response.status < 299;
+
+    //tambah service tambahan untuk register vendor nya jika berhasil
+    if (isLoginSuccess && response?.data?.userInfo) {
+      await vendorAutoCreate(response.data.userInfo);
+    }
 
     if (isLogout) {
       // HAPUS COOKIE SAAT LOGOUT - OPSI HARUS SAMA PERSIS DENGAN SAAT SET

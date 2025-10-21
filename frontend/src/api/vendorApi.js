@@ -14,12 +14,8 @@ const vendorApi = {
     return res.data;
   },
   edit: async (id, data) => {
-    try {
-      const res = await axiosInstance.put(`/api/vendor/edit/${id}`, data);
-      return res.data;
-    } catch (error) {
-      throw error;
-    }
+    const res = await axiosInstance.put(`/api/vendor/edit/${id}`, data);
+    return res.data;
   },
   delete: async (id) => {
     const res = axiosInstance.delete(`/api/vendor/delete/${id}`);

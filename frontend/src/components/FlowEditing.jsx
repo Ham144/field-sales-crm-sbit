@@ -8,7 +8,6 @@ import {
   Heading,
   Info,
   Trash,
-  Lock,
   ArrowUpFromLine,
   ArrowDownFromLine,
   Globe,
@@ -16,6 +15,7 @@ import {
   BookHeart,
   Search,
   Copy,
+  Handshake,
 } from "lucide-react";
 import { v4 as uuidv4 } from "uuid";
 import { useEditor } from "../store";
@@ -34,8 +34,9 @@ export default function FlowEditing() {
   });
 
   const { data: vendors } = useQuery({
-    queryKey: ["vendors"],
+    queryKey: ["vendors", flow.mode],
     queryFn: vendorApi.getAllvendor,
+    enabled: flow.mode == "vendor",
   });
 
   const handleAddStatus = () => {
@@ -304,7 +305,6 @@ export default function FlowEditing() {
                   setFlow({
                     ...flow,
                     isAllowanceModeRequest: true,
-                    allowedVendorToRequest: [],
                     mode: "private",
                   });
                 }}
@@ -329,19 +329,7 @@ export default function FlowEditing() {
                     </label>
                     <div className="alert alert-info mb-4">
                       <div>
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          className="stroke-current flex-shrink-0 h-6 w-6"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth="2"
-                            d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
-                          />
-                        </svg>
+                        <BookHeart />
                         <span>
                           In private mode, only selected users can view and
                           initiate requests.
@@ -386,9 +374,9 @@ export default function FlowEditing() {
                               </div>
                               <input
                                 type="checkbox"
-                                checked={flow.allowedSpecificUserToRequest?.includes(
-                                  user._id.toString()
-                                )}
+                                checked={flow?.allowedSpecificUserToRequest
+                                  ?.map((u) => u._id.toString())
+                                  .includes(user._id.toString())}
                                 onChange={() => {
                                   setFlow((prevFlow) => ({
                                     ...prevFlow,
@@ -433,51 +421,26 @@ export default function FlowEditing() {
                       </span>
                     </label>
                     <div className="alert alert-info mb-4">
-                      <div>
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          className="stroke-current flex-shrink-0 h-6 w-6"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth="2"
-                            d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
-                          />
-                        </svg>
-                        <span>
-                          In vendor lock mode, only users from selected vendors
-                          can initiate requests.
-                        </span>
-                      </div>
+                      <Handshake />
+                      <span>
+                        Dalam mode vendor, hanya pengguna dari vendor yang
+                        dipilih dapat melakukan permintaan.
+                      </span>
                     </div>
 
                     <div className="relative mb-4">
                       <input
                         type="text"
-                        placeholder="Search vendors..."
+                        placeholder="Cari vendor..."
                         className="input input-bordered w-full pl-10"
                         onChange={(e) => setSearchTerm(e.target.value)}
                       />
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        className="h-5 w-5 absolute left-3 top-3 text-gray-400"
-                        viewBox="0 0 20 20"
-                        fill="currentColor"
-                      >
-                        <path
-                          fillRule="evenodd"
-                          d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z"
-                          clipRule="evenodd"
-                        />
-                      </svg>
+                      <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
                     </div>
 
                     <div className="border rounded-lg overflow-hidden">
                       <div className="max-h-64 overflow-y-auto">
-                        {vendors?.data
+                        {vendors
                           ?.filter((dept) =>
                             dept.name
                               .toLowerCase()

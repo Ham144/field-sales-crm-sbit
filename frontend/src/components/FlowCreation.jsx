@@ -393,7 +393,7 @@ export default function FlowCreation() {
 
                     <div className="border rounded-lg overflow-hidden">
                       <div className="max-h-64 overflow-y-auto">
-                        {vendors?.data
+                        {vendors
                           ?.filter((dept) =>
                             dept.name
                               .toLowerCase()
@@ -405,18 +405,7 @@ export default function FlowCreation() {
                               className="flex items-center justify-between p-3 hover:bg-gray-50 transition-colors border-b last:border-b-0"
                             >
                               <div className="flex items-center space-x-3">
-                                <svg
-                                  xmlns="http://www.w3.org/2000/svg"
-                                  className="h-5 w-5 text-gray-500"
-                                  viewBox="0 0 20 20"
-                                  fill="currentColor"
-                                >
-                                  <path
-                                    fillRule="evenodd"
-                                    d="M4 4a2 2 0 012-2h8a2 2 0 012 2v12a1 1 0 110 2h-3a1 1 0 01-1-1v-2a1 1 0 00-1-1H9a1 1 0 00-1 1v2a1 1 0 01-1 1H4a1 1 0 110-2V4zm3 1h2v2H7V5zm2 4H7v2h2V9zm2-4h2v2h-2V5zm2 4h-2v2h2V9z"
-                                    clipRule="evenodd"
-                                  />
-                                </svg>
+                                <Handshake />
                                 <span className="font-medium">{dept.name}</span>
                               </div>
                               <input
@@ -701,7 +690,7 @@ export default function FlowCreation() {
         ))}
 
         <button
-          className="bg-primary text-white px-4 py-2 rounded"
+          className="bg-primary text-white px-4 py-2 rounded disabled:bg-slate-200 disabled:text-slate-400"
           disabled={flow?.noApprovalNeeded == true}
           onClick={handleAddStatus}
         >

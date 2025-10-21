@@ -7,12 +7,11 @@ import OrgApi from "@/api/orgApi";
 import { useUserInfo } from "@/store";
 import { useNavigate } from "react-router";
 import TurnstileCaptcha from "@/components/TurnstileCaptcha";
-import { Building2Icon } from "lucide-react";
 
 export default function SignupFormDemo() {
   const [body, setBody] = useState({
-    username: "",
-    password: "",
+    username: "eko.oxone",
+    password: "SMD2025!",
   });
   const [selectedOrg, setSelectedOrg] = useState({
     organizationName: "CATUR SUKSES INTERNASIONAL",
