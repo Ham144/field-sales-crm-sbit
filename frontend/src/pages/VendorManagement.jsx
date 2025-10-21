@@ -4,24 +4,34 @@ import PengelolaSideBarMenu from "@/components/PengelolasSideBarMenu";
 import { Toaster, toast } from "sonner";
 import { FolderSearch, Pencil, Plus, Trash2 } from "lucide-react";
 import vendorApi from "@/api/vendorApi";
+import { searchAccount } from "@/api/authApi";
 
 const VendorManagement = () => {
   const queryClient = useQueryClient();
   const [selectedVendor, setSelectedVendor] = useState(null);
   const [name, setName] = useState("");
   const modalRef = React.useRef(null);
+  const [members, setMembers] = useState([]);
 
   const { data: vendors, isLoading: isLoadingVendors } = useQuery({
     queryKey: ["vendors"],
     queryFn: vendorApi.getAllvendor,
   });
 
-  const createVendorMutation = useMutation({
-    mutationFn: vendorApi.create,
+  const [searchKeyUserName, setSearchKeyUserName] = useState("");
+  const { data: users } = useQuery({
+    queryKey: ["users", searchKeyUserName],
+    queryFn: async () => await searchAccount({ username: searchKeyUserName }),
+  });
+
+  const { mutateAsync: createVendorMutation } = useMutation({
+    mutationKey: ["vendors"],
+    mutationFn: async (data) => await vendorApi.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries("vendors");
+      setMembers([]);
       modalRef.current.close();
-      window.location.reload();
+      setSearchKeyUserName("");
     },
     onError: (er) => {
       toast.error(er?.response?.data?.message || "Gagal membuat vendor");
@@ -34,6 +44,7 @@ const VendorManagement = () => {
       queryClient.invalidateQueries("vendors");
       modalRef.current.close();
       window.location.reload();
+      searchKeyUserName("");
     },
     onError: (er) => {
       toast.error(er?.response?.data?.message || "Gagal mengubah vendor");
@@ -50,12 +61,14 @@ const VendorManagement = () => {
   const handleCreate = () => {
     setSelectedVendor(null);
     setName("");
+    setMembers([]);
     modalRef.current.showModal();
   };
 
   const handleEdit = (vendor) => {
     setSelectedVendor(vendor);
     setName(vendor.name);
+    setMembers(vendor.members?.map((m) => m._id) || []);
     modalRef.current.showModal();
   };
 
@@ -65,14 +78,22 @@ const VendorManagement = () => {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    const vendorData = { name };
+    const vendorData = { name: name.toUpperCase(), members };
     if (selectedVendor) {
       editVendorMutation({
         id: selectedVendor._id,
         data: vendorData,
       });
     } else {
-      createVendorMutation.mutate(vendorData);
+      createVendorMutation(vendorData);
+    }
+  };
+
+  const handleCheckboxChange = (user) => {
+    if (members.includes(user._id)) {
+      setMembers(members.filter((id) => id !== user._id));
+    } else {
+      setMembers([...members, user._id]);
     }
   };
 
@@ -87,7 +108,7 @@ const VendorManagement = () => {
   return (
     <PengelolaSideBarMenu>
       <div className="container mx-auto p-4 md:p-8 lg:p-12">
-        {/* Department Management Card */}
+        {/* Vendor Management Card */}
         <div className="card backdrop shadow-xl p-6 md:p-8">
           <div className="flex justify-between items-center mb-6 flex-wrap">
             <h1 className="text-3xl  text-primary font-semibold">
@@ -120,7 +141,7 @@ const VendorManagement = () => {
 
                 {/* Table Body */}
                 <tbody className="backdrop divide-y divide-gray-200">
-                  {vendors?.data?.map((vendor) => (
+                  {vendors?.map((vendor) => (
                     <tr
                       key={vendor._id}
                       className="hover:bg-gray-50 transition-colors duration-150"
@@ -164,7 +185,7 @@ const VendorManagement = () => {
                   {/* Empty State */}
                   {Array.isArray(vendors) && vendors.length === 0 && (
                     <tr>
-                      <td colSpan="3" className="px-6 py-12 text-center">
+                      <td colSpan="2" className="px-6 py-12 text-center">
                         <div className="flex flex-col items-center justify-center">
                           <FolderSearch className="h-12 w-12 text-gray-400 mb-3" />
                           <h3 className="text-lg font-medium text-gray-900 mb-1">
@@ -183,15 +204,16 @@ const VendorManagement = () => {
           </div>
         </div>
 
-        {/* Modal for Create/Edit Department */}
+        {/* Modal for Create/Edit Vendor */}
         <dialog ref={modalRef} className="modal modal-bottom sm:modal-middle">
-          <Toaster /> {/* Assuming Toaster is for notifications */}
+          <Toaster position="top-center" />{" "}
+          {/* Assuming Toaster is for notifications */}
           <div className="modal-box p-6 sm:p-8 bg-white rounded-lg shadow-2xl">
             <h3 className="font-bold text-2xl text-gray-800 mb-4 ">
               {selectedVendor ? "Edit Vendor" : "Create New Vendor"}
             </h3>
             <form onSubmit={handleSubmit}>
-              {/* Department Name Input */}
+              {/* Vendor Name Input */}
               <div className="form-control mb-4">
                 <label className="label" htmlFor="name">
                   <span className="label-text text-gray-700 font-medium">
@@ -204,9 +226,38 @@ const VendorManagement = () => {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   className="input input-bordered w-full focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200"
-                  placeholder="e.g., Marketing, Engineering"
+                  placeholder="e.g., AMAZON, NVIDIA"
                   required
                 />
+                <label className="label" htmlFor="name">
+                  <span className="label-text text-gray-700 font-medium">
+                    Search Username
+                  </span>
+                </label>
+                <input
+                  type="text"
+                  id="searchKeyUsername"
+                  value={searchKeyUserName}
+                  onChange={(e) => setSearchKeyUserName(e.target.value)}
+                  className="input input-bordered w-full focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200"
+                  placeholder="masukkan calon member"
+                />
+
+                <div className="flex flex-col p-2 rounded-sm">
+                  {users?.length &&
+                    users?.map((user) => (
+                      <div className="flex w-full p-2 rounded-sm border-b-2  justify-between">
+                        <label htmlFor="">{user.username}</label>
+                        <input
+                          type="checkbox"
+                          checked={members.includes(user._id)}
+                          className="checkbox"
+                          onChange={() => handleCheckboxChange(user)}
+                          name={user.username}
+                        />
+                      </div>
+                    ))}
+                </div>
               </div>
 
               {/* Modal Actions */}
@@ -214,7 +265,11 @@ const VendorManagement = () => {
                 <button
                   type="button"
                   className="btn btn-ghost btn-outline transform transition-transform duration-200 hover:scale-105"
-                  onClick={() => modalRef.current.close()}
+                  onClick={() => {
+                    modalRef.current.close();
+                    setSearchKeyUserName("");
+                    setMembers([]);
+                  }}
                 >
                   Cancel
                 </button>

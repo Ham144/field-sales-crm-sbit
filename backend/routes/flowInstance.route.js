@@ -85,7 +85,7 @@ router.post("/request/new", async (req, res) => {
       "members._id": String(userId),
     });
 
-    const isDeparmentInclude = await FlowAndPoint.findOne({
+    const isVendorInclude = await FlowAndPoint.findOne({
       _id: flowTemplateId,
       org: req.user.org,
       allowedVendorToRequest: { $in: [myvendor._id] },
@@ -119,10 +119,9 @@ router.post("/request/new", async (req, res) => {
         }
       }
       if (template.mode == "vendor") {
-        if (!isDeparmentInclude) {
+        if (!isVendorInclude) {
           return res.status(400).json({
-            message:
-              "Departmement anda tidak terdaftar untuk melakukan request ini",
+            message: "Vendor anda tidak terdaftar untuk melakukan request ini",
           });
         }
       }
@@ -575,7 +574,7 @@ router.get("/getFlowInstanceList/:instanceId?", async (req, res) => {
     let deptTemplateIds = [];
     if (isMyVendorFilterOn) {
       //periksa dulu apakah ia admin/IT
-      const vendor = userInfo.description.split("_")[0];
+      const vendor = userInfo.description.split("_")[1];
       const isAdminOrITOrProcurement =
         userInfo.description.startsWith("AMDIN") ||
         userInfo.description.startsWith("IT") ||
@@ -2707,9 +2706,11 @@ router.post("/create-absensi", async (req, res) => {
       });
     }
 
-    const isDeparmentInclude = await FlowAndPoint.findOne({
+    const myVendor = req.user.description.split("_")[1];
+    const isVendorInclude = await FlowAndPoint.findOne({
       _id: flowTemplateId,
       org: req.user.org,
+      "allowedSpecificVendorToRequest.name": myVendor,
     }).lean();
 
     const isUserPrivateInclude = await FlowAndPoint.findOne({
@@ -2733,10 +2734,9 @@ router.post("/create-absensi", async (req, res) => {
         }
       }
       if (template.mode == "vendor") {
-        if (!isDeparmentInclude) {
+        if (!isVendorInclude) {
           return res.status(400).json({
-            message:
-              "Departmement anda tidak terdaftar untuk melakukan request ini",
+            message: "vendor anda tidak terdaftar untuk melakukan request ini",
           });
         }
       }

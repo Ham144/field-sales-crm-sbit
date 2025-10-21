@@ -14,10 +14,10 @@ export const useEditor = create((set) => {
     request: [],
     status: [],
     isAllowanceModeRequest: false,
-    allowedDepartmentToRequest: [],
+    allowedVendorToRequest: [],
     allowedSpecificUserToRequest: [],
     mode: "public",
-    noApprovalNeeded: false
+    noApprovalNeeded: false,
   };
 
   return {

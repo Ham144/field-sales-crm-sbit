@@ -23,7 +23,6 @@ import vendorApi from "@/api/vendorApi";
 // authMethod === 'ldap' => hanya bisa ubah role (owner/member), tidak bisa ubah username/password.
 
 export default function AccountManagement() {
-  const [isOpen, setIsOpen] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false);
   const [formData, setFormData] = useState({
     _id: "",
@@ -56,8 +55,8 @@ export default function AccountManagement() {
     },
   });
 
-  const { data: departments } = useQuery({
-    queryKey: ["department"],
+  const { data: vendors } = useQuery({
+    queryKey: ["vendors"],
     queryFn: vendorApi.getAllvendor,
   });
 
@@ -73,7 +72,7 @@ export default function AccountManagement() {
       role: "member",
       isDisabled: false,
       authMethod: "app",
-      department: "",
+      description: "",
       phone: "",
     });
     setErrors({});
@@ -90,6 +89,7 @@ export default function AccountManagement() {
       isDisabled: user.isDisabled,
       authMethod: user.authMethod,
       phone: user.phone,
+      description: user?.description,
     });
     document.getElementById("new-user-edit-user").showModal();
   };
@@ -226,7 +226,6 @@ export default function AccountManagement() {
   });
 
   function handleOpenDialog() {
-    setIsOpen(true);
     setIsEditMode(false);
     setFormData({
       _id: "",
@@ -264,7 +263,7 @@ export default function AccountManagement() {
           isEditMode={isEditMode}
           errors={errors}
           handleTestPhone={handleTestPhone}
-          departments={departments}
+          vendors={vendors}
           setFormData={setFormData}
           currentUser={currentUser}
           users={users}

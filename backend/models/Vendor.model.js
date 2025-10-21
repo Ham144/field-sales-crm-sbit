@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 import { userSchema } from "./FlowInstance.model.js";
 
-//depracated, departement tidak diperlukan lagi
+//departement tidak diperlukan lagi diganti jadi vendor
 const vendorSchema = new mongoose.Schema({
   name: {
     type: String,

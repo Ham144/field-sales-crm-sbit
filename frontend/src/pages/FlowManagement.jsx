@@ -83,7 +83,7 @@ export default function FlowManagement() {
                   <th className="p-4 sm:p-5 whitespace-nowrap">
                     Didesain Oleh
                   </th>
-                  <th className="p-4 sm:p-5 whitespace-nowrap">Department</th>
+                  <th className="p-4 sm:p-5 whitespace-nowrap">for Vendor</th>
                   <th className="p-4 sm:p-5 whitespace-nowrap">Mode</th>
                 </tr>
               </thead>
@@ -133,7 +133,7 @@ export default function FlowManagement() {
                       <td className="p-4 sm:p-5 text-white">
                         <div className="flex  flex-wrap gap-2">
                           {flow?.isAllowanceModeRequest ? (
-                            flow?.allowedDepartmentToRequest?.map((dep) => (
+                            flow?.allowedVendorToRequest?.map((dep) => (
                               <span
                                 key={dep._id}
                                 className="badge bg-blue-100 border px-3 py-1 text-xs rounded-full font-semibold"
@@ -165,11 +165,11 @@ export default function FlowManagement() {
                                 </span>
                               </>
                             )}
-                            {flow.mode === "department" && (
+                            {flow.mode === "vendor" && (
                               <>
                                 <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
                                   <Building />
-                                  Department
+                                  Vendor
                                 </span>
                               </>
                             )}

@@ -4,14 +4,12 @@ import { useEffect, useState } from "react";
 import ModalCreateSourceData from "./ModalCreateSourceData";
 import InputItem from "./InputItem";
 import {
-  AlertCircle,
   AlignLeft,
   BookHeart,
-  Building,
   Globe,
+  Handshake,
   Heading,
   Info,
-  Plus,
   Search,
   Trash,
 } from "lucide-react";
@@ -44,9 +42,10 @@ export default function FlowCreation() {
     setFlow((prev) => ({ ...prev, status: [...prev?.status, newStatus] }));
   };
 
-  const { data: departments } = useQuery({
-    queryKey: ["departments"],
-    queryFn: vendorApi.getAllDepartment,
+  const { data: vendors } = useQuery({
+    queryKey: ["vendors", flow.mode],
+    queryFn: vendorApi.getAllvendor,
+    enabled: flow.mode == "vendor",
   });
 
   const handleStatusChange = (index, field, value) => {
@@ -224,7 +223,7 @@ export default function FlowCreation() {
                   setFlow({
                     ...flow,
                     isAllowanceModeRequest: false,
-                    allowedDepartmentToRequest: [],
+                    allowedVendorToRequest: [],
                     allowedSpecificUserToRequest: [],
                     mode: "public",
                   });
@@ -242,22 +241,22 @@ export default function FlowCreation() {
                     ...flow,
                     isAllowanceModeRequest: true,
                     allowedSpecificUserToRequest: [],
-                    mode: "department",
+                    mode: "vendor",
                   });
                 }}
                 className={`btn text-wrap btn-outline ${
-                  flow.mode === "department" ? "btn-primary" : ""
+                  flow.mode === "vendor" ? "btn-primary" : ""
                 }`}
               >
-                <Building />
-                Department Lock
+                <Handshake />
+                Vendor Lock
               </button>
               <button
                 onClick={() => {
                   setFlow({
                     ...flow,
                     isAllowanceModeRequest: true,
-                    allowedDepartmentToRequest: [],
+                    allowedVendorToRequest: [],
                     mode: "private",
                   });
                 }}
@@ -281,25 +280,11 @@ export default function FlowCreation() {
                       </span>
                     </label>
                     <div className="alert alert-info mb-4">
-                      <div>
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          className="stroke-current flex-shrink-0 h-6   w-6"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth="2"
-                            d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
-                          />
-                        </svg>
-                        <span>
-                          In private mode, only selected users can view and
-                          initiate requests.
-                        </span>
-                      </div>
+                      <BookHeart />
+                      <span>
+                        Pada mode private, hanya pengguna yang telah dipilih
+                        yang dapat melihat dan menginisiasi request.
+                      </span>
                     </div>
 
                     <div className="relative mb-4">
@@ -375,62 +360,40 @@ export default function FlowCreation() {
               </div>
             )}
 
-            {/* Department Mode Content */}
-            {flow.mode === "department" && (
+            {/* vendor Mode Content */}
+            {flow.mode === "vendor" && (
               <div className="card bg-base-100 shadow-sm">
                 <div className="card-body">
                   <div className="form-control">
                     <label className="label">
                       <span className="label-text font-semibold text-lg">
-                        Select Departments
+                        Select vendors
                       </span>
                     </label>
                     <div className="alert alert-info mb-4">
-                      <div>
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          className="stroke-current flex-shrink-0 h-6 w-6"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth="2"
-                            d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
-                          />
-                        </svg>
-                        <span>
-                          In department mode, only users from selected
-                          departments can initiate requests.
-                        </span>
-                      </div>
+                      <Handshake />
+                      <span>
+                        Dalam mode vendor, hanya pengguna dari vendor yang
+                        dipilih saja yang dapat memulai kunjungan.
+                      </span>
                     </div>
 
                     <div className="relative mb-4">
                       <input
                         type="text"
-                        placeholder="Search departments..."
+                        placeholder="Search vendors..."
                         className="input input-bordered w-full pl-10"
                         onChange={(e) => setSearchTerm(e.target.value)}
                       />
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        className="h-5 w-5 absolute left-3 top-3 text-gray-400"
-                        viewBox="0 0 20 20"
-                        fill="currentColor"
-                      >
-                        <path
-                          fillRule="evenodd"
-                          d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z"
-                          clipRule="evenodd"
-                        />
-                      </svg>
+                      <Search
+                        color="gray"
+                        className="absolute left-3 top-1/2 transform -translate-y-1/2"
+                      />
                     </div>
 
                     <div className="border rounded-lg overflow-hidden">
                       <div className="max-h-64 overflow-y-auto">
-                        {departments?.data
+                        {vendors?.data
                           ?.filter((dept) =>
                             dept.name
                               .toLowerCase()
@@ -458,21 +421,21 @@ export default function FlowCreation() {
                               </div>
                               <input
                                 type="checkbox"
-                                checked={flow.allowedDepartmentToRequest?.includes(
+                                checked={flow.allowedVendorToRequest?.includes(
                                   dept._id.toString()
                                 )}
                                 onChange={() => {
                                   setFlow((prevFlow) => ({
                                     ...prevFlow,
-                                    allowedDepartmentToRequest:
-                                      prevFlow.allowedDepartmentToRequest?.includes(
+                                    allowedVendorToRequest:
+                                      prevFlow.allowedVendorToRequest?.includes(
                                         dept._id.toString()
                                       )
-                                        ? prevFlow.allowedDepartmentToRequest?.filter(
+                                        ? prevFlow.allowedVendorToRequest?.filter(
                                             (id) => id !== dept._id.toString()
                                           )
                                         : [
-                                            ...(prevFlow.allowedDepartmentToRequest ||
+                                            ...(prevFlow.allowedVendorToRequest ||
                                               []),
                                             dept._id.toString(),
                                           ],
@@ -482,9 +445,9 @@ export default function FlowCreation() {
                               />
                             </label>
                           ))}
-                        {departments?.data?.length === 0 && (
+                        {vendors?.data?.length === 0 && (
                           <div className="text-center p-4 text-gray-500">
-                            No departments available
+                            No vendors available
                           </div>
                         )}
                       </div>

@@ -16,8 +16,9 @@ router.post("/create", async (req, res) => {
       return res.status(400).json({ message: "Nama Vendor wajib diisi" });
     }
 
+    const vendorNameUpper = name.toUpperCase();
     const isExistingVendor = await Vendor.findOne({
-      name,
+      name: vendorNameUpper,
       org: req.user.org,
     }).lean();
 
@@ -31,17 +32,24 @@ router.post("/create", async (req, res) => {
       return res.status(400).json({ message: "Beberapa userId tidak valid" });
     }
 
+    // Convert member IDs to user objects
+    const memberObjects = validMembers.map((user) => ({
+      username: user.username,
+      _id: user._id,
+      email: user.email,
+    }));
+
     //periksa member yang diikutsertakan apakah sudah terdaftar di Vendor lain
     // periksa apakah ada anggota yang sudah tergabung di Vendor lain dalam org ini
     const VendorsWithMembers = await Vendor.find({
       org: req.user.org,
-      members: { $in: members },
+      "members._id": { $in: members },
     }).lean();
 
     if (VendorsWithMembers.length > 0) {
       const usedMemberIds = new Set();
-      VendorsWithMembers.forEach((dept) => {
-        dept.members.forEach((m) => {
+      VendorsWithMembers.forEach((ven) => {
+        ven.members.forEach((m) => {
           if (members.includes(m.toString())) {
             usedMemberIds.add(m.toString());
           }
@@ -59,9 +67,9 @@ router.post("/create", async (req, res) => {
     }
 
     await Vendor.create({
-      name,
+      name: vendorNameUpper,
       org: req.user.org,
-      members,
+      members: memberObjects,
     });
     return res.json({ message: "Vendor berhasil dibuat" });
   } catch (error) {
@@ -96,9 +104,9 @@ router.get("/list", async (req, res) => {
     const Vendors = await Vendor.find({ org: req.user.org }).lean();
 
     // Fetch member details via service
-    for (const dept of Vendors) {
-      if (dept.members && dept.members.length > 0) {
-        dept.members = await userService.findManyByIds(dept.members);
+    for (const ven of Vendors) {
+      if (ven.members && ven.members.length > 0) {
+        ven.members = await userService.findManyByIds(ven.members);
       }
     }
     return res.json({
@@ -130,6 +138,8 @@ router.put("/edit/:_id", async (req, res) => {
       return res.status(404).json({ message: "Vendor tidak ditemukan" });
     }
 
+    const vendorNameUpper = name.toUpperCase();
+
     // validasi semua members apakah valid
     const validMembers = await userService.findManyByIds(members);
     if (validMembers.length !== members.length) {
@@ -138,18 +148,25 @@ router.put("/edit/:_id", async (req, res) => {
         .json({ message: "Gagal, beberapa member dipilih tidak valid" });
     }
 
+    // Convert member IDs to user objects
+    const memberObjects = validMembers.map((user) => ({
+      username: user.username,
+      _id: user._id,
+      email: user.email,
+    }));
+
     // cek apakah ada member yang sudah tergabung di Vendor lain (selain Vendor ini)
     const VendorsWithMembers = await Vendor.find({
       org: req.user.org,
       _id: { $ne: _id }, // exclude Vendor yang sedang diedit
-      members: { $in: members },
+      "members._id": { $in: members },
     }).lean();
 
     if (VendorsWithMembers.length > 0) {
       const usedMemberIds = new Set();
 
-      VendorsWithMembers.forEach((dept) => {
-        dept.members.forEach((m) => {
+      VendorsWithMembers.forEach((ven) => {
+        ven.members.forEach((m) => {
           if (members.includes(m.toString())) {
             usedMemberIds.add(m.toString());
           }
@@ -173,8 +190,8 @@ router.put("/edit/:_id", async (req, res) => {
       { _id },
       {
         $set: {
-          name,
-          members,
+          name: vendorNameUpper,
+          members: memberObjects,
         },
       }
     );

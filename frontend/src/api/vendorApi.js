@@ -3,7 +3,7 @@ import axiosInstance from "./axiosInstance";
 const vendorApi = {
   getAllvendor: async () => {
     const res = await axiosInstance.get("/api/vendor/list");
-    return res.data;
+    return res.data.data;
   },
   getById: async (id) => {
     const res = axiosInstance.get(`/api/vendor/findById/${id}`);

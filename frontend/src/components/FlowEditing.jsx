@@ -289,22 +289,22 @@ export default function FlowEditing() {
                     ...flow,
                     isAllowanceModeRequest: true,
                     allowedSpecificUserToRequest: [],
-                    mode: "department",
+                    mode: "vendor",
                   });
                 }}
                 className={`btn text-wrap rounded hover:bg-orange-200  ${
-                  flow.mode === "department" ? "btn-primary" : ""
+                  flow.mode === "vendor" ? "btn-primary" : ""
                 }`}
               >
                 <Building />
-                Department Lock
+                Vendor Lock
               </button>
               <button
                 onClick={() => {
                   setFlow({
                     ...flow,
                     isAllowanceModeRequest: true,
-                    allowedDepartmentToRequest: [],
+                    allowedVendorToRequest: [],
                     mode: "private",
                   });
                 }}
@@ -422,8 +422,8 @@ export default function FlowEditing() {
               </div>
             )}
 
-            {/* Department Mode Content */}
-            {flow.mode === "department" && (
+            {/* Vendor Mode Content */}
+            {flow.mode === "vendor" && (
               <div className="card bg-base-100 shadow-sm">
                 <div className="card-body">
                   <div className="form-control">
@@ -448,7 +448,7 @@ export default function FlowEditing() {
                           />
                         </svg>
                         <span>
-                          In department mode, only users from selected vendors
+                          In vendor lock mode, only users from selected vendors
                           can initiate requests.
                         </span>
                       </div>
@@ -505,21 +505,21 @@ export default function FlowEditing() {
                               </div>
                               <input
                                 type="checkbox"
-                                checked={flow.allowedDepartmentToRequest?.includes(
+                                checked={flow.allowedVendorToRequest?.includes(
                                   dept._id.toString()
                                 )}
                                 onChange={() => {
                                   setFlow((prevFlow) => ({
                                     ...prevFlow,
-                                    allowedDepartmentToRequest:
-                                      prevFlow.allowedDepartmentToRequest?.includes(
+                                    allowedVendorToRequest:
+                                      prevFlow.allowedVendorToRequest?.includes(
                                         dept._id.toString()
                                       )
-                                        ? prevFlow.allowedDepartmentToRequest?.filter(
+                                        ? prevFlow.allowedVendorToRequest?.filter(
                                             (id) => id !== dept._id.toString()
                                           )
                                         : [
-                                            ...(prevFlow.allowedDepartmentToRequest ||
+                                            ...(prevFlow.allowedVendorToRequest ||
                                               []),
                                             dept._id.toString(),
                                           ],

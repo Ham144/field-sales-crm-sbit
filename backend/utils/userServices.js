@@ -85,12 +85,12 @@ export const userService = {
   },
 
   // Find users by department
-  async findByDepartment(deptId) {
-    try {
-      const res = await client.get(`/findByDepartment/${deptId}`);
-      return res.data;
-    } catch (err) {
-      throw err.response?.data || err;
-    }
-  },
+  // async findByDepartment(deptId) {
+  //   try {
+  //     const res = await client.get(`/findByDepartment/${deptId}`);
+  //     return res.data;
+  //   } catch (err) {
+  //     throw err.response?.data || err;
+  //   }
+  // },
 };

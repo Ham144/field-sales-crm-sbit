@@ -145,10 +145,10 @@ export default function KunjunganPage() {
                       )}
                     </div>
                     <p className="text-sm  mt-1 italic">{flow.desc}</p>
-                    {/* Department */}
+                    {/* Vendor */}
                     <div className="flex flex-wrap mt-2 gap-2">
                       {flow?.isAllowanceModeRequest ? (
-                        flow.allowedDepartmentToRequest?.map((f) => (
+                        flow.allowedVendorToRequest?.map((f) => (
                           <span
                             key={f._id}
                             className="bg-blue-100 text-blue-700 px-2 py-0.5 rounded-sm text-xs"

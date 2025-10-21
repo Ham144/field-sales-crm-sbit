@@ -10,7 +10,7 @@ const DialogUserNonLdap = ({
   setFormData,
   errors,
   handleTestPhone,
-  departments,
+  vendors,
   currentUser,
   users,
   isUpdating,
@@ -172,25 +172,25 @@ const DialogUserNonLdap = ({
             </label>
           </div>
 
-          {/* Department  */}
+          {/* Vendor Selection  */}
           {!isEditMode && (
             <div className="form-control">
               <label className="label">
-                <span className="label-text">Department</span>
+                <span className="label-text">Vendor</span>
               </label>
               <select
-                value={formData.department}
+                value={formData.vendor}
                 className="select select-bordered w-full"
                 onChange={(e) => {
                   console.log(e.target.value);
                   setFormData({
                     ...formData,
-                    department: e.target.value,
+                    vendors: e.target.value,
                   });
                 }}
               >
-                <option value="">Pilih department user </option>
-                {departments?.data?.map((dep) => (
+                <option value="">Pilih Vendor user </option>
+                {vendors?.data?.map((dep) => (
                   <option value={dep._id}>{dep.name}</option>
                 ))}
               </select>
@@ -216,10 +216,10 @@ const DialogUserNonLdap = ({
                 formData.role === "supertenant"
               }
             >
-              {/* "Member" role - Default user, has access to their own department processes */}
+              {/* "Member" role - Default user, has access to their own vendors processes */}
               <option value="member">Member</option>
 
-              {/* "Viewer" role - Read-only access, can view all processes regardless of department */}
+              {/* "Viewer" role - Read-only access, can view all processes regardless of vendors */}
               <option value="viewer">Viewer</option>
 
               {/* "Owner" role - Admin-level access for the current tenant */}
@@ -244,8 +244,8 @@ const DialogUserNonLdap = ({
                 {formData?.role === "owner"
                   ? "Owner adalah admin tenant ini. Memiliki hak penuh untuk mengatur tenant saat ini."
                   : formData?.role === "viewer"
-                  ? "Viewer dapat melihat seluruh proses di semua departemen, namun tidak bisa mengubah data."
-                  : "Member hanya dapat melihat dan mengakses proses di departemen mereka sendiri."}
+                  ? "Viewer dapat melihat seluruh proses di semua vendor, namun tidak bisa mengubah data."
+                  : "Member hanya dapat melihat dan mengakses proses di vendor mereka sendiri."}
               </span>
             </label>
           </div>
