@@ -80,6 +80,7 @@ router.post("/createFlow", async (req, res) => {
             input?.title,
         });
       }
+
       const newInput = await Input.create({
         ...rest,
         org: req.user.org, // ✅ Tambahkan ini

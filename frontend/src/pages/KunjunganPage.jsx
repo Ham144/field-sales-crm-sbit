@@ -141,7 +141,9 @@ export default function KunjunganPage() {
                         {flow.title}
                       </h2>
                       {flow.noApprovalNeeded && (
-                        <div className="badge badge-secondary">No Approval</div>
+                        <div className="badge badge-secondary">
+                          Auto Approval
+                        </div>
                       )}
                     </div>
                     <p className="text-sm  mt-1 italic">{flow.desc}</p>

@@ -231,7 +231,6 @@ export default function FlowEditing() {
         </div>
 
         <div className="space-y-4 w-full">
-          {/* Input Judul Alur */}
           <div className="form-control w-full">
             <label htmlFor="flow-title" className="label">
               <span className="label-text text-gray-700 dark:text-gray-300 font-medium flex items-center gap-2">

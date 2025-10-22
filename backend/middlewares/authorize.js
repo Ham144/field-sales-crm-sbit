@@ -4,7 +4,6 @@ const authorize = async (req, res, next) => {
   try {
     // Check if userId is present from previous middleware (e.g., authenticate)
     const userInfo = await externalGetUserInfo(req, res);
-    console.log(userInfo);
     if (!userInfo) {
       return res.status(401).json({
         success: false,

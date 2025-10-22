@@ -456,7 +456,7 @@ router.put("/edit/:instanceId", async (req, res) => {
               }
             }
 
-            const isSuccess = await salesOrderService.sendSalesOrder({
+            const { success, error } = await salesOrderService.sendSalesOrder({
               customerNo,
               keterangan:
                 putOrderMetadata?.Keterangan || flowInstance.globalIndex,
@@ -465,16 +465,15 @@ router.put("/edit/:instanceId", async (req, res) => {
               userInfo: req.user,
             });
 
-            if (!isSuccess) {
+            if (!success) {
               return res.status(400).json({
-                message: "Gagal mengirim SO: data putOrder kosong",
+                message: JSON.stringify(error),
               });
             }
 
-            if (isSuccess) {
+            if (success) {
               flowInstance.overallStatus = "completed";
             } else {
-              console.log("GLAGLAGLALGL");
               //batalkan muncul di process ada put order gagal
               flowInstance.isRequestFinished = false;
             }

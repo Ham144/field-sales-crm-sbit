@@ -9,7 +9,24 @@ const salesOrderService = {
     requestDeliveryDate,
   }) => {
     try {
-      const url = `${process.env.NODE_ENV == "production" ? process.env.MIDCSI_BASE_URL_PROD : process.env.MIDCSI_BASE_URL_DEV}/api/v1/salesOrder/new`;
+      const url = `${
+        process.env.NODE_ENV == "production"
+          ? process.env.MIDCSI_BASE_URL_PROD
+          : process.env.MIDCSI_BASE_URL_DEV
+      }/api/v1/salesOrder/new`;
+      console.log({
+        customer: customerNo,
+        products,
+        keterangan,
+        requestDeliveryDate,
+      });
+      console.log({
+        headers: {
+          "x-api-key": process.env.MIDCSI_API_KEY,
+          "Content-Type": "application/json",
+          "user-info": JSON.stringify(userInfo || {}),
+        },
+      });
       const response = await axios.post(
         url,
         {
@@ -27,15 +44,13 @@ const salesOrderService = {
         }
       );
       if (response.status < 300) {
-        return true;
+        return { success: true, data: response.data };
       } else {
-        console.log("gagal mengirim SO ", customerNo);
         console.log(response.data);
-        return false;
+        return { success: false, error: " response.data" };
       }
     } catch (error) {
-      console.log(error);
-      return false;
+      return { success: false, error: error.message };
     }
   },
 };

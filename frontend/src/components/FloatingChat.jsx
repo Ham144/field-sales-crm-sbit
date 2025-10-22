@@ -10,7 +10,7 @@ import {
   BuildingIcon,
   Delete,
 } from "lucide-react";
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import individuTargetApi from "@/api/individuTargetApi";
 import axiosInstance from "@/api/axiosInstance";
@@ -53,6 +53,10 @@ const FloatingChat = () => {
     mutationFn: async (id) => await flowInstanceApi.delete(id),
     onSuccess: () => {
       toast.success("Flow instance berhasil dihapus");
+      const { pathname } = useLocation();
+      if (pathname.includes("/request/create")) {
+        navigate("/kunjungan");
+      }
       fetchUnfinishedList();
     },
     onError: () => {

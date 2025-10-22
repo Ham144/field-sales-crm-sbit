@@ -10,8 +10,8 @@ import TurnstileCaptcha from "@/components/TurnstileCaptcha";
 
 export default function SignupFormDemo() {
   const [body, setBody] = useState({
-    username: "eko.oxone",
-    password: "SMD2025!",
+    username: "",
+    password: "",
   });
   const [selectedOrg, setSelectedOrg] = useState({
     organizationName: "CATUR SUKSES INTERNASIONAL",

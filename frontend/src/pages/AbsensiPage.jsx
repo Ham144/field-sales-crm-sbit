@@ -17,7 +17,6 @@ import {
   CheckCircle,
   AlertCircle,
   QrCodeIcon,
-  LucideFileWarning,
 } from "lucide-react";
 import Koordinat from "@/components/Koordinat";
 import { IconQuestionMark } from "@tabler/icons-react";
@@ -164,7 +163,7 @@ const AbsensiPage = () => {
   }, [customer]);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-4 pb-20">
+    <div className="min-h-screen bg-gradient-to-br backdrop container mx-auto max-md:px-3">
       <div className="max-w-6xl mx-auto">
         {/* Header */}
         <div className="text-center mb-8">
