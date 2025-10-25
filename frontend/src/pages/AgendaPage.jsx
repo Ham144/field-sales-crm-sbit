@@ -682,7 +682,7 @@ export default function AgendaPage() {
       {/* Create/Edit Agenda Modal */}
       {(showCreateModal || showEditModal) && (
         <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-gradient-to-br from-white to-blue-50 dark:from-gray-900 dark:to-blue-950 rounded-2xl p-6 w-full max-w-4xl max-h-[90vh] overflow-y-auto border border-blue-200 dark:border-blue-800 shadow-2xl">
+          <div className="bg-gradient-to-br from-white to-blue-50 dark:from-gray-900 dark:to-blue-950 rounded-2xl p-6 w-full max-w-4xl max-h-[90vh] overflow-y-auto border border-blue-200 dark:border-blue-800 shadow-2xl  pb-32">
             {/* Header */}
             <div className="flex justify-between items-center mb-8 pb-6 border-b border-blue-200 dark:border-blue-800">
               <div className="flex items-center gap-3">
@@ -1233,7 +1233,7 @@ export default function AgendaPage() {
               </div>
 
               {/* Submit Buttons */}
-              <div className="flex justify-end gap-3 pt-6 border-t border-gray-200 dark:border-gray-700">
+              <div className="flex justify-center gap-3 pt-6 border-t border-gray-200 dark:border-gray-700">
                 <button
                   type="button"
                   onClick={() => {

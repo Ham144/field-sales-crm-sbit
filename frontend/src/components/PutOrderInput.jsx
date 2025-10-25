@@ -10,11 +10,7 @@ const PutOrderInput = ({ input, inputRefs, baseProps, isRequirementInput }) => {
   const { requestData, setRequestData, customer } = useResponseCollector();
   const [currentRowIndex, setCurrentRowIndex] = useState(null);
 
-  const {
-    data: myAgendaToday,
-    isPending: isMyAgendaTodayPending,
-    refetch: refetchMyAgendaToday,
-  } = useQuery({
+  const { data: myAgendaToday } = useQuery({
     queryKey: ["my-agenda-today"],
     queryFn: async () => {
       const res = await axiosInstance.get(`/api/agenda/my-agenda-today`);
@@ -141,7 +137,7 @@ const PutOrderInput = ({ input, inputRefs, baseProps, isRequirementInput }) => {
           product.No, // no
           product.Brand, // brand
           product.Description, // description
-          product.targetQty - product.realQty, // remaining qty
+          1,
         ],
       };
       const currentData = requestData[input._id] || {};
@@ -154,62 +150,22 @@ const PutOrderInput = ({ input, inputRefs, baseProps, isRequirementInput }) => {
       };
       setRequestData(input._id, updatedData);
     }
-  };
-
-  const handleProductSelectFromModal = (product, rowIndex) => {
-    if (rowIndex !== null && rowIndex !== undefined) {
-      // Update existing row
-      const currentData = requestData[input._id] || {};
-      const tableData = Array.isArray(currentData)
-        ? currentData
-        : currentData.tableData || [];
-      const newTableData = [...tableData];
-
-      if (!newTableData[rowIndex]) {
-        newTableData[rowIndex] = { values: keys.map(() => "") };
-      }
-
-      newTableData[rowIndex].values[0] =
-        product.No || product.no || product.sku || "";
-      newTableData[rowIndex].values[1] = product.Brand || product.brand || "";
-      newTableData[rowIndex].values[2] =
-        product.Description || product.description || product.name || "";
-      newTableData[rowIndex].values[3] = product.PreviousQuantity || 1;
-      newTableData[rowIndex].values[4] = ""; // note
-
-      const updatedData = {
-        ...currentData,
-        tableData: newTableData,
-      };
-      setRequestData(input._id, updatedData);
-    } else {
-      // Add new row
-      const newRow = {
-        values: [
-          product.No || product.no || product.sku || "", // no
-          product.Brand || product.brand || "", // brand
-          product.Description || product.description || product.name || "", // description
-          product.PreviousQuantity || 1, // qty
-        ],
-      };
-      const currentData = requestData[input._id] || {};
-      const tableData = Array.isArray(currentData)
-        ? currentData
-        : currentData.tableData || [];
-      const updatedData = {
-        ...currentData,
-        tableData: [...tableData, newRow],
-      };
-      setRequestData(input._id, updatedData);
-    }
-
-    toast.success(`Produk ${product.No || product.sku} berhasil ditambahkan`);
   };
 
   const openProductModal = (rowIndex) => {
     setCurrentRowIndex(rowIndex);
     document.getElementById("searchProductModal").showModal();
   };
+
+  const recomendationCustomer =
+    customer?.recomendations?.filter((item) => {
+      // Check if this product is already in the current order
+      const currentOrder = requestData[input._id] || [];
+      return !currentOrder.some((row) => {
+        const values = Array.isArray(row.values) ? row.values : [];
+        return values[0] === item.No; // values[0] is "no" field
+      });
+    }) || [];
 
   const productTawaranAllAgenda = myAgendaToday?.data.reduce((acc, curr) => {
     const belumTercapai = curr.productTawaran.filter(
@@ -224,16 +180,6 @@ const PutOrderInput = ({ input, inputRefs, baseProps, isRequirementInput }) => {
     );
     return [...acc, ...belumTercapai];
   }, []);
-
-  const recomendationCustomer =
-    customer?.recomendations?.filter((item) => {
-      // Check if this product is already in the current order
-      const currentOrder = requestData[input._id] || [];
-      return !currentOrder.some((row) => {
-        const values = Array.isArray(row.values) ? row.values : [];
-        return values[0] === item.No; // values[0] is "no" field
-      });
-    }) || [];
 
   useEffect(() => {
     if (!requestData[input._id] || requestData[input._id].length === 0) {
@@ -374,10 +320,6 @@ const PutOrderInput = ({ input, inputRefs, baseProps, isRequirementInput }) => {
                             }}
                             placeholder="Qty"
                           />
-                        </td>
-
-                        <td className="block md:hidden px-4 py-2 bg-indigo-100 font-semibold text-indigo-900 md:px-4 md:py-3 align-top">
-                          Note
                         </td>
 
                         {!baseProps?.disabled && (

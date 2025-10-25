@@ -70,10 +70,7 @@ export default function SignupFormDemo() {
           queryClient.invalidateQueries(["userInfo"]);
         }
 
-        // navigate("/");
-        // setTimeout(() => {
-        //   navigate("/");
-        // }, 1000);
+        navigate("/");
       },
       onError: (err) => {
         if (err.response.status === 403) {

@@ -135,6 +135,107 @@ const AbsensiPage = () => {
     }
   };
 
+  const handleScanQR = async () => {
+    try {
+      const hasDetector = "BarcodeDetector" in window;
+      if (hasDetector && navigator?.mediaDevices?.getUserMedia) {
+        const detector = new window.BarcodeDetector({
+          formats: ["qr_code"],
+        });
+        setIsScanning(true);
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "environment" },
+          audio: false,
+        });
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          await videoRef.current.play();
+        }
+        const scanLoop = async () => {
+          if (!isScanning) return;
+          try {
+            const results = await detector.detect(videoRef.current);
+            const code = results?.[0]?.rawValue;
+            if (code) {
+              setIsScanning(false);
+              stopStream();
+              try {
+                toast.loading("Memproses QR code...", {
+                  id: "qr-processing",
+                });
+                const res = await CustomerApi.scanQr(code);
+                toast.dismiss("qr-processing");
+
+                if (res?.data?._id) {
+                  setSelectedCustomer(res.data);
+                  setSearchKey("");
+                  toast.success("Customer dipilih dari QR");
+                  return;
+                }
+                toast.error("QR tidak valid - data tidak ditemukan");
+                return;
+              } catch (qrError) {
+                toast.dismiss("qr-processing");
+                const errorMsg =
+                  qrError?.response?.data?.message ||
+                  qrError?.message ||
+                  "Gagal memproses QR";
+                toast.error(errorMsg);
+                return;
+              }
+            }
+          } catch (detectError) {
+            toast.error(detectError?.message || "Gagal memproses QR");
+          }
+          requestAnimationFrame(scanLoop);
+        };
+        requestAnimationFrame(scanLoop);
+        return;
+      }
+      // Fallback: paste payload
+      const payload = window.prompt("Paste QR payload:");
+      if (!payload) return;
+      try {
+        toast.loading("Memproses QR code...", {
+          id: "qr-processing-fallback",
+        });
+        const res = await CustomerApi.scanQr(payload);
+        toast.dismiss("qr-processing-fallback");
+
+        if (res?.data?._id) {
+          setSelectedCustomer(res.data);
+          setSearchKey("");
+          toast.success("Customer dipilih dari QR");
+        } else {
+          toast.error("QR tidak valid - data tidak ditemukan");
+        }
+      } catch (qrError) {
+        toast.dismiss("qr-processing-fallback");
+        const errorMsg =
+          qrError?.response?.data?.message ||
+          qrError?.message ||
+          "Gagal memproses QR";
+        toast.error(errorMsg);
+      }
+    } catch (e) {
+      const msg =
+        e?.response?.data?.message || e?.message || "Gagal memproses QR";
+      toast.error(msg);
+      setIsScanning(false);
+      stopStream();
+    }
+  };
+
+  useEffect(() => {
+    if (isScanning) {
+      const interval = setInterval(() => {
+        handleScanQR();
+      }, 2000);
+
+      return () => clearInterval(interval);
+    }
+  }, [isScanning]);
+
   useEffect(() => {
     return () => {
       setIsScanning(false);
@@ -163,8 +264,8 @@ const AbsensiPage = () => {
   }, [customer]);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br backdrop container mx-auto max-md:px-3">
-      <div className="max-w-6xl mx-auto">
+    <div className="min-h-screen bg-gradient-to-br backdrop container mx-auto max-md:px-3 pb-20">
+      <div className="max-w-6xl mx-auto p-3">
         {/* Header */}
         <div className="text-center mb-8">
           <h1 className="text-3xl font-bold text-primary mb-2">
@@ -193,109 +294,7 @@ const AbsensiPage = () => {
                     Pilih Customer
                   </h2>
                 </div>
-                <button
-                  className="btn bg-primary"
-                  onClick={async () => {
-                    try {
-                      const hasDetector = "BarcodeDetector" in window;
-                      if (
-                        hasDetector &&
-                        navigator?.mediaDevices?.getUserMedia
-                      ) {
-                        const detector = new window.BarcodeDetector({
-                          formats: ["qr_code"],
-                        });
-                        setIsScanning(true);
-                        const stream =
-                          await navigator.mediaDevices.getUserMedia({
-                            video: { facingMode: "environment" },
-                            audio: false,
-                          });
-                        if (videoRef.current) {
-                          videoRef.current.srcObject = stream;
-                          await videoRef.current.play();
-                        }
-                        const scanLoop = async () => {
-                          if (!isScanning) return;
-                          try {
-                            const results = await detector.detect(
-                              videoRef.current
-                            );
-                            const code = results?.[0]?.rawValue;
-                            if (code) {
-                              setIsScanning(false);
-                              stopStream();
-                              try {
-                                toast.loading("Memproses QR code...", {
-                                  id: "qr-processing",
-                                });
-                                const res = await CustomerApi.scanQr(code);
-                                toast.dismiss("qr-processing");
-
-                                if (res?.data?._id) {
-                                  setSelectedCustomer(res.data);
-                                  setSearchKey("");
-                                  toast.success("Customer dipilih dari QR");
-                                  return;
-                                }
-                                toast.error(
-                                  "QR tidak valid - data tidak ditemukan"
-                                );
-                                return;
-                              } catch (qrError) {
-                                toast.dismiss("qr-processing");
-                                const errorMsg =
-                                  qrError?.response?.data?.message ||
-                                  qrError?.message ||
-                                  "Gagal memproses QR";
-                                toast.error(errorMsg);
-                                return;
-                              }
-                            }
-                          } catch (detectError) {
-                            // Error dalam deteksi QR, lanjutkan scanning
-                          }
-                          requestAnimationFrame(scanLoop);
-                        };
-                        requestAnimationFrame(scanLoop);
-                        return;
-                      }
-                      // Fallback: paste payload
-                      const payload = window.prompt("Paste QR payload:");
-                      if (!payload) return;
-                      try {
-                        toast.loading("Memproses QR code...", {
-                          id: "qr-processing-fallback",
-                        });
-                        const res = await CustomerApi.scanQr(payload);
-                        toast.dismiss("qr-processing-fallback");
-
-                        if (res?.data?._id) {
-                          setSelectedCustomer(res.data);
-                          setSearchKey("");
-                          toast.success("Customer dipilih dari QR");
-                        } else {
-                          toast.error("QR tidak valid - data tidak ditemukan");
-                        }
-                      } catch (qrError) {
-                        toast.dismiss("qr-processing-fallback");
-                        const errorMsg =
-                          qrError?.response?.data?.message ||
-                          qrError?.message ||
-                          "Gagal memproses QR";
-                        toast.error(errorMsg);
-                      }
-                    } catch (e) {
-                      const msg =
-                        e?.response?.data?.message ||
-                        e?.message ||
-                        "Gagal memproses QR";
-                      toast.error(msg);
-                      setIsScanning(false);
-                      stopStream();
-                    }
-                  }}
-                >
+                <button className="btn bg-primary" onClick={handleScanQR}>
                   <label className="flex items-center">
                     <QrCodeIcon className="mr-2" />
                     Scan QR
