@@ -168,7 +168,7 @@ function SoTerkirimPage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {salesOrderDetail?.data?.SalesLine.map((line) => (
+                      {salesOrderDetail?.data?.SalesLine?.map((line) => (
                         <tr key={line.LineNo} className="border-t">
                           <td className="p-2">{line.ItemNo}</td>
                           <td className="p-2 text-right">{line.Qty}</td>

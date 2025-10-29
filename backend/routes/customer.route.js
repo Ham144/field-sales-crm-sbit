@@ -396,11 +396,11 @@ router.get("/collectCustomerAround", async (req, res) => {
     const visitHistoryPromises = customers.map(async (customer) => {
       const now = new Date();
       // Ambil tanggal 5 hari terakhir (termasuk hari ini). Mulai dari 4 hari lalu pukul 00:00:00 UTC
-      const fiveDaysAgo = new Date(
+      const sevenDaysAgo = new Date(
         Date.UTC(
           now.getUTCFullYear(),
           now.getUTCMonth(),
-          now.getUTCDate() - 4,
+          now.getUTCDate() - 6,
           0,
           0,
           0,
@@ -413,14 +413,13 @@ router.get("/collectCustomerAround", async (req, res) => {
       const visits = await FlowInstance.find({
         customer: customer._id,
         $or: [
-          { createdAt: { $gte: fiveDaysAgo } },
-          { timeClockIn: { $gte: fiveDaysAgo } },
+          { createdAt: { $gte: sevenDaysAgo } },
+          { timeClockIn: { $gte: sevenDaysAgo } },
         ],
       }).select("createdAt timeClockIn overallStatus isRequestFinished");
 
-      // Kelompokkan berdasarkan hari (5 hari terakhir)
-      // Index 0 = 4 hari lalu, ..., Index 4 = hari ini
-      const dailyVisits = [0, 0, 0, 0, 0];
+      // Kelompokkan berdasarkan hari (7 hari terakhir)
+      const dailyVisits = [0, 0, 0, 0, 0,0,0];
 
       visits.forEach((visit) => {
         // Gunakan timeClockIn jika ada, fallback ke createdAt

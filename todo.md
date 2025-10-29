@@ -1,4 +1,4 @@
-[x] add: tabel customer dan koordinasi
+    [x] add: tabel customer dan koordinasi
 [x] add: bulk upload data customer untuk update koordinasi
 [x] add: generate QRcode terenkripsi
 [x] add: clock in
@@ -62,12 +62,12 @@
 [x] add: 2fa activation, input otp page dll
 [x] komplit (semua fitur&page midcsi sudah ada di sini)
 
-[] 5d terakhir harusnya 7d (all cust)
-[] bisa booking: tanggal yg sama hanya 3 book/visit /customer bukan 1 perhari
-[] page booking dengan klik row "mycustomer" untuk mencegah rebutan customer
+[x] 5d terakhir harusnya 7d (all cust)
+[x] bisa booking: tanggal yg sama hanya 3 book/visit /customer bukan 1 perhari
+[x] page booking dengan klik row "mycustomer" untuk mencegah rebutan customer
 [] import csv my agenda
 [] import csv target my customer
-[]customer detail (logic per brand):
+[20%] customer detail (logic per brand):
 -history penjulan 3 bulan
 -top skus
 -terakhir order

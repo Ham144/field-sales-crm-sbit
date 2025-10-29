@@ -41,13 +41,10 @@ const OnlyAsk = ({ setSalesOrder, salesOrder, locationCode }) => {
       {}
     );
 
-    const matchedPrice = normalizedProduct[targetKey];
+    let matchedPrice = normalizedProduct[targetKey];
 
     if (matchedPrice == null || Number(matchedPrice) === 0) {
-      toast.error(
-        `Harga untuk Customer_Price_Group '${targetKey}' tidak ditemukan atau 0`
-      );
-      return;
+      matchedPrice = "not Granted"
     }
 
     // ✅ Ambil stok terbaru

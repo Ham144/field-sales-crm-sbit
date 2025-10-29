@@ -1,4 +1,8 @@
-export function formatRupiah(angka) {
-    const num = angka || 0;
-    return num.toString().replace(/(\d)(?=(\d{3})+(?!\d))/g, '$1.');
-}
+export const formatRupiah = (price) =>
+  typeof price === "number"
+    ? new Intl.NumberFormat("id-ID", {
+        style: "currency",
+        currency: "IDR",
+        minimumFractionDigits: 0,
+      }).format(price)
+    : price;

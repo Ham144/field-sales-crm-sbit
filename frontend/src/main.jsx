@@ -46,6 +46,7 @@ import ApplicationPreference from "./pages/ApplicationPreference";
 import IndividuTargetPage from "./pages/IndividuTargetPage";
 import MyCustomerManagePage from "./pages/MyCustomerManagePage";
 import VendorManagement from "./pages/VendorManagement";
+import BookVisitPage from "./pages/BookVisitPage";
 // import RegisterPage from "./pages/RegisterPage";
 
 const router = createBrowserRouter(
@@ -61,6 +62,8 @@ const router = createBrowserRouter(
         <Route path="/kunjungan" element={<KunjunganPage />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="/process/:instanceId?" element={<ProcessPage />} />
+        <Route path="/book-visit" element={<BookVisitPage />} />
+
         <Route
           path="/request/create/:id" //templateId
           element={<RequestStartCreatePage />}

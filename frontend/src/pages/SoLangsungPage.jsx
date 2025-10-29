@@ -245,14 +245,11 @@ const SoLangsungPage = () => {
         {}
       );
 
-      const matchedPrice = normalizedProduct[targetKey];
+      let matchedPrice = normalizedProduct[targetKey];
 
       // 2. Validasi harga
       if (matchedPrice == null || Number(matchedPrice) === 0) {
-        toast.error(
-          `Harga untuk Customer_Price_Group '${targetKey}' tidak ditemukan atau 0`
-        );
-        return prev;
+        matchedPrice = "not Granted";
       }
 
       return {
