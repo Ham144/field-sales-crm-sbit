@@ -1,4 +1,5 @@
     [x] add: tabel customer dan koordinasi
+
 [x] add: bulk upload data customer untuk update koordinasi
 [x] add: generate QRcode terenkripsi
 [x] add: clock in
@@ -65,14 +66,16 @@
 [x] 5d terakhir harusnya 7d (all cust)
 [x] bisa booking: tanggal yg sama hanya 3 book/visit /customer bukan 1 perhari
 [x] page booking dengan klik row "mycustomer" untuk mencegah rebutan customer
-[] import csv my agenda
-[] import csv target my customer
+[x] import csv agenda
+[x] import csv target my customer
+[] gabungkan customer sekitar dengan customer telah di book, kasih tag untuk membedakan
 [20%] customer detail (logic per brand):
 -history penjulan 3 bulan
 -top skus
 -terakhir order
 -jam buka, tutup (tambah field)
 -launch google maps
+[] perbaiki tempilan page absen mobile
 
 //berikut format kolom tiap sheet :
 //- account name (fixed)

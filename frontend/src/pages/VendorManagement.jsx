@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import PengelolaSideBarMenu from "@/components/PengelolasSideBarMenu";
 import { Toaster, toast } from "sonner";
-import { FolderSearch, Pencil, Plus, Trash2 } from "lucide-react";
+import { FolderSearch, Pencil, Plus } from "lucide-react";
 import vendorApi from "@/api/vendorApi";
 import { searchAccount } from "@/api/authApi";
 

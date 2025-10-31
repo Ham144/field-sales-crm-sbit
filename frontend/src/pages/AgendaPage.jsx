@@ -19,12 +19,14 @@ import {
   Search,
   ChevronRight,
   User,
+  Table,
 } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import axiosInstance from "@/api/axiosInstance";
 import { toast, Toaster } from "sonner";
 import { searchAccount } from "@/api/authApi";
 import { useUserInfo } from "@/store";
+import BulkPaste from "@/components/BulkPaste";
 
 export default function AgendaPage() {
   const [searchKey, setSearchKey] = useState("");
@@ -47,6 +49,22 @@ export default function AgendaPage() {
   const [showCustomerDropdown, setShowCustomerDropdown] = useState(false);
   const dropdownRef = useRef(null);
   const customerDropdownRef = useRef(null);
+  const [isFirstRowInclude, setIsFirstRowInclude] = useState(true);
+  const [parsed, setParsed] = useState([]);
+
+  const [mapping, setMapping] = useState({
+    highlight: "",
+    tanggal: "",
+    assignedFor: "",
+    productTawaran_No: "",
+    productTawaran_targetQty: "",
+    productWajib_No: "",
+    productWajib_targetQty: "",
+    productWajib: "",
+    todo: "",
+    note: "",
+    attachments: "",
+  });
 
   const [productSearchKey, setProductSearchKey] = useState("");
 
@@ -93,6 +111,21 @@ export default function AgendaPage() {
       queryClient.invalidateQueries(["agenda"]);
       setShowCreateModal(false);
       toast.success("Agenda berhasil dibuat");
+    },
+    onError: (err) => {
+      const error = err?.response?.data?.message || "Gagal menambahkan agenda";
+      toast.error(error);
+    },
+  });
+
+  const {
+    mutateAsync: handleSubmitBulkData,
+    isPending: isPendingSubmitingData,
+  } = useMutation({
+    mutationKey: ["agenda"],
+    mutationFn: async () => {
+      const res = await axiosInstance.post("/api/agenda/bulk", parsed);
+      return res.data;
     },
     onError: (err) => {
       const error = err?.response?.data?.message || "Gagal menambahkan agenda";
@@ -424,6 +457,15 @@ export default function AgendaPage() {
             >
               <Plus size={18} />
               Buat Agenda
+            </button>
+            <button
+              onClick={() => {
+                document.getElementById("bulk_paste").showModal();
+              }}
+              className="flex items-center gap-2 px-6 py-2.5 bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600 text-white rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl font-semibold"
+            >
+              <Table size={18} />
+              Bulk Paste
             </button>
           </div>
         </div>
@@ -1420,6 +1462,20 @@ export default function AgendaPage() {
           <button>close</button>
         </form>
       </dialog>
+      <BulkPaste
+        key={"bulk_paste"}
+        handleSubmitData={handleSubmitBulkData}
+        isFirstRowInclude={isFirstRowInclude}
+        setIsFirstRowInclude={setIsFirstRowInclude}
+        isPendingSubmitingData={isPendingSubmitingData}
+        parsed={parsed}
+        setParsed={setParsed}
+        mapping={mapping}
+        setMapping={setMapping}
+        infos={[
+          "highlight sebagai identifier utama, jika sama maka itu masih satu agenda",
+        ]}
+      />
     </div>
   );
 }
