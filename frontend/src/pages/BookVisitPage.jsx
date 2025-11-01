@@ -1,14 +1,18 @@
 import myCustomerApi from "@/api/myCustomerApi";
 import { CustomerVisitBookApi } from "@/api/CustomerVisitBook.api";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState, useEffect } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { useSearchParams } from "react-router-dom";
 
 export default function Home() {
   const [selectedCustomerId, setSelectedCustomerId] = useState(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState(null);
+
+  const [params] = useSearchParams();
+  const myCustomerId = params.get("myCustomerId");
 
   const { data: customers, isPending: loading } = useQuery({
     queryKey: ["my-agenda"],
@@ -40,11 +44,15 @@ export default function Home() {
   // Book visit mutation
   const bookVisitMutation = useMutation({
     mutationFn: async ({ customerId, visitDate }) => {
-      return await CustomerVisitBookApi.bookToggle({ customerId, visitDate });
+      const res = await CustomerVisitBookApi.bookToggle({
+        customerId,
+        visitDate,
+      });
+      return res.data;
     },
     onError: (error) => {
       console.error("Booking error:", error);
-      toast.error("Failed to update booking");
+      toast.error(error.response?.data?.message);
     },
   });
 
@@ -206,6 +214,12 @@ export default function Home() {
     calendarDays.push(day);
   }
 
+  useEffect(() => {
+    if (myCustomerId) {
+      setSelectedCustomerId(myCustomerId);
+    }
+  }, [myCustomerId]);
+
   return (
     <div className="flex h-screen backdrop">
       {/* Sidebar - hidden on mobile, visible on md+ */}
@@ -347,7 +361,7 @@ export default function Home() {
               {/* Header */}
               <div className="mb-6 md:mb-8">
                 <h2 className="text-2xl md:text-3xl font-bold text-primary-content">
-                  Book a Visit
+                  {customers?.find((c) => c._id === myCustomerId)?.Name}
                 </h2>
                 <p className="text-sm md:text-base text-gray-600 mt-2">
                   Select an available date for your visit

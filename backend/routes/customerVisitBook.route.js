@@ -1,5 +1,7 @@
 import { Router } from "express";
 import CustomerVisitBook from "../models/CustomerVisitBook.model.js";
+import MyCustomer from "../models/MyCustomer.model.js";
+import Customer from "../models/Customer.model.js";
 
 const router = Router();
 
@@ -19,26 +21,71 @@ router.post("/toggle", async (req, res) => {
     const nextDay = new Date(targetDate);
     nextDay.setUTCDate(nextDay.getUTCDate() + 1);
 
-    // find existing booking for this user+customer (any date)
-    const existing = await CustomerVisitBook.findOne({
-      customer: customerRef,
-      username: req.user.username,
-    });
-
-    // helper: enforce capacity < 3 for the target day
-    const ensureCapacity = async () => {
+    // 1. Ubah ensureCapacity untuk mengembalikan pesan error (string) atau null
+    const checkCapacity = async () => {
+      // Helper: enforce capacity < 3 for the target day
       const totalForDay = await CustomerVisitBook.countDocuments({
         visitDate: { $gte: targetDate, $lt: nextDay },
       });
       if (totalForDay >= 3) {
-        return false;
+        return "Customer visit book penuh untuk tanggal ini";
       }
-      return true;
+
+      // Cek apakah terlalu banyak book dari seharusnya (Target Number Limit)
+      const customerDoc = await Customer.findById(customerRef);
+      // Validasi: pastikan customerDoc ditemukan
+      if (!customerDoc) {
+        return "Customer tidak ditemukan.";
+      }
+
+      const differentDateBooked = await CustomerVisitBook.countDocuments({
+        customer: customerRef,
+        username: req.user.username,
+      });
+
+      const myCustomers = await MyCustomer.findOne({
+        userId: req.user._id,
+      }).select("target");
+
+      // Validasi: pastikan myCustomers dan target ditemukan
+      if (!myCustomers || !myCustomers.target) {
+        // Asumsi default jika target tidak ditemukan
+        console.warn(`Target not found for user ${req.user._id}`);
+        return null;
+      }
+
+      const myCustomerTarget = myCustomers.target.find(
+        (item) => item.customer == customerDoc.No // Menggunakan customerDoc.No (asumsi ini yang di-match dengan target)
+      );
+
+      // Validasi: pastikan target spesifik ditemukan
+      if (
+        myCustomerTarget &&
+        differentDateBooked >= myCustomerTarget.targetNumber
+      ) {
+        return "Anda telah membuat semua jadwal pada customer ini";
+      }
+
+      return null; // Tidak ada error, lanjut
     };
+    // Akhir fungsi checkCapacity
+
+    // find existing booking for this user+customer (any date)
+    const existing = await CustomerVisitBook.findOne({
+      customer: customerRef,
+      username: req.user.username,
+      visitDate: { $gte: targetDate, $lt: nextDay },
+    });
+
+    // Simpan pesan error dari checkCapacity
+    let capacityError = null;
 
     if (!existing) {
-      const ok = await ensureCapacity();
-      if (!ok) return res.status(400).json({ message: "Date fully booked" });
+      // Aksi: CREATE
+      capacityError = await checkCapacity();
+      if (capacityError) {
+        return res.status(400).json({ message: capacityError }); // Kirim error dan hentikan
+      }
 
       const created = await CustomerVisitBook.create({
         customer: customerRef,
@@ -51,7 +98,7 @@ router.post("/toggle", async (req, res) => {
       });
     }
 
-    // if same date => cancel (delete)
+    // Aksi: CANCEL (jika tanggal sama)
     const existingDay = new Date(existing.visitDate);
     const existingIso = existingDay.toISOString().slice(0, 10);
     const targetIso = targetDate.toISOString().slice(0, 10);
@@ -60,9 +107,11 @@ router.post("/toggle", async (req, res) => {
       return res.json({ message: "Customer visit book berhasil dibatalkan" });
     }
 
-    // move to new date if capacity allows
-    const ok = await ensureCapacity();
-    if (!ok) return res.status(400).json({ message: "Date fully booked" });
+    // Aksi: MOVE (jika tanggal berbeda)
+    capacityError = await checkCapacity(); // Cek kapasitas untuk tanggal baru
+    if (capacityError) {
+      return res.status(400).json({ message: capacityError }); // Kirim error dan hentikan
+    }
 
     existing.visitDate = targetDate;
     await existing.save();
@@ -71,7 +120,7 @@ router.post("/toggle", async (req, res) => {
       data: existing,
     });
   } catch (error) {
-    console.log("Book error:", error);
+    console.error("Book error:", error); // Gunakan console.error
     return res
       .status(500)
       .json({ message: error?.message || "Internal server error" });
@@ -113,9 +162,10 @@ router.get("/show-customer-booked", async (req, res) => {
     if (customerId) {
       userQuery.customer = customerId;
     }
-    const userBookings = await CustomerVisitBook.find(userQuery).select(
-      "visitDate -_id"
-    );
+    const userBookings = await CustomerVisitBook.find(userQuery)
+      .select("visitDate -_id ")
+      .populate("customer", "Name No location");
+
     const bookedDates = userBookings.map((b) =>
       new Date(b.visitDate).toISOString().slice(0, 10)
     );
@@ -192,6 +242,28 @@ router.get("/bookings-by-date", async (req, res) => {
       .status(500)
       .json({ message: error?.message || "Internal server error" });
   }
+});
+
+router.get("/today-to-visit", async (req, res) => {
+  const today = new Date();
+  const targetDate = new Date(today);
+  const nextDay = new Date(today);
+  nextDay.setUTCDate(nextDay.getUTCDate() + 1);
+
+  const customerVisitsBooks = await CustomerVisitBook.find({
+    visitDate: { $gte: targetDate, $lt: nextDay },
+    isVisited: false,
+    username: req.user.username,
+  });
+
+  const customersIds = customerVisitsBooks.map((d) => d.customer);
+  const visit = await Customer.find({
+    _id: {
+      $in: customersIds, // ✅ BENAR: $in adalah operator yang diterapkan ke field _id
+    },
+  }).select("-recomendations -__v -kondisiToko");
+
+  return res.json(visit);
 });
 
 export default router;

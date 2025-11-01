@@ -1,4 +1,6 @@
-import React from "react";
+import { IconReload } from "@tabler/icons-react";
+import { DeleteIcon } from "lucide-react";
+import React, { useEffect } from "react";
 import { Toaster } from "sonner";
 
 const BulkPaste = ({
@@ -12,6 +14,20 @@ const BulkPaste = ({
   setMapping,
   infos,
 }) => {
+  const [raw, setRaw] = React.useState("");
+
+  function parsingNow() {
+    if (!raw) return;
+    raw.split("\n").map((row) => row.split("\t"));
+    setParsed(raw.split("\n").map((row) => row.split("\t")));
+  }
+
+  useEffect(() => {
+    if (raw?.length) {
+      parsingNow();
+    }
+  }, [raw]);
+
   return (
     <dialog id="bulk_paste" className="modal">
       <Toaster />
@@ -74,11 +90,25 @@ const BulkPaste = ({
 
         {/* Textarea Input */}
         <div className="mb-6">
-          <label className="block text-sm font-medium text-gray-700 mb-2">
-            Paste Data CSV/TSV
-          </label>
+          <div className="flex justify-between">
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Paste Data CSV/TSV
+            </label>
+            <button
+              type="button"
+              className="p-1 text-gray-500 hover:text-gray-900 hover:bg-gray-100 rounded-full"
+              onClick={() => {
+                setParsed([]);
+                setRaw("");
+              }}
+            >
+              <DeleteIcon />
+            </button>
+          </div>
+
           <textarea
             className="w-full h-32 px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 font-mono text-sm placeholder-gray-400 resize-none"
+            value={raw}
             placeholder={`Contoh format:
       xxxx  xxxxx  xxxxx  xxxxx
       xxxx  xxxxx  xxxxx  xxxxx
@@ -92,12 +122,17 @@ const BulkPaste = ({
                 setParsed([]);
                 return;
               }
-
               // parsing paste (TSV)
-              const rows = raw.split("\n").map((row) => row.split("\t"));
-              setParsed(rows);
+              setRaw(raw);
             }}
           ></textarea>
+          <button
+            className="
+            mt-2 text-sm font-medium text-blue-600 hover:bg-slate-50 radio-md w-full py-2"
+            onClick={parsingNow}
+          >
+            Reparse
+          </button>
         </div>
 
         {/* Column Mapping */}
@@ -181,7 +216,7 @@ const BulkPaste = ({
                       key={idx}
                       className="hover:bg-gray-50 transition-colors"
                     >
-                      {Object.keys(mapping).map((key, index) => (
+                      {Object.keys(mapping).map((key, _) => (
                         <td className="px-4 py-2 border-b">
                           {row[mapping[key]]}
                         </td>

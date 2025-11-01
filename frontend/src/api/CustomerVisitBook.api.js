@@ -29,4 +29,8 @@ export const CustomerVisitBookApi = {
     });
     return res.data;
   },
+  getTodayToVisit: async () => {
+    const res = await axiosInstance.get("/api/customer-book/today-to-visit");
+    return res.data;
+  },
 };

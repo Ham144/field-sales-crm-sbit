@@ -1,9 +1,11 @@
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import individuTargetApi from "@/api/individuTargetApi";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { getAllAccount, searchAccount } from "@/api/authApi";
-import { Search } from "lucide-react";
+import { searchAccount } from "@/api/authApi";
+import { Search, Table } from "lucide-react";
+import BulkPaste from "@/components/BulkPaste";
+import axiosInstance from "@/api/axiosInstance";
 
 const IndividuTargetPage = () => {
   const qc = useQueryClient();
@@ -14,6 +16,16 @@ const IndividuTargetPage = () => {
   const { data: accounts } = useQuery({
     queryKey: ["all-accounts", userSearch],
     queryFn: () => searchAccount({ username: userSearch }),
+    enabled: userSearch?.length > 1,
+  });
+  const [parsed, setParsed] = useState([]);
+  const [isFirstRowInclude, setIsFirstRowInclude] = useState(false);
+  const [mapping, setMapping] = useState({
+    username: "",
+    expiredAt: "",
+    mode: "",
+    interval: "",
+    targetNumber: "",
   });
 
   //pagination individu target
@@ -32,6 +44,35 @@ const IndividuTargetPage = () => {
         page: individuTargetPage,
         searchKey: individuTargetSearch,
       }),
+  });
+
+  const {
+    mutateAsync: handleSubmitBulkData,
+    isPending: isPendingSubmitingData,
+  } = useMutation({
+    mutationKey: ["individu-target", "create"],
+    mutationFn: async () => {
+      const data = isFirstRowInclude ? parsed.slice(1) : parsed;
+
+      await axiosInstance.post("/api/individu-target/bulk-mutation", data);
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["individu-target"] });
+      setSelectedUsers([]);
+      setParsed([]);
+      document.getElementById("bulk_paste").close();
+      setMapping({
+        username: "",
+        expiredAt: "",
+        mode: "",
+        interval: "",
+        targetNumber: "",
+      });
+      toast.success("Berhasil");
+    },
+    onError: (err) => {
+      toast.error(err?.response?.data?.message || "Terjadi kesalahan");
+    },
   });
 
   // Reset pagination when search changes
@@ -356,26 +397,20 @@ const IndividuTargetPage = () => {
         </div>
 
         {/* Target List Section */}
-        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-          <div className="flex items-center gap-2 mb-4">
-            <div className="w-8 h-8 bg-green-100 rounded-lg flex items-center justify-center">
-              <svg
-                className="h-4 w-4 text-green-600"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"
-                />
-              </svg>
-            </div>
+        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 ">
+          <div className="flex items-center gap-2 mb-4 justify-between">
             <h3 className="font-semibold text-gray-800">
               Daftar Target Individu
             </h3>
+            <button
+              onClick={() => {
+                document.getElementById("bulk_paste").showModal();
+              }}
+              className="flex items-center gap-2 px-6 py-2.5 bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600 text-white rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl font-semibold"
+            >
+              <Table size={18} />
+              Bulk Paste
+            </button>
           </div>
 
           {/* Search Input */}
@@ -637,6 +672,25 @@ const IndividuTargetPage = () => {
           )}
         </div>
       </div>
+      <BulkPaste
+        key={"bulk_paste"}
+        handleSubmitData={handleSubmitBulkData}
+        isFirstRowInclude={isFirstRowInclude}
+        setIsFirstRowInclude={setIsFirstRowInclude}
+        isPendingSubmitingData={isPendingSubmitingData}
+        parsed={parsed}
+        setParsed={setParsed}
+        mapping={mapping}
+        setMapping={setMapping}
+        infos={[
+          "username sebagai identifier utama, jika sama maka itu masih satu agenda",
+          "expiredAt format bebas",
+          `interval options  : "day", "week", "month", "year", "forever"`,
+          `mode harus diantara ini : "byProductQuantity", "byVisitQuantity"`,
+          "expired kosong akan diisi nilai default 90 hari",
+          "interval boleh kosong, default: day",
+        ]}
+      />
     </div>
   );
 };

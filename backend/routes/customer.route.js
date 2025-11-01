@@ -352,7 +352,7 @@ router.get("/collectCustomerAround", async (req, res) => {
     }
 
     // Query untuk mencari customer dalam radius tertentu dengan perhitungan jarak
-    const customers = await Customer.aggregate([
+    const customersAround = await Customer.aggregate([
       {
         $geoNear: {
           near: {
@@ -392,10 +392,10 @@ router.get("/collectCustomerAround", async (req, res) => {
       },
     ]);
 
-    // Hitung kunjungan untuk setiap customer dalam 5 hari terakhir
-    const visitHistoryPromises = customers.map(async (customer) => {
+    // Hitung kunjungan untuk setiap customer dalam 7 hari terakhir
+    const visitHistoryPromises = customersAround.map(async (customer) => {
       const now = new Date();
-      // Ambil tanggal 5 hari terakhir (termasuk hari ini). Mulai dari 4 hari lalu pukul 00:00:00 UTC
+      // Ambil tanggal 7 hari terakhir (termasuk hari ini) mulai dari 6 hari lalu pukul 00:00:00 UTC
       const sevenDaysAgo = new Date(
         Date.UTC(
           now.getUTCFullYear(),
@@ -408,7 +408,7 @@ router.get("/collectCustomerAround", async (req, res) => {
         )
       );
 
-      // Ambil data kunjungan customer dalam 5 hari terakhir
+      // Ambil data kunjungan customer dalam 7 hari terakhir
       // Catatan: jangan batasi hanya yang selesai; hitung juga yang masih berjalan
       const visits = await FlowInstance.find({
         customer: customer._id,
@@ -419,7 +419,7 @@ router.get("/collectCustomerAround", async (req, res) => {
       }).select("createdAt timeClockIn overallStatus isRequestFinished");
 
       // Kelompokkan berdasarkan hari (7 hari terakhir)
-      const dailyVisits = [0, 0, 0, 0, 0,0,0];
+      const dailyVisits = Array(7).fill(0);
 
       visits.forEach((visit) => {
         // Gunakan timeClockIn jika ada, fallback ke createdAt
@@ -449,15 +449,15 @@ router.get("/collectCustomerAround", async (req, res) => {
           (nowUTC - visitUTC) / (24 * 60 * 60 * 1000)
         );
 
-        // Jika dalam 5 hari terakhir (0-4 hari yang lalu)
-        if (daysDiff >= 0 && daysDiff < 5) {
-          dailyVisits[4 - daysDiff]++; // Index 4 = hari ini, index 0 = 4 hari lalu
+        // Jika dalam 7 hari terakhir (0-6 hari yang lalu)
+        if (daysDiff >= 0 && daysDiff < 7) {
+          dailyVisits[6 - daysDiff]++; // Index 6 = hari ini, index 0 = 6 hari lalu
         }
       });
 
       return {
         ...customer,
-        lastFiveDays: dailyVisits, // [4 hari lalu, 3, 2, 1, hari ini]
+        lastSevenDays: dailyVisits,
       };
     });
 

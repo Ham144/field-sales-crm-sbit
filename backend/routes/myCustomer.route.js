@@ -3,6 +3,7 @@ import MyCustomer from "../models/MyCustomer.model.js";
 import { userService } from "../utils/userServices.js";
 import Customer from "../models/Customer.model.js";
 import FlowInstance from "../models/FlowInstance.model.js";
+import { toISOStringFlexible } from "../utils/toISOstringFlexible.js";
 
 const router = Router();
 
@@ -130,7 +131,7 @@ router.get("/my", async (req, res) => {
         message: "myCustomer belum di set untuk akun anda",
       });
     }
-    
+
     // Ambil daftar No customer dari target
     const targetNos = (myCustomer?.target || []).map((t) => String(t.customer));
     if (!targetNos.length) {
@@ -264,6 +265,63 @@ router.put("/update/:id", async (req, res) => {
     });
   } catch (error) {
     console.log("Update error:", error);
+    return res
+      .status(500)
+      .json({ message: error?.message || "Internal server error" });
+  }
+});
+
+router.post("/bulk-mutation", async (req, res) => {
+  const data = req.body;
+  try {
+    for (const item of data) {
+      const highlight = item[0];
+      const username = item[1];
+      const interval = item[2];
+      const startDate = item[3];
+      const expiredAt = item[4];
+      const target_customer_no = item[5];
+      const target_customer_number = item[6];
+
+      const userObj = await userService
+        .findByUsername(username)
+        .catch((err) => {
+          throw new Error(`${username} : ${err.message}`);
+        });
+
+      await Customer.findOne({
+        No: target_customer_no,
+      }).catch((err) => {
+        throw new Error(`${target_customer_no} : ${err.message}`);
+      });
+
+      await MyCustomer.updateOne(
+        {
+          userId: userObj._id,
+        },
+        {
+          $set: {
+            highlight: highlight,
+            interval: interval,
+            startDate: startDate ? toISOStringFlexible(startDate) : null,
+            expiredAt: expiredAt ? toISOStringFlexible(expiredAt) : null,
+            target: [
+              {
+                customer: target_customer_no,
+                targetNumber: target_customer_number,
+              },
+            ],
+          },
+          org: req.user.org,
+        },
+        { upsert: true, new: true }
+      );
+    }
+    return res.json({
+      message: "success",
+    });
+  } catch (error) {
+    console.log(error?.message);
     return res
       .status(500)
       .json({ message: error?.message || "Internal server error" });

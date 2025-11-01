@@ -14,7 +14,15 @@ const customerVisitBookSchema = new mongoose.Schema({
     type: String,
     required: true,
   },
-})
+  isVisited: {
+    type: Boolean,
+    required: true,
+    default: false,
+  },
+});
 
-const CustomerVisitBook = mongoose.model("CustomerVisitBook", customerVisitBookSchema);
-export default CustomerVisitBook
+const CustomerVisitBook = mongoose.model(
+  "CustomerVisitBook",
+  customerVisitBookSchema
+);
+export default CustomerVisitBook;

@@ -14,6 +14,8 @@ import {
   Search,
   Target,
   Calendar,
+  Map,
+  List,
 } from "lucide-react";
 import { APP_DESC } from "@/api/constant";
 import { useNavigate } from "react-router-dom";
@@ -26,6 +28,9 @@ import { toast } from "sonner";
 import axiosInstance from "@/api/axiosInstance";
 import ModalConfirmation from "@/components/ModalConfirmation";
 import ApplicationSettingsApi from "@/api/applicationSettingApi";
+import { CustomerVisitBookApi } from "@/api/CustomerVisitBook.api";
+import { formatDate } from "date-fns";
+import { IconPhotoCheck } from "@tabler/icons-react";
 
 const Home = () => {
   const navigate = useNavigate();
@@ -46,6 +51,17 @@ const Home = () => {
     queryKey: ["applicationSetting", "full"],
     queryFn: ApplicationSettingsApi.get,
   });
+
+  const {
+    data: todayToVisit,
+    isPending: loadingTodayToVisit,
+    error: todayToVisitError,
+  } = useQuery({
+    queryKey: ["today-to-visit"],
+    queryFn: async () => CustomerVisitBookApi.getTodayToVisit(),
+  });
+
+  const todayToVisitList = Array.isArray(todayToVisit) ? todayToVisit : [];
 
   //multi select flowInstance to bulk complete
   const [selectedFlowInstances, setSelectedFlowInstances] = useState([]);
@@ -245,6 +261,104 @@ const Home = () => {
           {/* Divider - lebih kecil di mobile */}
           <div className="mt-6 mx-auto w-16 h-0.5 bg-gradient-to-r from-blue-400/50 to-purple-400/50 rounded-full animate-pulse max-md:mt-4 max-md:w-12"></div>
         </div>
+
+        <div className="mb-8">
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-4">
+            <div>
+              <h2 className="text-xl font-semibold text-primary-content">
+                Kunjungan Jadwal Hari Ini
+              </h2>
+              <p className="text-sm text-secondary-content">
+                Daftar customer yang sudah dijadwalkan untuk dikunjungi hari ini
+              </p>
+            </div>
+          </div>
+
+          {todayToVisitError ? (
+            <div className="p-6 backdrop border border-red-200 text-sm text-red-600 rounded-sm">
+              {todayToVisitError?.message ||
+                "Gagal memuat data kunjungan hari ini"}
+            </div>
+          ) : loadingTodayToVisit ? (
+            <div className="flex items-center gap-3 p-6 backdrop border border-blue-100 rounded-sm">
+              <div className="animate-spin rounded-full h-6 w-6 border-2 border-blue-500 border-t-transparent"></div>
+              <span className="text-sm text-secondary-content">
+                Mengambil data kunjungan...
+              </span>
+            </div>
+          ) : todayToVisitList.length === 0 ? (
+            <div className="p-6 backdrop border border-gray-200 rounded-sm text-center">
+              <p className="text-sm text-secondary-content">
+                Tidak ada customer yang perlu dikunjungi hari ini.
+              </p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto shadow-lg rounded-lg border border-gray-200">
+              <table className="table w-full">
+                {/* === Header Tabel === */}
+                <thead className="bg-gray-100 text-gray-700 uppercase tracking-wider">
+                  <tr>
+                    <th className="py-3 px-4 text-left">No.</th>
+                    <th className="py-3 px-4 text-left">Nama Customer</th>
+                    <th className="py-3 px-4 text-center">Aksi</th>
+                  </tr>
+                </thead>
+
+                {/* === Isi Tabel === */}
+                <tbody>
+                  {todayToVisitList.map((item) => {
+                    const [longitude, latitude] = item.location.coordinates;
+
+                    return (
+                      <tr
+                        key={item._id}
+                        className="bg-white transition-colors duration-150"
+                      >
+                        {/* Kolom No (ID Sederhana) */}
+                        <td className="py-3 px-4 text-sm font-medium text-gray-900">
+                          {item.No}
+                        </td>
+
+                        {/* Kolom Nama (Paling Penting) */}
+                        <td className="py-3 px-4 text-sm font-semibold text-blue-700">
+                          {item.Name}
+                        </td>
+
+                        {/* Kolom Aksi */}
+                        <td className="py-3 px-4 text-center space-x-2 items-center gap-x-2  flex gap-y-3 justify-center flex-wrap">
+                          <a
+                            href={`https://www.google.com/maps/dir/?api=1&origin=Current+Location&destination=${latitude},${longitude}&travelmode=driving`}
+                            className="btn btn-sm "
+                          >
+                            <Map />
+                          </a>
+                          <button
+                            onClick={() =>
+                              navigate(`/kunjungan?customer=${item.No}`)
+                            }
+                            className="btn btn-sm "
+                          >
+                            <Rocket />
+                          </button>
+                          <button
+                            onClick={() =>
+                              navigate(`/customer-detail/${item.No}`)
+                            }
+                            className="btn btn-sm "
+                          >
+                            <List />
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+                {/* Opsional: Tfoot untuk summary */}
+              </table>
+            </div>
+          )}
+        </div>
+
         {applicationSettingsData?.data?.isCustomerAroundSectionShow && (
           <div className="mb-8">
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
@@ -271,23 +385,27 @@ const Home = () => {
                   ></div>
                 </div>
 
-                {/* Range Input */}
-                <div className="flex-1 min-w-0 w-60">
+                {/* Range Input Minimalis */}
+                <div className="w-full max-w-sm mx-auto">
                   <label htmlFor="customer-around" className="block">
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-sm font-medium text-gray-700">
-                        Radius:{" "}
-                        <span className="text-blue-600 font-semibold">
+                    {/* Header & Nilai Radius yang Padat */}
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="text-sm font-semibold text-gray-700">
+                        Radius:
+                        <span className="text-primary ml-1">
                           {Number(maxDistance)}km
                         </span>
                       </span>
+
+                      {/* Status Scanning/Found */}
                       <span className="text-xs text-gray-500">
                         {isFetchingCustomerAround
                           ? "Scanning..."
-                          : `${customerAround?.data?.length || 0} found`}
+                          : `${customerAround?.data?.length || 0} ditemukan`}
                       </span>
                     </div>
 
+                    {/* Input Range (menggunakan class range DaisyUI) */}
                     <input
                       id="customer-around"
                       type="range"
@@ -295,11 +413,12 @@ const Home = () => {
                       max="9"
                       value={maxDistance}
                       onChange={(e) => setMaxDistance(e.target.value)}
-                      className="w-full"
+                      // Kelas minimalis: range adalah DaisyUI, w-full untuk lebar
+                      className="range range-primary range-xs w-full cursor-pointer"
                     />
 
-                    {/* Range Labels */}
-                    <div className="flex justify-between text-xs text-gray-400 mt-1">
+                    {/* Range Labels Minimalis */}
+                    <div className="flex justify-between text-xs text-gray-500/70 mt-1 px-0.5">
                       <span>0km</span>
                       <span>9km</span>
                     </div>
@@ -363,158 +482,174 @@ const Home = () => {
                     Jarak
                   </div>
                   <div className="col-span-5 text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    5d terakhir
+                    7 h terakhir
                   </div>
                 </div>
 
                 <div className="divide-y divide-gray-100 backdrop ">
-                  {customerAround?.data?.map((customer) => (
-                    <div
-                      key={customer._id}
-                      onClick={() => {
-                        setSelectedCustomer(customer);
-                        document.getElementById("customer-option").showModal();
-                      }}
-                      className={`${
-                        customer.lastFiveDays.at(-1) > 0
-                          ? "bg-primary/20 cursor-not-allowed"
-                          : "cursor-pointer bg-white/15"
-                      }`}
-                    >
-                      {/* ✅ Mobile Card View */}
-                      <div className="block md:hidden p-4 space-y-2">
-                        {/* Nama Customer */}
-                        <div>
-                          <p className="font-medium text-gray-900 break-words">
-                            {customer.Name || "Nama tidak tersedia"}
-                          </p>
-                          <p className="text-xs text-gray-500">
-                            No: {customer.No}
-                          </p>
-                        </div>
+                  {customerAround?.data?.map((customer) => {
+                    const visitDays = customer.lastSevenDays ?? [];
+                    const totalDays = visitDays.length;
+                    const today = new Date();
+                    today.setHours(0, 0, 0, 0);
+                    const formatter = new Intl.DateTimeFormat("id-ID", {
+                      weekday: "long",
+                    });
+                    const visitDayEntries = visitDays.map(
+                      (visitCount, index) => {
+                        const labelDate = new Date(today);
+                        const offset = totalDays - 1 - index;
+                        labelDate.setDate(labelDate.getDate() - offset);
+                        return {
+                          visitCount,
+                          label: formatter.format(labelDate),
+                        };
+                      }
+                    );
 
-                        {/* Jarak */}
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm font-medium text-gray-900">
-                            {customer.distanceFormatted}
-                          </span>
-                          {customer.distanceKm < 0.1 && (
-                            <span className="inline-flex items-center px-2 py-1 text-xs font-medium text-yellow-800 bg-yellow-100 rounded-full">
-                              <svg
-                                className="w-3 h-3 mr-1"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                              >
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  strokeWidth="2"
-                                  d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                                />
-                              </svg>
-                              Dekat
+                    return (
+                      <div
+                        key={customer._id}
+                        onClick={() => {
+                          setSelectedCustomer(customer);
+                          document
+                            .getElementById("customer-option")
+                            .showModal();
+                        }}
+                        className={`${
+                          visitDays.at(-1) > 0
+                            ? "bg-primary/20 cursor-not-allowed"
+                            : "cursor-pointer bg-white/15"
+                        }`}
+                      >
+                        {/* ✅ Mobile Card View */}
+                        <div className="block md:hidden p-4 space-y-2">
+                          {/* Nama Customer */}
+                          <div>
+                            <p className="font-medium text-gray-900 break-words">
+                              {customer.Name || "Nama tidak tersedia"}
+                            </p>
+                            <p className="text-xs text-gray-500">
+                              No: {customer.No}
+                            </p>
+                          </div>
+
+                          {/* Jarak */}
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm font-medium text-gray-900">
+                              {customer.distanceFormatted}
                             </span>
-                          )}
-                        </div>
-
-                        {/* Kunjungan */}
-                        <div className="flex items-center gap-2">
-                          {customer.lastFiveDays?.map((visitCount, index) => (
-                            <div
-                              key={index}
-                              className="flex flex-col items-center"
-                            >
-                              <div
-                                className={`w-8 h-8 rounded-sm flex items-center justify-center text-xs font-medium ${
-                                  visitCount > 0
-                                    ? "bg-blue-100 text-blue-800"
-                                    : "bg-gray-100 text-gray-500"
-                                }`}
-                              >
-                                {visitCount}
-                              </div>
-                              {new Intl.DateTimeFormat("id-ID", {
-                                weekday: "long",
-                              }).format(
-                                new Date(
-                                  Date.now() - (4 - index) * 24 * 60 * 60 * 1000
-                                )
-                              )}
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-
-                      {/* ✅ Desktop Table/Grid View */}
-                      <div className="hidden md:grid md:grid-cols-12 md:px-6 md:py-4 md:items-center">
-                        {/* Nama Customer */}
-                        <div className="col-span-4">
-                          <p className="font-medium text-gray-900 text-wrap">
-                            {customer.Name || "Nama tidak tersedia"}
-                          </p>
-                          <p className="text-xs text-gray-500">
-                            No: {customer.No}
-                          </p>
-                        </div>
-
-                        {/* Jarak */}
-                        <div className="col-span-3 flex items-center gap-2">
-                          <span className="text-sm font-medium text-gray-900">
-                            {customer.distanceFormatted}
-                          </span>
-                          {customer.distanceKm < 0.1 && (
-                            <span className="inline-flex items-center px-2 py-1 text-xs font-medium text-yellow-800 bg-yellow-100 rounded-full">
-                              <svg
-                                className="w-3 h-3 mr-1"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                              >
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  strokeWidth="2"
-                                  d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                                />
-                              </svg>
-                              Dekat
-                            </span>
-                          )}
-                        </div>
-
-                        {/* Kunjungan */}
-                        <div className="col-span-5 flex items-center gap-2">
-                          {customer.lastFiveDays?.map((visitCount, index) => (
-                            <div
-                              key={index}
-                              className="flex flex-col items-center"
-                            >
-                              <div
-                                className={`w-8 h-8 rounded-sm flex items-center justify-center text-xs font-medium ${
-                                  visitCount > 0
-                                    ? "bg-blue-100 text-blue-800"
-                                    : "bg-gray-100 text-gray-500"
-                                }`}
-                              >
-                                {visitCount}
-                              </div>
-                              <span className="text-primary-content mt-2">
-                                {new Intl.DateTimeFormat("id-ID", {
-                                  weekday: "long",
-                                }).format(
-                                  new Date(
-                                    Date.now() -
-                                      (4 - index) * 24 * 60 * 60 * 1000
-                                  )
-                                )}
+                            {customer.distanceKm < 0.1 && (
+                              <span className="inline-flex items-center px-2 py-1 text-xs font-medium text-yellow-800 bg-yellow-100 rounded-full">
+                                <svg
+                                  className="w-3 h-3 mr-1"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  viewBox="0 0 24 24"
+                                >
+                                  <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    strokeWidth="2"
+                                    d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                                  />
+                                </svg>
+                                Dekat
                               </span>
-                            </div>
-                          ))}
+                            )}
+                          </div>
+
+                          {/* Kunjungan */}
+                          <div className="flex items-center gap-2 overflow-x-auto">
+                            {visitDayEntries.map(
+                              ({ visitCount, label }, index) => (
+                                <div
+                                  key={`${label}-${index}`}
+                                  className="flex flex-col items-center"
+                                >
+                                  <div
+                                    className={`w-8 h-8 rounded-sm flex items-center justify-center text-xs font-medium ${
+                                      visitCount > 0
+                                        ? "bg-blue-100 text-blue-800"
+                                        : "bg-gray-100 text-gray-500"
+                                    }`}
+                                  >
+                                    {visitCount}
+                                  </div>
+                                  <span className="text-xs text-gray-500">
+                                    {label}
+                                  </span>
+                                </div>
+                              )
+                            )}
+                          </div>
+                        </div>
+
+                        {/* ✅ Desktop Table/Grid View */}
+                        <div className="hidden md:grid md:grid-cols-12 md:px-6 md:py-4 md:items-center">
+                          {/* Nama Customer */}
+                          <div className="col-span-4">
+                            <p className="font-medium text-gray-900 text-wrap">
+                              {customer.Name || "Nama tidak tersedia"}
+                            </p>
+                            <p className="text-xs text-gray-500">
+                              No: {customer.No}
+                            </p>
+                          </div>
+
+                          {/* Jarak */}
+                          <div className="col-span-3 flex items-center gap-2">
+                            <span className="text-sm font-medium text-gray-900">
+                              {customer.distanceFormatted}
+                            </span>
+                            {customer.distanceKm < 0.1 && (
+                              <span className="inline-flex items-center px-2 py-1 text-xs font-medium text-yellow-800 bg-yellow-100 rounded-full">
+                                <svg
+                                  className="w-3 h-3 mr-1"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  viewBox="0 0 24 24"
+                                >
+                                  <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    strokeWidth="2"
+                                    d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                                  />
+                                </svg>
+                                Dekat
+                              </span>
+                            )}
+                          </div>
+
+                          {/* Kunjungan */}
+                          <div className="col-span-5 flex items-center gap-2">
+                            {visitDayEntries.map(
+                              ({ visitCount, label }, index) => (
+                                <div
+                                  key={`${label}-${index}`}
+                                  className="flex flex-col items-center"
+                                >
+                                  <div
+                                    className={`w-8 h-8 rounded-sm flex items-center justify-center text-xs font-medium ${
+                                      visitCount > 0
+                                        ? "bg-blue-100 text-blue-800"
+                                        : "bg-gray-100 text-gray-500"
+                                    }`}
+                                  >
+                                    {visitCount}
+                                  </div>
+                                  <span className="text-primary-content mt-2">
+                                    {label}
+                                  </span>
+                                </div>
+                              )
+                            )}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             )}
@@ -870,7 +1005,7 @@ const Home = () => {
               <button
                 className="flex items-center justify-between p-4 rounded-lg border border-gray-200 hover:border-blue-500 hover:bg-blue-50 transition-all duration-200 group"
                 onClick={() => {
-                  if (selectedCustomer.lastFiveDays.at(-1) > 0) {
+                  if (selectedCustomer.lastSevenDays.at(-1) > 0) {
                     return toast.error(
                       "Customer Saat ini tidak perlu dikunjungi"
                     );

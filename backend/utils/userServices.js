@@ -47,7 +47,7 @@ export const userService = {
   // Find single user by ID
   async findById(id) {
     try {
-      const res = await client.get(`/findById/${id}`);
+      const res = await client.get(`/findById/${String(id)}`);
       return res.data;
     } catch (err) {
       throw err.response?.data || err;
@@ -56,6 +56,9 @@ export const userService = {
 
   // Find single user by username
   async findByUsername(username) {
+    if (!username) {
+      return null;
+    }
     try {
       const res = await client.get(`/findByUsername/${username}`);
       return res.data;

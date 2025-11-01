@@ -66,10 +66,11 @@
 [x] 5d terakhir harusnya 7d (all cust)
 [x] bisa booking: tanggal yg sama hanya 3 book/visit /customer bukan 1 perhari
 [x] page booking dengan klik row "mycustomer" untuk mencegah rebutan customer
-[x] import csv agenda
+[99%] import csv agenda
 [x] import csv target my customer
-[] gabungkan customer sekitar dengan customer telah di book, kasih tag untuk membedakan
-[20%] customer detail (logic per brand):
+[x] import csv target individu
+[x] tampilkan visit due today customer hasil book
+[20%] customer detail analytic (logic per brand):
 -history penjulan 3 bulan
 -top skus
 -terakhir order

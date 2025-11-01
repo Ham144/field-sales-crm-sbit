@@ -1,6 +1,8 @@
 import { Router } from "express";
 import Agenda from "../models/Agenda.model.js";
 import { userService } from "../utils/userServices.js";
+import { productService } from "../utils/productService.js";
+import { toISOStringFlexible } from "../utils/toISOstringFlexible.js";
 
 const router = Router();
 router.post("/create", async (req, res) => {
@@ -194,6 +196,78 @@ router.put("/update/:agendaId", async (req, res) => {
       success: false,
       message: "Terjadi kesalahan saat menyimpan agenda.",
       error: error.message,
+    });
+  }
+});
+
+router.post("/bulk-mutation", async (req, res) => {
+  const data = req.body;
+
+  if (!data?.length)
+    return res.status(400).json({ message: "Data tidak valid" });
+
+  try {
+    for (const item of data) {
+      const highlight = item[0];
+      const tanggal = item[1];
+      const assignedFor = item[2];
+      const productTawaran_No = item[3];
+      const productTawaran_targetQty = item[4];
+      const productWajib_No = item[5];
+      const productWajib_targetQty = item[6];
+      const todo = item[7];
+      const note = item[8];
+      const attachments = item[9];
+
+      const assignedForObj =
+        assignedFor && (await userService.findByUsername(assignedFor));
+      const productTawaranObj = productTawaran_No
+        ? await productService.findByNo(productTawaran_No).catch(() => {
+            throw Error(`Product ${productTawaran_No} tidak ditemukan`);
+          })
+        : null;
+
+      const productWajibObj = productWajib_No
+        ? await productService.findByNo(productWajib_No).catch(() => {
+            throw Error(`Product ${productWajib_No} tidak ditemukan`);
+          })
+        : null;
+
+      if (productTawaranObj) {
+        productTawaranObj.targetQty = productTawaran_targetQty;
+      }
+      if (productWajibObj) {
+        productWajibObj.targetQty = productWajib_targetQty;
+      }
+
+      await Agenda.updateOne(
+        { highlight: highlight, org: req.user.org },
+        {
+          $set: {
+            highlight: highlight && highlight,
+            tanggal: tanggal && toISOStringFlexible(tanggal),
+            assignedBy: req.user,
+            assignedFor: assignedForObj && assignedForObj,
+            productTawaran: productTawaranObj && productTawaranObj,
+            productWajib: productWajibObj && productWajibObj,
+            todo: {
+              task: todo,
+            },
+            note: note,
+            attachments: attachments,
+          },
+        },
+        { new: true, upsert: true }
+      );
+    }
+    return res.json({
+      message: "Bulk update mutation berhasil",
+    });
+  } catch (error) {
+    console.error("Error creating agenda:", error);
+    return res.status(500).json({
+      success: false,
+      message: error.message,
     });
   }
 });

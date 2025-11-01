@@ -60,7 +60,6 @@ export default function AgendaPage() {
     productTawaran_targetQty: "",
     productWajib_No: "",
     productWajib_targetQty: "",
-    productWajib: "",
     todo: "",
     note: "",
     attachments: "",
@@ -124,7 +123,8 @@ export default function AgendaPage() {
   } = useMutation({
     mutationKey: ["agenda"],
     mutationFn: async () => {
-      const res = await axiosInstance.post("/api/agenda/bulk", parsed);
+      const data = isFirstRowInclude ? parsed.slice(1) : parsed;
+      const res = await axiosInstance.post("/api/agenda/bulk-mutation", data);
       return res.data;
     },
     onError: (err) => {
@@ -1474,6 +1474,8 @@ export default function AgendaPage() {
         setMapping={setMapping}
         infos={[
           "highlight sebagai identifier utama, jika sama maka itu masih satu agenda",
+          `tanggal format "bebas"`,
+          "attachments itu buat link gambar jika perlu, kosongkan jika tidak perlu",
         ]}
       />
     </div>

@@ -4,7 +4,9 @@ import CustomerApi from "@/api/CustomerApi";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { searchAccount } from "@/api/authApi";
-import { Search, Plus, X, Users, Target } from "lucide-react";
+import { Search, Plus, X, Users, Target, Table } from "lucide-react";
+import BulkPaste from "@/components/BulkPaste";
+import axiosInstance from "@/api/axiosInstance";
 
 const MyCustomerManagePage = () => {
   const qc = useQueryClient();
@@ -21,6 +23,44 @@ const MyCustomerManagePage = () => {
   const [myCustomerPage, setMyCustomerPage] = useState(0);
   const [myCustomerSearch, setMyCustomerSearch] = useState("");
 
+  //bulk paste
+  const [myCustomerParsed, setCustomerParsed] = useState([]);
+  const [myCustomerMapping, setCustomerMapping] = useState({
+    highlight: "",
+    username: "",
+    interval: "",
+    startDate: "",
+    expiredAt: "",
+    target_customer_no: "",
+    target_customer_number: "",
+  });
+  const [isFirstRowInclude, setIsFirstRowInclude] = useState(false);
+  const {
+    mutateAsync: handleSubmitBulkData,
+    isPending: isPendingSubmitingData,
+  } = useMutation({
+    mutationKey: ["my-customers"],
+    mutationFn: async () => {
+      const data = isFirstRowInclude
+        ? myCustomerParsed?.slice(1)
+        : myCustomerParsed;
+      const res = await axiosInstance.post(
+        "/api/my-customer/bulk-mutation",
+        data
+      );
+      return res.data;
+    },
+    onSuccess: () => {
+      toast.success("Customer berhasil di-assign");
+      qc.invalidateQueries({ queryKey: ["my-customers"] });
+      setCustomerParsed([]);
+      document.getElementById("bulk_paste").close();
+    },
+    onError: (err) => {
+      toast.error(err?.response?.data?.message || "Terjadi kesalahan");
+    },
+  });
+
   // Query for accounts
   const { data: accounts } = useQuery({
     queryKey: ["all-accounts", userSearch],
@@ -28,7 +68,7 @@ const MyCustomerManagePage = () => {
   });
 
   // Query for customers
-  const { data: customerList, isLoading: isLoadingCustomers } = useQuery({
+  const { data: customerList } = useQuery({
     queryKey: ["customers", customerSearch],
     queryFn: async () => await CustomerApi.getAllCustomer(),
     enabled: customerSearch?.length > 1,
@@ -36,7 +76,7 @@ const MyCustomerManagePage = () => {
 
   // Query for my customer list
   const { data: myCustomerList, isLoading: isLoadingMyCustomers } = useQuery({
-    queryKey: ["my-customer-list", myCustomerPage, myCustomerSearch],
+    queryKey: ["my-customers", myCustomerPage, myCustomerSearch],
     queryFn: async () =>
       await myCustomerApi.getList({
         page: myCustomerPage,
@@ -478,13 +518,19 @@ const MyCustomerManagePage = () => {
 
         {/* My Customer List Section */}
         <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-          <div className="flex items-center gap-2 mb-4">
-            <div className="w-8 h-8 bg-green-100 rounded-lg flex items-center justify-center">
-              <Users className="h-4 w-4 text-green-600" />
-            </div>
+          <div className="flex items-center gap-2 mb-4 justify-between">
             <h3 className="font-semibold text-gray-800">
-              Daftar My Customer Assignment
+              My Customer Assigment
             </h3>
+            <button
+              onClick={() => {
+                document.getElementById("bulk_paste").showModal();
+              }}
+              className="flex items-center gap-2 px-6 py-2.5 bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600 text-white rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl font-semibold"
+            >
+              <Table size={18} />
+              Bulk Paste
+            </button>
           </div>
 
           {/* Search Input */}
@@ -729,6 +775,21 @@ const MyCustomerManagePage = () => {
           )}
         </div>
       </div>
+
+      <BulkPaste
+        handleSubmitData={handleSubmitBulkData}
+        infos={[
+          `Opsi untuk interval adalaah berikut : "day", "week", "month", "year", "forever"`,
+        ]}
+        isFirstRowInclude={isFirstRowInclude}
+        isPendingSubmitingData={isPendingSubmitingData}
+        mapping={myCustomerMapping}
+        parsed={myCustomerParsed}
+        setIsFirstRowInclude={setIsFirstRowInclude}
+        setMapping={setCustomerMapping}
+        setParsed={setCustomerParsed}
+        key={"bulk_paste"}
+      />
     </div>
   );
 };

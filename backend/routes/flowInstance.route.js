@@ -14,6 +14,7 @@ import salesOrderService from "../utils/sendSalesOrderService.js";
 import safeGet from "../utils/safeGetUtil.js";
 import checkSameCustomerAgain from "../utils/checkSameCustomerAgain.js";
 import Vendor from "../models/Vendor.model.js";
+import CustomerVisitBook from "../models/CustomerVisitBook.model.js";
 
 const router = Router();
 
@@ -427,8 +428,6 @@ router.put("/edit/:instanceId", async (req, res) => {
           flowInstance.overallStatus === "in-progress" &&
           template.noApprovalNeeded;
 
-        console.log(noApprovalNeeded);
-
         if (normalizedRows.length > 0 && noApprovalNeeded) {
           const customerNo = flowInstance?.customer?.No;
           if (customerNo) {
@@ -522,6 +521,23 @@ router.put("/edit/:instanceId", async (req, res) => {
         }
       } else {
         flowInstance.overallStatus = "completed";
+
+        // normalize target date to UTC day [00:00Z, next 00:00Z)
+        const today = new Date();
+        const targetDate = new Date(today);
+        const nextDay = new Date(today);
+        nextDay.setUTCDate(nextDay.getUTCDate() + 1);
+
+        await CustomerVisitBook.updateOne(
+          {
+            username: req.user.username,
+            customer: flowInstance.customer._id,
+            visitDate: { $gte: targetDate, $lt: nextDay },
+          },
+          {
+            isVisited: true,
+          }
+        );
       }
     }
 

@@ -2,6 +2,7 @@ import { Router } from "express";
 import IndividuTarget from "../models/IndividuTarget.model.js";
 import FlowInstance from "../models/FlowInstance.model.js";
 import { userService } from "../utils/userServices.js";
+import { toISOStringFlexible } from "../utils/toISOstringFlexible.js";
 
 const router = Router();
 
@@ -210,7 +211,9 @@ router.get("/all", async (req, res) => {
 
     if (searchKey) {
       //konversi username to userId
+
       const userRaw = await userService.findByUsername(searchKey);
+
       const userIds = userRaw?.map((user) => user._id) || [];
       if (userIds?.length) {
         query.userId = { $in: userIds };
@@ -239,7 +242,8 @@ router.get("/all", async (req, res) => {
 
     //ambilkan nama
     for (const target of individuTargets) {
-      const user = await userService.findById(target.userId);
+      if (!target?.userId) continue;
+      const user = await userService.findById(target?.userId);
       target.username = user?.username;
     }
 
@@ -255,6 +259,62 @@ router.get("/all", async (req, res) => {
     });
   } catch (error) {
     return res.status(400).json({ message: error.message });
+  }
+});
+
+router.post("/bulk-mutation", async (req, res) => {
+  const data = req.body;
+  try {
+    for (const item of data) {
+      const username = item[0];
+      const expiredAt = item[1];
+      const interval = item[2];
+      const mode = item[3];
+      const targetNumber = item[4];
+
+      const userObj = await userService
+        .findByUsername(username)
+        .catch((err) => {
+          throw new Error(`User tidak ditemukan dengan username ${username}`);
+        });
+
+      if (!userObj) {
+        throw "user tidak ditemukan dengan username " + username;
+      }
+
+      if (!mode) {
+        throw "mode required for user " + username;
+      }
+
+      if (!targetNumber) throw "targetNumber required for user " + username;
+
+      await IndividuTarget.updateOne(
+        {
+          userId: userObj._id,
+          org: req.user?.org,
+        },
+        {
+          $set: {
+            targetNumber: targetNumber,
+            interval: interval,
+            mode: mode,
+            expiredAt: expiredAt
+              ? toISOStringFlexible(expiredAt)
+              : new Date() + 30 * 24 * 60 * 60 * 60 * 1000, // 90 days
+          },
+        },
+        {
+          upsert: true,
+          new: true,
+        }
+      );
+    }
+    return res.status(200).json({ message: "success" });
+  } catch (error) {
+    console.log(error);
+    return res.status(500).json({
+      message: error.message,
+    });
   }
 });
 
