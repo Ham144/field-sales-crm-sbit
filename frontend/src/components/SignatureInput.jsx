@@ -24,8 +24,6 @@ const SignatureInput = ({
     height: 0,
   });
 
-  console.log(statuses[currentStatusIndex]);
-
   const existingSignature = isRequirementInput
     ? statuses[currentStatusIndex]?.requirementsData?.[input._id]
     : requestData[input._id];

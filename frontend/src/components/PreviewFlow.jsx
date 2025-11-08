@@ -54,9 +54,6 @@ export default function PreviewFlow({
   const putOrderFoundIndex = jsonFlow?.request?.findIndex(
     (r) => r.tipe === "putOrder"
   );
-  if (putOrderFoundIndex !== -1) {
-    console.log("ada requestData tipe putOrder");
-  }
 
   const flatInputs = jsonFlow
     ? [

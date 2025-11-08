@@ -1,0 +1,60 @@
+name: Deploy to Production (Local Ubuntu)
+
+on:
+  push:
+    branches:
+      - master
+
+jobs:
+  deploy:
+    runs-on: self-hosted
+
+    # pastikan sudah terinstall di server tujuan :
+    # - nodejs
+    # - pnpm atau npm based on dev
+    # - pm2 dan sudah setup
+    # - git
+    # - mongo
+    # - nginx dan sudah setup
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Deploy and Restart App
+        run: |
+          echo "🚀 Mulai deploy di self-hosted runner..."
+          export PATH=$PATH:/home/ham/.nvm/versions/node/v22.16.0/bin
+
+          which node || echo "❌ Node not found"
+          which npm || echo "❌ npm not found"
+
+          cd /home/ham
+
+          mkdir -p ~/.ssh
+          ssh-keyscan github.com >> ~/.ssh/known_hosts
+
+          echo "🔁 Menarik update dari master..."
+          git reset --hard
+          git clone https://github.com/Ham144/tenth.git /home/ham
+
+          cd /home/ham/tenth || { echo "❌ Folder project tidak ditemukan"; exit 1; }
+
+
+          echo "📂 Cek struktur folder:"
+          ls -la
+
+          echo "🧱 Build frontend..."
+          cd frontend
+          npm install --no-frozen-lockfile
+          npm run build
+          cp -r dist/* /var/www/html/
+
+          echo "⚙️ Build backend..."
+          cd ../backend
+          rm -rf node_modules
+          npm install
+
+          echo "♻️ Restart PM2..."
+          pm2 restart all
+
+          echo "✅ Deploy sukses!"

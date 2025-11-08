@@ -210,6 +210,18 @@ export default function FlowEditing() {
       setFlow();
       const temporaryFlow = JSON.parse(localStorage.getItem("temporaryFlow"));
       if (temporaryFlow && typeof temporaryFlow === "object") {
+        // Normalisasi allowedSpecificUserToRequest ke array string ID
+        if (temporaryFlow.allowedSpecificUserToRequest?.length > 0) {
+          temporaryFlow.allowedSpecificUserToRequest =
+            temporaryFlow.allowedSpecificUserToRequest.map((item) => {
+              // Jika item adalah objek, ambil _id-nya
+              if (typeof item === "object" && item._id) {
+                return item._id.toString();
+              }
+              // Jika sudah string, kembalikan langsung
+              return item.toString();
+            });
+        }
         setFlow(temporaryFlow);
       }
     }
@@ -354,9 +366,9 @@ export default function FlowEditing() {
                               .toLowerCase()
                               .includes(searchTerm.toLowerCase())
                           )
-                          ?.map((user) => (
+                          ?.map((user, i) => (
                             <label
-                              key={user._id}
+                              key={i}
                               className="flex items-center justify-between p-3 hover:bg-gray-50 transition-colors border-b last:border-b-0"
                             >
                               <div className="flex items-center space-x-3">
@@ -373,25 +385,46 @@ export default function FlowEditing() {
                               </div>
                               <input
                                 type="checkbox"
-                                checked={flow?.allowedSpecificUserToRequest
-                                  ?.map((u) => u._id.toString())
-                                  .includes(user._id.toString())}
+                                key={user._id}
+                                checked={
+                                  Array.isArray(
+                                    flow?.allowedSpecificUserToRequest
+                                  ) &&
+                                  flow.allowedSpecificUserToRequest.some(
+                                    (item) =>
+                                      (typeof item === "object" &&
+                                        item?._id?.toString() ===
+                                          user._id?.toString()) ||
+                                      item?.toString() === user._id?.toString()
+                                  )
+                                }
                                 onChange={() => {
-                                  setFlow((prevFlow) => ({
-                                    ...prevFlow,
-                                    allowedSpecificUserToRequest:
-                                      prevFlow?.allowedSpecificUserToRequest?.includes(
-                                        user._id.toString()
-                                      )
-                                        ? prevFlow?.allowedSpecificUserToRequest?.filter(
-                                            (id) => id !== user._id.toString()
+                                  setFlow((prevFlow) => {
+                                    const userId = user._id.toString();
+                                    const currentList =
+                                      prevFlow?.allowedSpecificUserToRequest ||
+                                      [];
+
+                                    // Normalisasi array ke string ID untuk perbandingan
+                                    const normalizedList = currentList.map(
+                                      (item) =>
+                                        typeof item === "object" && item?._id
+                                          ? item._id.toString()
+                                          : item?.toString()
+                                    );
+
+                                    const isIncluded =
+                                      normalizedList.includes(userId);
+
+                                    return {
+                                      ...prevFlow,
+                                      allowedSpecificUserToRequest: isIncluded
+                                        ? normalizedList.filter(
+                                            (id) => id !== userId
                                           )
-                                        : [
-                                            ...(prevFlow?.allowedSpecificUserToRequest ||
-                                              []),
-                                            user._id.toString(),
-                                          ],
-                                  }));
+                                        : [...normalizedList, userId],
+                                    };
+                                  });
                                 }}
                                 className="checkbox checkbox-primary"
                               />

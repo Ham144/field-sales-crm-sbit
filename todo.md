@@ -1,4 +1,5 @@
-    [x] add: tabel customer dan koordinasi
+start: 15-sept-2025
+[x] add: tabel customer dan koordinasi
 
 [x] add: bulk upload data customer untuk update koordinasi
 [x] add: generate QRcode terenkripsi
