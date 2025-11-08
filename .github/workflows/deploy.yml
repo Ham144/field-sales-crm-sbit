@@ -55,6 +55,6 @@ jobs:
           npm install
 
           echo "♻️ Restart PM2..."
-          pm2 restart all
+          pm2 restart backend
 
           echo "✅ Deploy sukses!"
