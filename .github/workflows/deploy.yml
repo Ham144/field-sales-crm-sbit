@@ -39,7 +39,6 @@ jobs:
 
           cd /home/ham/tenth || { echo "❌ Folder project tidak ditemukan"; exit 1; }
 
-
           echo "📂 Cek struktur folder:"
           ls -la
 
