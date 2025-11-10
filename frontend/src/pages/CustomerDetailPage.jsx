@@ -1,7 +1,7 @@
 "use client";
 import CustomerApi from "@/api/CustomerApi";
 import Koordinat from "@/components/Koordinat";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, useMemo } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
@@ -16,67 +16,24 @@ import {
   TrendingUp,
   ShoppingCart,
   Calendar,
+  Plus,
 } from "lucide-react";
 import { toast } from "sonner";
+import UploadImageArea from "@/components/UploadImageArea";
+import FileApi from "@/api/fileApi";
+import ZoomableImage from "@/components/ZoomableImage";
 
 const CustomerDetailPage = () => {
   const { no } = useParams();
   const [activeTab, setActiveTab] = useState("map");
   const navigate = useNavigate();
-
-  // Helper function to format image data (now backend returns array directly)
-  const formatImageData = (galleryData) => {
-    if (!galleryData?.data || !Array.isArray(galleryData.data)) return [];
-
-    return galleryData.data.map((image, index) => ({
-      src: image.src,
-      title: image.title,
-      flowInstanceTitle: image.flowInstanceTitle,
-      statusTitle: image.statusTitle,
-      createdAt: image.createdAt,
-      timeClockIn: image.timeClockIn,
-      id: `${image.flowInstanceTitle}-${index}`,
-    }));
-  };
-
-  // Helper function to check if string is base64
-  const isBase64 = (str) => {
-    try {
-      return btoa(atob(str)) === str;
-    } catch (err) {
-      return false;
-    }
-  };
-
-  // Helper function to format image src
-  const formatImageSrc = (src) => {
-    if (!src) return "";
-
-    // If it's already a data URL or HTTP URL, return as is
-    if (
-      src.startsWith("http://") ||
-      src.startsWith("https://") ||
-      src.startsWith("data:")
-    ) {
-      return src;
-    }
-
-    // If it looks like base64, add data URL prefix
-    if (isBase64(src)) {
-      return `data:image/jpeg;base64,${src}`;
-    }
-
-    // Otherwise, assume it's a file path or URL
-    return src;
-  };
-
-  // laporan
-  // laporan (diambil dari customer detail, jadi tidak perlu query terpisah)
+  const [tempCustomerKondisi, setTempCustomerKondisi] = useState("");
 
   const { data: CustomerDetail, isPending: isPendingCustomer } = useQuery({
     queryFn: () => CustomerApi.getCustomerDetailInfo(no),
     queryKey: ["getCustomerByNo", no],
   });
+  const queryClient = useQueryClient();
 
   const [galleryPage, setGalleryPage] = useState(1);
   const { data: customerGallery } = useQuery({
@@ -84,6 +41,51 @@ const CustomerDetailPage = () => {
     queryFn: async () =>
       await CustomerApi.customerGallery({ No: no, page: galleryPage }),
     enabled: activeTab == "gallery",
+  });
+
+  const { mutateAsync: handleUploadImage } = useMutation({
+    mutationKey: ["upload-customer-gallery"],
+    mutationFn: async (body) => {
+      const formData = new FormData();
+      formData.append("file", body.file);
+      const uploadResult = await FileApi.uploadImage(formData);
+      if (!uploadResult?.url) {
+        return toast.error("Gagal mengupload gambar");
+      }
+      const res = await CustomerApi.registerNewGallery({
+        url: uploadResult.url,
+        title: body.title,
+        No: CustomerDetail?.customerData?.No,
+      });
+      toast.success(res?.response?.data?.message || "Berhasil");
+      return res;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries(["customer-gallery"]);
+    },
+    onError: (err) => {
+      toast.error(err?.response?.data?.message || "Gagal mengupload gambar");
+    },
+  });
+
+  const { mutateAsync: handleAddCustomKondisi } = useMutation({
+    mutationKey: ["getCustomerByNo", no],
+    mutationFn: async () => {
+      const res = await CustomerApi.laporanPush({
+        No: no,
+        laporan: tempCustomerKondisi,
+      });
+      return res;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries(["getCustomerByNo", no]);
+      toast.success("Berhasil menambhak kondisi custom");
+      document.getElementById("custom-laporan-create").close();
+      setTempCustomerKondisi("");
+    },
+    onError: (_) => {
+      toast.error("gagal membuat kondisi custom");
+    },
   });
 
   const { data: historySoCustomer } = useQuery({
@@ -440,23 +442,36 @@ const CustomerDetailPage = () => {
       case "report":
         return (
           <div className="p-4">
-            <h3 className="text-lg font-semibold text-gray-800 mb-4 text-center">
-              Laporan Kondisi Toko
-            </h3>
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-semibold text-gray-800 mb-4 text-center">
+                Laporan Kondisi Toko
+              </h3>
+              <button
+                onClick={() =>
+                  document.getElementById("custom-laporan-create").showModal()
+                }
+                className="btn btn-sm"
+              >
+                <Plus />
+              </button>
+            </div>
 
             <div className="space-y-2 max-w-2xl mx-auto">
-              {[
-                "Toko sedang renovasi",
-                "Toko pindah lokasi",
-                "Toko ganti nama",
-                "Toko sementara tutup",
-                "Toko tutup permanen",
-                "Alamat toko tidak valid",
-                "Toko tidak ditemukan di lokasi",
-                "Toko tidak menerima kunjungan sales",
-                "Pemilik sudah ganti orang / manajemen baru",
-                "Toko duplikat (terdaftar dua kali di sistem)",
-              ].map((item) => (
+              {Array.from(
+                new Set([
+                  ...(CustomerDetail?.customerData?.kondisiToko || []),
+                  "Toko sedang renovasi",
+                  "Toko pindah lokasi",
+                  "Toko ganti nama",
+                  "Toko sementara tutup",
+                  "Toko tutup permanen",
+                  "Alamat toko tidak valid",
+                  "Toko tidak ditemukan di lokasi",
+                  "Toko tidak menerima kunjungan sales",
+                  "Pemilik sudah ganti orang / manajemen baru",
+                  "Toko duplikat (terdaftar dua kali di sistem)",
+                ])
+              ).map((item) => (
                 <button
                   onClick={async () => {
                     await CustomerApi.laporanPush({
@@ -465,9 +480,7 @@ const CustomerDetailPage = () => {
                     }).then((res) => {
                       if (res.message == "success") {
                         toast.message("berhasil menambahkan laporan");
-                        setTimeout(() => {
-                          window.location.reload();
-                        }, 2000);
+                        queryClient.invalidateQueries(["getCustomerByNo", no]);
                       } else {
                         console.log(res);
                         toast.error(res.message);
@@ -510,83 +523,66 @@ const CustomerDetailPage = () => {
         );
 
       case "gallery":
-        const galleryImages = customerGallery
-          ? formatImageData(customerGallery)
-          : [];
-
         return (
           <div className="p-4">
-            <h3 className="text-lg font-semibold mb-4 text-center">
-              Gallery Customer
-            </h3>
-            {galleryImages.length > 0 ? (
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                {galleryImages.map((image) => (
-                  <div key={image.id} className="relative group">
-                    <img
-                      src={formatImageSrc(image.src) || "/placeholder.svg"}
-                      alt={image.title}
-                      className="w-full h-32 object-cover rounded-lg shadow-md hover:shadow-lg transition-shadow cursor-pointer"
-                      onError={(e) => {
-                        e.target.src =
-                          "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSIjZjNmNGY2Ii8+PHRleHQgeD0iNTAlIiB5PSI1MCUiIGZvbnQtZmFtaWx5PSJBcmlhbCIgZm9udC1zaXplPSIxNCIgZmlsbD0iIzZiOGEwZCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZHk9Ii4zZW0iPkltYWdlIE5vdCBGb3VuZDwvdGV4dD48L3N2Zz4=";
-                        e.target.alt = "Image not found";
-                      }}
-                      onClick={() => {
-                        const newWindow = window.open();
-                        newWindow.document.write(`
-                            <html>
-                              <head><title>${image.title}</title></head>
-                              <body style="margin:0;padding:20px;background:#f3f4f6;display:flex;justify-content:center;align-items:center;min-height:100vh;">
-                                <div style="text-align:center;">
-                                  <img src="${formatImageSrc(
-                                    image.src
-                                  )}" style="max-width:100%;max-height:80vh;object-fit:contain;border-radius:8px;box-shadow:0 10px 25px rgba(0,0,0,0.2);" alt="${
-                          image.title
-                        }">
-                                  <div style="margin-top:20px;color:#6b7280;font-size:14px;">
-                                    <div><strong>${image.title}</strong></div>
-                                    <div>${image.flowInstanceTitle}</div>
-                                    <div>${image.statusTitle}</div>
-                                    ${
-                                      image.createdAt
-                                        ? `<div>${new Date(
-                                            image.createdAt
-                                          ).toLocaleDateString()}</div>`
-                                        : ""
-                                    }
-                                  </div>
-                                </div>
-                              </body>
-                            </html>
-                          `);
-                      }}
+            <div className="flex items-center flex-wrap justify-between mb-4">
+              <h3 className="text-lg  font-semibold text-center">
+                Gallery Customer
+              </h3>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() =>
+                    galleryPage > 1 && setGalleryPage(galleryPage - 1)
+                  }
+                  className="btn btn-outline btn-sm"
+                >
+                  Prev
+                </button>
+                <button
+                  onClick={() =>
+                    galleryPage < customerGallery?.total &&
+                    setGalleryPage(galleryPage + 1)
+                  }
+                  className="btn btn-outline btn-sm"
+                >
+                  Next
+                </button>
+                <button
+                  onClick={() =>
+                    document.getElementById("upload-image-area").showModal()
+                  }
+                  className="btn btn-square p-1 btn-sm"
+                >
+                  <Plus size={16} />
+                </button>
+              </div>
+            </div>
+
+            <div className="grid md:grid-cols-3 grid-cols-1">
+              {customerGallery?.length > 0 ? (
+                customerGallery.map((image) => (
+                  <div key={image._id} className="relative group">
+                    <ZoomableImage
+                      src={image.url} // langsung aja, gak perlu formatImageSrc
+                      className="max-h-20"
                     />
                     <div className="absolute bottom-0 left-0 right-0 bg-black bg-opacity-70 text-white text-xs p-2 rounded-b-lg opacity-0 group-hover:opacity-100 transition-opacity">
                       <div className="font-medium">{image.title}</div>
-                      <div className="text-xs opacity-80">
-                        {image.flowInstanceTitle}
-                      </div>
-                      {image.createdAt && (
-                        <div className="text-xs opacity-60">
-                          {new Date(image.createdAt).toLocaleDateString()}
-                        </div>
-                      )}
                     </div>
                   </div>
-                ))}
-              </div>
-            ) : (
-              <div className="text-center py-12">
-                <ImageIcon className="w-16 h-16 mx-auto text-gray-400 mb-4" />
-                <h3 className="text-lg font-semibold mb-2 text-gray-600">
-                  Belum Ada Gambar
-                </h3>
-                <p className="text-gray-500">
-                  Customer ini belum memiliki gambar dalam galeri
-                </p>
-              </div>
-            )}
+                ))
+              ) : (
+                <div className="text-center py-12">
+                  <ImageIcon className="w-16 h-16 mx-auto text-gray-400 mb-4" />
+                  <h3 className="text-lg font-semibold mb-2 text-gray-600">
+                    Belum Ada Gambar
+                  </h3>
+                  <p className="text-gray-500">
+                    Customer ini belum memiliki gambar dalam galeri
+                  </p>
+                </div>
+              )}
+            </div>
           </div>
         );
       default:
@@ -607,15 +603,14 @@ const CustomerDetailPage = () => {
             <button onClick={() => navigate(-1)} className="btn btn-ghost">
               <ArrowLeft className="w-5 h-5" />
             </button>
-            <div className="flex-1 text-center">
-              <h2 className="text-2xl font-bold text-gray-900">
+            <div className="flex-1 md:text-center">
+              <h2 className="md:text-2xl font-bold text-gray-900">
                 {CustomerDetail?.customerData?.Name}
               </h2>
               <p className="text-sm text-gray-500 mt-1">
                 Customer No: {CustomerDetail?.customerData?.No}
               </p>
             </div>
-            <div className="w-10"></div>
           </div>
         </div>
       </div>
@@ -695,6 +690,43 @@ const CustomerDetailPage = () => {
       <div className="bg-white p-4 rounded-xl shadow-md border border-gray-100 min-h-[400px]">
         {renderTabContent()}
       </div>
+      <UploadImageArea
+        key={"upload-image-area"}
+        handleUploadImage={handleUploadImage}
+      />
+      <dialog id="custom-laporan-create" className="modal">
+        <div className="modal-box">
+          <h3 className="font-bold text-lg">
+            Isi kondisi custom untuk toko ini
+          </h3>
+          <input
+            value={tempCustomerKondisi}
+            onChange={(e) => setTempCustomerKondisi(e.target.value)}
+            type="text"
+            placeholder=""
+            className="input input-bordered w-full"
+          />
+          <div className="modal-action">
+            <button
+              type="button"
+              onClick={() => {
+                setTempCustomerKondisi("");
+                document.getElementById("custom-laporan-create").close();
+              }}
+              className="btn"
+            >
+              Close
+            </button>
+            <button
+              type="button"
+              onClick={handleAddCustomKondisi}
+              className="btn"
+            >
+              Buat
+            </button>
+          </div>
+        </div>
+      </dialog>
     </div>
   );
 };

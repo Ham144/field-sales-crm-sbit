@@ -32,7 +32,8 @@ const customerWithCoordinatesSchema = new mongoose.Schema(
     kondisiToko: {
       type: [String],
       default: "normal",
-    }
+    },
+    galleries: [{ title: String, url: String }],
   },
   { timestamps: true }
 );

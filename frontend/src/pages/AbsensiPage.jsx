@@ -8,18 +8,20 @@ import flowInstanceApi from "@/api/flowInstanceApi";
 import { toast } from "sonner";
 import CustomerApi from "@/api/CustomerApi";
 import {
-  ClockArrowUpIcon,
+  Clock,
   Search,
-  WarehouseIcon,
-  CameraIcon,
-  MapPinIcon,
+  Building,
+  Camera,
+  MapPin,
   RefreshCw,
+  User,
   CheckCircle,
+  QrCode,
   AlertCircle,
-  QrCodeIcon,
+  SearchIcon,
+  ChevronRight,
 } from "lucide-react";
 import Koordinat from "@/components/Koordinat";
-import { IconQuestionMark } from "@tabler/icons-react";
 
 const AbsensiPage = () => {
   const { id: flowTemplateId } = useParams();
@@ -48,7 +50,7 @@ const AbsensiPage = () => {
   };
 
   // Query untuk customer list
-  const { data: customerList, isPending: isPendingCustomerList } = useQuery({
+  const { data: customerList, isLoading: isPendingCustomerList } = useQuery({
     queryKey: ["customers", searchKey],
     queryFn: async () => {
       if (searchKey?.length < 2) return [];
@@ -264,215 +266,213 @@ const AbsensiPage = () => {
   }, [customer]);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br backdrop container mx-auto max-md:px-3 pb-20">
-      <div className="max-w-6xl mx-auto p-3">
-        {/* Header */}
-        <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-primary mb-2">
-            Absensi Kunjungan
-          </h1>
-          <p className="text-gray-600">
-            Silakan lakukan absensi sebelum melanjutkan ke form kunjungan
-          </p>
-        </div>
-
+    <div className="container mx-auto ">
+      <div className="max-w-6xl mx-auto p-4 md:p-6">
         <div
-          className={`grid grid-cols-1 ${
-            !selectedCustomer ? "grid-cols-1" : "md:grid-cols-2"
-          } gap-6`}
+          className={`space-y-6 ${
+            selectedCustomer
+              ? "md:grid md:grid-cols-2 md:gap-6 md:space-y-0"
+              : ""
+          }`}
         >
-          {/* Left Column - Customer Selection */}
-          <div className="space-y-6 w-full ">
-            {/* Customer Selection */}
-            <div className="bg-white rounded-xl shadow-lg p-6">
-              <div className="flex items-center justify-between gap-3 mb-4">
-                <div className="flex items-center ">
-                  <div className="p-2 bg-blue-100 rounded-lg">
-                    <Search className="text-blue-600" size={24} />
+          {/* Customer Selection - Mobile First */}
+          <div className="space-y-4">
+            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 md:p-6">
+              {/* Header dengan Scan QR */}
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-2">
+                  <div className="p-2 bg-blue-50 rounded-lg">
+                    <Search className="w-5 h-5 text-blue-600" />
                   </div>
-                  <h2 className="text-xl font-semibold text-gray-800 ml-2">
+                  <h2 className="text-lg md:text-xl font-semibold text-gray-800">
                     Pilih Customer
                   </h2>
                 </div>
-                <button className="btn bg-primary" onClick={handleScanQR}>
-                  <label className="flex items-center">
-                    <QrCodeIcon className="mr-2" />
-                    Scan QR
-                  </label>
+                <button
+                  onClick={handleScanQR}
+                  className="btn btn-primary btn-sm md:btn-md gap-2 px-3 md:px-4"
+                >
+                  <QrCode className="w-4 h-4" />
+                  <span className="hidden md:inline">Scan QR</span>
                 </button>
               </div>
+
+              {/* Search Input */}
               <div className="relative mb-4">
-                <Search
-                  className="absolute left-3 top-3.5 text-gray-400"
-                  size={20}
-                />
+                <SearchIcon className="absolute left-3 top-3.5 text-gray-400 w-4 h-4" />
                 <input
                   type="text"
                   onChange={(e) => setSearchKey(e.target.value)}
                   value={searchKey}
-                  placeholder="Cari berdasarkan nama atau nomor customer"
-                  className="pl-10 pr-4 py-3 w-full border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-300 focus:border-blue-400 transition-colors"
+                  placeholder="Cari customer..."
+                  className="pl-10 pr-4 py-3 w-full border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm md:text-base"
                 />
               </div>
+
               {/* Customer Results */}
               <div className="max-h-80 overflow-y-auto">
                 {isPendingCustomerList ? (
-                  <div className="text-center py-8">
-                    <p className="mt-2 text-gray-500">
-                      Cari dengan No Customer atau Nama
-                    </p>
+                  <div className="text-center py-6">
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500 mx-auto mb-2"></div>
+                    <p className="text-gray-500 text-sm">Memuat customer...</p>
                   </div>
                 ) : customerList?.data && customerList.data.length > 0 ? (
-                  <div className="grid gap-3">
+                  <div className="space-y-2">
                     {customerList.data.map((customer) => (
                       <div
                         key={customer._id}
-                        className={`p-4 rounded-lg border cursor-pointer transition-colors ${
+                        className={`p-3 rounded-lg border-2 cursor-pointer transition-all ${
                           selectedCustomer?._id === customer._id
-                            ? "bg-blue-50 border-blue-300"
-                            : "bg-gray-50 border-gray-200 hover:bg-blue-50"
+                            ? "bg-blue-50 border-blue-500 shadow-sm"
+                            : "bg-gray-50 border-gray-200 hover:border-blue-300 hover:bg-blue-25"
                         }`}
                         onClick={() => {
-                          // if (customer.visited) {
-                          //   toast.error("telah di kunjungi hari ini")
-                          //   return;
-                          // }
                           setSelectedCustomer(customer);
                           setSearchKey("");
                         }}
                       >
                         <div className="flex items-center gap-3">
-                          <div className="p-2 bg-blue-100 rounded-lg">
-                            <WarehouseIcon
-                              className="text-blue-600"
-                              size={20}
-                            />
+                          <div className="p-2 bg-blue-100 rounded-lg flex-shrink-0">
+                            <Building className="w-4 h-4 text-blue-600" />
                           </div>
-                          <div className="flex-1">
-                            <h3 className="font-semibold text-gray-900">
-                              {customer.Name}{" "}
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2 mb-1">
+                              <h3 className="font-semibold text-gray-900 text-sm truncate">
+                                {customer.Name}
+                              </h3>
                               {customer?.visited && (
-                                <span className="text-green-500 text-sm">
-                                  {" "}
-                                  (hari ini sudah)
+                                <span className="bg-green-100 text-green-700 px-2 py-1 rounded-full text-xs font-medium">
+                                  Sudah dikunjungi
                                 </span>
                               )}
-                            </h3>
+                            </div>
                             {customer?.kondisiToko?.length > 0 && (
-                              <p className="text-sm text-gray-500">
-                                Laporan: {customer?.kondisiToko?.join(", ")}
+                              <p className="text-xs text-gray-500 truncate mb-1">
+                                {customer.kondisiToko.join(", ")}
                               </p>
                             )}
-                            <p className="text-sm text-gray-500">
+                            <p className="text-xs text-gray-500">
                               No: {customer.No}
                             </p>
                           </div>
+                          <ChevronRight className="w-4 h-4 text-gray-400 flex-shrink-0" />
                         </div>
                       </div>
                     ))}
                   </div>
                 ) : searchKey ? (
-                  <div className="text-center py-8 text-gray-500">
-                    <Search size={48} className="opacity-30 mx-auto mb-3" />
-                    <p>Tidak ada customer ditemukan untuk "{searchKey}"</p>
+                  <div className="text-center py-8">
+                    <Search className="w-12 h-12 text-gray-300 mx-auto mb-3" />
+                    <p className="text-gray-500 text-sm">
+                      Tidak ada customer ditemukan
+                    </p>
+                    <p className="text-gray-400 text-xs mt-1">"{searchKey}"</p>
                   </div>
                 ) : (
-                  <div className="text-center py-8 text-gray-400">
-                    <div className="bg-blue-50 p-4 rounded-full w-fit mx-auto mb-4">
-                      <Search size={36} className="text-blue-300" />
+                  <div className="text-center py-8">
+                    <div className="w-16 h-16 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-3">
+                      <Search className="w-8 h-8 text-blue-300" />
                     </div>
-                    <p>Gunakan kolom pencarian untuk menemukan customer</p>
+                    <p className="text-gray-500 text-sm">
+                      Cari customer untuk memulai
+                    </p>
                   </div>
                 )}
               </div>
+
+              {/* QR Scanner */}
               {isScanning && (
-                <div className="mt-3">
+                <div className="mt-4 p-4 bg-gray-50 rounded-xl border">
                   <video
                     ref={videoRef}
-                    className="mx-auto h-96 w-96 rounded-lg border"
+                    className="w-full h-64 md:h-80 rounded-lg border"
                     muted
                     playsInline
                   ></video>
-                  <div className="flex gap-2 mt-2">
-                    <button
-                      className="btn w-full btn-outline btn-sm"
-                      onClick={() => {
-                        setIsScanning(false);
-                        stopStream();
-                      }}
-                    >
-                      Berhenti
-                    </button>
-                  </div>
+                  <button
+                    className="btn btn-outline btn-sm w-full mt-3"
+                    onClick={() => {
+                      setIsScanning(false);
+                      stopStream();
+                    }}
+                  >
+                    Berhenti Scan
+                  </button>
                 </div>
               )}
+
               {/* Selected Customer Preview */}
               {selectedCustomer && (
-                <div className="bg-gradient-to-r from-green-50 to-blue-50 p-5 rounded-xl shadow-md border border-green-200">
-                  <div className="flex items-center gap-3 mb-4">
-                    <div className="p-2 bg-green-100 rounded-lg">
-                      <WarehouseIcon className="text-green-600" size={20} />
-                    </div>
-                    <div className="flex  items-center justify-between w-full">
-                      <h3 className="text-lg font-semibold flex  text-gray-800">
+                <div className="mt-4 bg-gradient-to-r from-blue-50 to-cyan-50 rounded-xl border border-blue-200 p-4">
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="flex items-center gap-2">
+                      <div className="p-2 bg-blue-100 rounded-lg">
+                        <User className="w-4 h-4 text-blue-600" />
+                      </div>
+                      <h3 className="font-semibold text-gray-800">
                         Customer Terpilih
                       </h3>
-                      <p
-                        className="link"
-                        onClick={() =>
-                          navigate(`/customer-detail/${selectedCustomer.No}`)
-                        }
-                      >
-                        Customer Detail
-                      </p>
                     </div>
+                    <button
+                      onClick={() =>
+                        navigate(`/customer-detail/${selectedCustomer.No}`)
+                      }
+                      className="text-blue-600 text-sm font-medium hover:text-blue-700"
+                    >
+                      Detail
+                    </button>
                   </div>
-                  <div className="grid grid-cols-1 gap-4">
-                    <div className="bg-white p-4 rounded-lg border border-gray-200">
-                      <p className="text-sm font-medium text-gray-500 mb-1">
-                        Nama
+
+                  <div className="space-y-2">
+                    <div className="bg-white rounded-lg p-3 border">
+                      <p className="text-xs text-gray-500 mb-1">
+                        Nama Customer
                       </p>
-                      <p className="text-lg font-semibold text-gray-900">
+                      <p className="font-semibold text-gray-900">
                         {selectedCustomer.Name}
                       </p>
                     </div>
-                    <div className="bg-white p-4 rounded-lg border border-gray-200">
-                      <p className="text-sm font-medium text-gray-500 mb-1">
-                        Nomor
+                    <div className="bg-white rounded-lg p-3 border">
+                      <p className="text-xs text-gray-500 mb-1">
+                        Nomor Customer
                       </p>
-                      <p className="text-lg font-semibold text-gray-900">
+                      <p className="font-semibold text-gray-900">
                         {selectedCustomer.No}
                       </p>
                     </div>
                   </div>
                 </div>
               )}
-              <div role="alert" className="alert mt-4 alert-warning">
-                <IconQuestionMark />
-                <span>
-                  hanya info: Kamu tidak bisa mengunjungi customer yang sama
-                  dalam waktu terlalu dekat
-                </span>
+
+              {/* Info Alert */}
+              <div className="mt-4 bg-amber-50 border border-amber-200 rounded-xl p-3">
+                <div className="flex items-start gap-2">
+                  <AlertCircle className="w-4 h-4 text-amber-600 mt-0.5 flex-shrink-0" />
+                  <p className="text-amber-800 text-xs">
+                    Hanya info: Kamu tidak bisa mengunjungi customer yang sama
+                    dalam waktu terlalu dekat
+                  </p>
+                </div>
               </div>
             </div>
           </div>
 
-          {/* Right Column - Map and Location */}
-          <div className="space-y-6">
-            {/* Photo Capture */}
-            {selectedCustomer && (
-              <div className="bg-white rounded-xl shadow-lg p-6">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="p-2 bg-orange-100 rounded-lg">
-                    <CameraIcon className="text-orange-600" size={24} />
+          {/* Right Column - Actions */}
+          {selectedCustomer && (
+            <div className="space-y-4">
+              {/* Photo Capture */}
+              <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 md:p-6">
+                <div className="flex items-center gap-2 mb-4">
+                  <div className="p-2 bg-orange-50 rounded-lg">
+                    <Camera className="w-5 h-5 text-orange-600" />
                   </div>
-                  <h2 className="text-xl font-semibold text-gray-800">
+                  <h2 className="text-lg md:text-xl font-semibold text-gray-800">
                     Foto Wajah
                   </h2>
                 </div>
 
-                <label className="btn btn-primary btn-lg w-full gap-2 h-14 text-lg font-semibold cursor-pointer">
-                  <CameraIcon className="w-5 h-5" />
+                <label className="btn btn-primary w-full gap-2 h-12 text-base font-semibold cursor-pointer">
+                  <Camera className="w-5 h-5" />
                   {facePhoto ? "Foto Sudah Diambil" : "Ambil Foto Wajah"}
                   <input
                     type="file"
@@ -484,74 +484,54 @@ const AbsensiPage = () => {
                 </label>
 
                 {facePhoto && (
-                  <div className="mt-4 p-3 bg-green-50 border border-green-200 rounded-lg">
+                  <div className="mt-3 p-3 bg-green-50 border border-green-200 rounded-lg">
                     <div className="flex items-center gap-2">
-                      <CheckCircle className="text-green-600" size={20} />
-                      <span className="text-green-800 font-medium">
+                      <CheckCircle className="w-4 h-4 text-green-600" />
+                      <span className="text-green-800 font-medium text-sm">
                         Foto berhasil diambil
                       </span>
                     </div>
                   </div>
                 )}
               </div>
-            )}
 
-            {/* Note Input */}
-            {selectedCustomer && (
-              <div className="bg-white rounded-xl shadow-lg p-6">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="p-2 bg-yellow-100 rounded-lg">
-                    <AlertCircle className="text-yellow-600" size={24} />
+              {/* Note Input */}
+              <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 md:p-6">
+                <div className="flex items-center gap-2 mb-4">
+                  <div className="p-2 bg-yellow-50 rounded-lg">
+                    <AlertCircle className="w-5 h-5 text-yellow-600" />
                   </div>
-                  <h2 className="text-xl font-semibold text-gray-800">
-                    Planning / Note
+                  <h2 className="text-lg md:text-xl font-semibold text-gray-800">
+                    Catatan Kunjungan
                   </h2>
                 </div>
                 <textarea
-                  className="textarea textarea-bordered w-full h-24"
-                  placeholder="Tambahkan catatan"
+                  className="textarea textarea-bordered w-full h-24 text-sm resize-none rounded-xl"
+                  placeholder="Tambahkan catatan atau rencana kunjungan..."
                   value={noteClockIn}
                   onChange={(e) => setNoteClockIn(e.target.value)}
                 />
               </div>
-            )}
-            {/* Location Map */}
-            {selectedCustomer &&
-              selectedCustomer.location &&
-              selectedCustomer.location.coordinates &&
-              Array.isArray(selectedCustomer.location.coordinates) &&
-              selectedCustomer.location.coordinates.length >= 2 && (
-                <div className="bg-white rounded-xl shadow-lg p-6">
+
+              {/* Location Map */}
+              {selectedCustomer.location?.coordinates?.length >= 2 ? (
+                <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 md:p-6">
                   <div className="flex items-center justify-between mb-4">
-                    <div className="flex items-center gap-3">
-                      <div className="p-2 bg-purple-100 rounded-lg">
-                        <MapPinIcon className="text-purple-600" size={24} />
+                    <div className="flex items-center gap-2">
+                      <div className="p-2 bg-purple-50 rounded-lg">
+                        <MapPin className="w-5 h-5 text-purple-600" />
                       </div>
-                      <h2 className="text-xl font-semibold text-gray-800">
+                      <h2 className="text-lg md:text-xl font-semibold text-gray-800">
                         Status Lokasi
                       </h2>
                     </div>
-                    <div className="flex flex-col gap-y-3 ">
+                    <div className="flex gap-2">
                       <button
                         onClick={handleRefreshLocation}
-                        className="btn btn-outline btn-sm gap-2"
+                        className="btn btn-outline btn-sm gap-1"
                       >
                         <RefreshCw className="w-4 h-4" />
-                        Refresh
-                      </button>
-                      <button
-                        onClick={() => {
-                          const confirm = window.confirm(
-                            "Konfirmasi untuk memperbarui toko ini sesuai lokasi anda? (akan ada persetujuan admin)"
-                          );
-                          if (confirm) {
-                            toast.error("fitur belum tersedia");
-                          }
-                        }}
-                        className="flex underline  btn-sm gap-2"
-                      >
-                        <MapPinIcon className="w-4 h-4" />
-                        Lokasi salah?
+                        <span className="hidden md:inline">Refresh</span>
                       </button>
                     </div>
                   </div>
@@ -563,50 +543,58 @@ const AbsensiPage = () => {
                     officeLng={selectedCustomer.location.coordinates[0]}
                     radius={50}
                   />
-                </div>
-              )}
 
-            {/* Fallback jika customer tidak memiliki koordinat yang valid */}
-            {selectedCustomer &&
-              (!selectedCustomer.location ||
-                !selectedCustomer.location.coordinates ||
-                !Array.isArray(selectedCustomer.location.coordinates) ||
-                selectedCustomer.location.coordinates.length < 2) && (
-                <div className="bg-white rounded-xl shadow-lg p-6">
-                  <div className="flex items-center gap-3 mb-4">
-                    <div className="p-2 bg-red-100 rounded-lg">
-                      <MapPinIcon className="text-red-600" size={24} />
+                  <button
+                    onClick={() => {
+                      const confirm = window.confirm(
+                        "Konfirmasi untuk memperbarui lokasi toko? (Perlu persetujuan admin)"
+                      );
+                      if (confirm) {
+                        toast.error("Fitur belum tersedia");
+                      }
+                    }}
+                    className="w-full mt-3 text-blue-600 text-sm font-medium hover:text-blue-700 flex items-center justify-center gap-1"
+                  >
+                    <MapPin className="w-4 h-4" />
+                    Laporkan lokasi salah?
+                  </button>
+                </div>
+              ) : (
+                <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 md:p-6">
+                  <div className="flex items-center gap-2 mb-3">
+                    <div className="p-2 bg-red-50 rounded-lg">
+                      <MapPin className="w-5 h-5 text-red-600" />
                     </div>
-                    <h2 className="text-xl font-semibold text-gray-800">
+                    <h2 className="text-lg md:text-xl font-semibold text-gray-800">
                       Status Lokasi
                     </h2>
                   </div>
-                  <div className="p-4 bg-red-50 border border-red-200 rounded-lg">
-                    <p className="text-red-800 font-medium">
-                      ⚠️ Customer ini tidak memiliki koordinat yang valid
+                  <div className="bg-red-50 border border-red-200 rounded-lg p-3">
+                    <p className="text-red-800 font-medium text-sm">
+                      ⚠️ Koordinat tidak valid
                     </p>
-                    <p className="text-red-600 text-sm mt-1">
-                      Silakan pilih customer lain atau hubungi admin untuk
-                      memperbarui data koordinat.
+                    <p className="text-red-600 text-xs mt-1">
+                      Customer ini tidak memiliki data lokasi yang valid
                     </p>
                   </div>
                 </div>
               )}
 
-            {/* Clock In Button */}
-            {selectedCustomer && facePhoto && (
-              <div className="bg-white rounded-xl shadow-lg p-6">
-                <button
-                  onClick={handleClockIn}
-                  disabled={isSaving}
-                  className="btn btn-primary btn-lg w-full gap-2 h-14 text-lg font-semibold"
-                >
-                  <ClockArrowUpIcon className="w-5 h-5" />
-                  {isSaving ? "Menyimpan..." : "Clock In"}
-                </button>
-              </div>
-            )}
-          </div>
+              {/* Clock In Button */}
+              {selectedCustomer && facePhoto && (
+                <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 md:p-6">
+                  <button
+                    onClick={handleClockIn}
+                    disabled={isSaving}
+                    className="btn btn-primary w-full gap-2 h-12 text-base font-semibold"
+                  >
+                    <Clock className="w-5 h-5" />
+                    {isSaving ? "Menyimpan..." : "Clock In Kunjungan"}
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </div>

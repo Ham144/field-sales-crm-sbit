@@ -189,7 +189,7 @@ const PutOrderInput = ({ input, inputRefs, baseProps, isRequirementInput }) => {
   }, [input._id, setRequestData]);
 
   return (
-    <div className="relative p-4 py-12 backdrop-blur-sm w-full max-w-4xl mx-auto space-y-6">
+    <div className="relative  py-12 backdrop-blur-sm w-full mx-auto space-y-6">
       {/* help */}
       <div className="text-center mb-8">
         <h3 className="text-xl font-light text-indigo-900 mb-2">
@@ -200,164 +200,251 @@ const PutOrderInput = ({ input, inputRefs, baseProps, isRequirementInput }) => {
       <div
         ref={(el) => (inputRefs.current[input._id] = el)}
         id={input._id}
-        className="space-y-2"
+        className="space-y-2 "
       >
-        <div className="border  border-gray-200 rounded-lg overflow-x-auto">
-          <div className="overflow-x-auto">
-            <table className="table w-full">
-              <thead className="bg-indigo-100 hidden md:table-header-group">
-                <tr>
-                  <th className="px-3 py-2 md:px-4 md:py-3 text-left text-sm font-semibold text-indigo-900">
-                    No
-                  </th>
-                  <th className="px-3 py-2 md:px-4 md:py-3 text-left text-sm font-semibold text-indigo-900">
-                    Brand
-                  </th>
-                  <th className="px-3 py-2 md:px-4 md:py-3 text-left text-sm font-semibold text-indigo-900">
-                    Description
-                  </th>
-                  <th className="px-3 py-2 md:px-4 md:py-3 text-left text-sm font-semibold text-indigo-900">
-                    Qty
-                  </th>
-                  {!baseProps?.disabled && (
-                    <th className="px-3 py-2 md:px-4 md:py-3 text-right text-sm font-semibold text-indigo-900">
-                      Aksi
+        <div className=" rounded-lg overflow-x-auto">
+          <div className="space-y-4">
+            {/* Desktop Table */}
+            <div className="hidden md:block overflow-x-auto bg-white rounded-lg border border-gray-200">
+              <table className="table w-full">
+                <thead className="bg-gradient-to-r from-blue-50 to-indigo-50">
+                  <tr>
+                    <th className="px-6 py-4 text-left text-sm font-semibold text-blue-900">
+                      No
                     </th>
-                  )}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-200">
-                {(() => {
-                  const currentData = requestData[input._id] || {};
-                  const tableData = Array.isArray(currentData)
-                    ? currentData
-                    : currentData.tableData || [];
-                  return tableData.map((row, rIdx) => {
-                    const values = Array.isArray(row.values)
-                      ? row.values
-                      : keys.map(() => "");
+                    <th className="px-6 py-4 text-left text-sm font-semibold text-blue-900">
+                      Brand
+                    </th>
+                    <th className="px-6 py-4 text-left text-sm font-semibold text-blue-900">
+                      Description
+                    </th>
+                    <th className="px-6 py-4 text-left text-sm font-semibold text-blue-900">
+                      Qty
+                    </th>
+                    {!baseProps?.disabled && (
+                      <th className="px-6 py-4 text-right text-sm font-semibold text-blue-900">
+                        Aksi
+                      </th>
+                    )}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {(() => {
+                    const currentData = requestData[input._id] || {};
+                    const tableData = Array.isArray(currentData)
+                      ? currentData
+                      : currentData.tableData || [];
 
-                    return (
-                      <tr
-                        key={rIdx}
-                        className="hover:bg-indigo-50 block md:table-row mb-4 md:mb-0"
-                      >
-                        {/* Header seluler untuk setiap baris */}
-                        <td className="block md:hidden px-4 py-2 bg-indigo-100 font-semibold text-indigo-900 md:px-4 md:py-3 align-top">
-                          No
-                        </td>
-                        <td className="px-4 py-3 align-top block md:table-cell">
-                          <div className="relative">
+                    return tableData.map((row, rIdx) => {
+                      const values = Array.isArray(row.values)
+                        ? row.values
+                        : keys.map(() => "");
+
+                      return (
+                        <tr
+                          key={rIdx}
+                          className="hover:bg-blue-50/30 transition-colors"
+                        >
+                          <td className="px-6 py-4">
+                            <div className="relative">
+                              <input
+                                type="text"
+                                className={`input input-bordered w-full pr-10 bg-white ${
+                                  baseProps?.disabled
+                                    ? "cursor-not-allowed opacity-60"
+                                    : "cursor-pointer"
+                                }`}
+                                value={values[0] || ""}
+                                placeholder="Pilih produk..."
+                                readOnly
+                                onClick={() =>
+                                  !baseProps?.disabled && openProductModal(rIdx)
+                                }
+                              />
+                              <Search className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+                            </div>
+                          </td>
+
+                          <td className="px-6 py-4">
                             <input
                               type="text"
-                              className={`input input-bordered w-full pr-10 bg-white  ${
-                                baseProps?.disabled ? "cursor-not-allowed" : ""
-                              }`}
-                              value={values[0] || ""}
-                              placeholder="No"
-                              readOnly
-                              onClick={() => {
-                                if (baseProps?.disabled) return;
-                                openProductModal(rIdx);
-                              }}
+                              disabled
+                              className="input input-bordered w-full bg-gray-50 text-gray-600"
+                              value={values[1] || ""}
                             />
-                            <button
-                              type="button"
-                              className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-indigo-600"
-                            >
-                              <Search size={12} />
-                            </button>
-                          </div>
-                        </td>
+                          </td>
 
-                        <td className="block md:hidden px-4 py-2 bg-indigo-100 font-semibold text-indigo-900 md:px-4 md:py-3 align-top">
-                          Brand
-                        </td>
-                        <td className="px-4 py-3 align-top block md:table-cell">
+                          <td className="px-6 py-4">
+                            <input
+                              type="text"
+                              disabled
+                              className="input input-bordered w-full bg-gray-50 text-gray-600"
+                              value={values[2] || ""}
+                            />
+                          </td>
+
+                          <td className="px-6 py-4">
+                            <input
+                              type="number"
+                              min="1"
+                              className={`input input-bordered w-full ${
+                                baseProps?.disabled
+                                  ? "cursor-not-allowed opacity-60"
+                                  : ""
+                              }`}
+                              value={values[3] || ""}
+                              onChange={(e) =>
+                                !baseProps?.disabled &&
+                                handleChange(rIdx, 3, e.target.value)
+                              }
+                            />
+                          </td>
+
+                          {!baseProps?.disabled && (
+                            <td className="px-6 py-4 text-right">
+                              <button
+                                onClick={() => removeRow(rIdx)}
+                                className="btn btn-error btn-outline btn-sm gap-2"
+                              >
+                                <span>✕</span>
+                              </button>
+                            </td>
+                          )}
+                        </tr>
+                      );
+                    });
+                  })()}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Mobile Cards */}
+            <div className="md:hidden space-y-4">
+              {(() => {
+                const currentData = requestData[input._id] || {};
+                const tableData = Array.isArray(currentData)
+                  ? currentData
+                  : currentData.tableData || [];
+
+                return tableData.map((row, rIdx) => {
+                  const values = Array.isArray(row.values)
+                    ? row.values
+                    : keys.map(() => "");
+
+                  return (
+                    <div
+                      key={rIdx}
+                      className="bg-white rounded-lg border border-gray-200 p-4 space-y-3"
+                    >
+                      {/* Product Selection */}
+                      <div className="space-y-2">
+                        <label className="text-sm font-semibold text-gray-700">
+                          Produk
+                        </label>
+                        <div className="relative">
+                          <input
+                            type="text"
+                            className={`input input-bordered w-full pr-10 ${
+                              baseProps?.disabled
+                                ? "cursor-not-allowed opacity-60"
+                                : "cursor-pointer"
+                            }`}
+                            value={values[0] || ""}
+                            placeholder="Pilih produk..."
+                            readOnly
+                            onClick={() =>
+                              !baseProps?.disabled && openProductModal(rIdx)
+                            }
+                          />
+                          <Search className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+                        </div>
+                      </div>
+
+                      {/* Brand & Description */}
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="space-y-2">
+                          <label className="text-sm font-semibold text-gray-700">
+                            Brand
+                          </label>
                           <input
                             type="text"
                             disabled
-                            className="input input-bordered text-black bg-white w-full"
+                            className="input input-bordered w-full bg-gray-50 text-gray-600"
                             value={values[1] || ""}
-                            onChange={(e) => {
-                              handleChange(rIdx, 1, e.target.value);
-                            }}
-                            placeholder="Brand"
                           />
-                        </td>
-
-                        <td className="block md:hidden px-4 py-2 bg-indigo-100 font-semibold text-indigo-900 md:px-4 md:py-3 align-top">
-                          Description
-                        </td>
-                        <td className="px-4 py-3 align-top block md:table-cell">
+                        </div>
+                        <div className="space-y-2">
+                          <label className="text-sm font-semibold text-gray-700">
+                            Description
+                          </label>
                           <input
                             type="text"
                             disabled
-                            className="input input-bordered w-full"
+                            className="input input-bordered w-full bg-gray-50 text-gray-600"
                             value={values[2] || ""}
-                            onChange={(e) => {
-                              handleChange(rIdx, 2, e.target.value);
-                            }}
-                            placeholder="Description"
                           />
-                        </td>
+                        </div>
+                      </div>
 
-                        <td className="block md:hidden px-4 py-2 bg-indigo-100 font-semibold text-indigo-900 md:px-4 md:py-3 align-top">
-                          Qty
-                        </td>
-                        <td className="px-4 py-3 align-top block md:table-cell">
+                      {/* Quantity & Actions */}
+                      <div className="flex justify-between items-end">
+                        <div className="space-y-2 flex-1 max-w-[120px]">
+                          <label className="text-sm font-semibold text-gray-700">
+                            Qty
+                          </label>
                           <input
                             type="number"
                             min="1"
-                            className={`input input-bordered w-full pr-10 bg-white  ${
-                              baseProps?.disabled ? "cursor-not-allowed" : ""
+                            className={`input input-bordered w-full ${
+                              baseProps?.disabled
+                                ? "cursor-not-allowed opacity-60"
+                                : ""
                             }`}
                             value={values[3] || ""}
-                            onChange={(e) => {
-                              if (baseProps?.disabled) return;
-                              const value = e.target.value;
-                              handleChange(rIdx, 3, value);
-                            }}
-                            placeholder="Qty"
+                            onChange={(e) =>
+                              !baseProps?.disabled &&
+                              handleChange(rIdx, 3, e.target.value)
+                            }
                           />
-                        </td>
+                        </div>
 
                         {!baseProps?.disabled && (
-                          <>
-                            <td className="block md:hidden px-4 py-2 bg-indigo-100 font-semibold text-indigo-900 md:px-4 md:py-3 align-top">
-                              Aksi
-                            </td>
-                            <td className="px-4 py-3 text-right whitespace-nowrap block md:table-cell">
-                              <button
-                                onClick={() => removeRow(rIdx)}
-                                className="btn btn-sm btn-error btn-outline w-full md:w-auto"
-                              >
-                                <span className="md:hidden">✕</span>
-                                <span className="hidden md:inline">
-                                  ✕ Hapus
-                                </span>
-                              </button>
-                            </td>
-                          </>
+                          <button
+                            onClick={() => removeRow(rIdx)}
+                            className="btn btn-error btn-outline btn-sm gap-2"
+                          >
+                            <span>✕</span>
+                          </button>
                         )}
-                      </tr>
-                    );
-                  });
-                })()}
-              </tbody>
-            </table>
-            {/* Empty state */}
+                      </div>
+                    </div>
+                  );
+                });
+              })()}
+            </div>
+
+            {/* Empty State */}
             {(() => {
               const currentData = requestData[input._id] || {};
               const tableData = Array.isArray(currentData)
                 ? currentData
                 : currentData.tableData || [];
-              return tableData.length === 0;
-            })() && (
-              <div className="text-center py-8 text-gray-500">
-                Tidak ada data yang ditampilkan
-              </div>
-            )}
+              return (
+                tableData.length === 0 && (
+                  <div className="text-center py-12 border-2 border-dashed border-gray-200 rounded-lg">
+                    <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                      <Search className="w-8 h-8 text-gray-400" />
+                    </div>
+                    <p className="text-gray-500 text-sm mb-1">
+                      Belum ada produk
+                    </p>
+                    <p className="text-gray-400 text-xs">
+                      Klik untuk memilih produk pertama
+                    </p>
+                  </div>
+                )
+              );
+            })()}
           </div>
         </div>
         {!baseProps?.disabled && (

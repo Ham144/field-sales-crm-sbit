@@ -1,6 +1,5 @@
 import { Router } from "express";
 import multer from "multer";
-import path from "path";
 import fs from "fs";
 import sharp from "sharp";
 
@@ -46,5 +45,18 @@ router.post("/upload/img", upload.single("file"), async (req, res) => {
     res.status(500).json({ message: "Image processing failed" });
   }
 });
+
+export const cancelUpload = async (url) => {
+  const outputPath = url.split("/").pop();
+  const filePath = `uploads/${outputPath}`;
+  await fs.unlinkSync(filePath, (err) => {
+    if (err) {
+      console.log("gagal membatalkan gambar ");
+    } else {
+      console.log("file deleted succes");
+    }
+  });
+  console.log("file deleted succes");
+};
 
 export default router;

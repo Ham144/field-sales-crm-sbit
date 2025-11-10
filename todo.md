@@ -71,13 +71,17 @@ start: 15-sept-2025
 [x] import csv target my customer
 [x] import csv target individu
 [x] tampilkan visit due today customer hasil book
-[20%] customer detail analytic (logic per brand):
--history penjulan 3 bulan
--top skus
--terakhir order
--jam buka, tutup (tambah field)
--launch google maps
-[] perbaiki tempilan page absen mobile
+[x] perbaiki view page absen mobile
+
+# customer detail analytic (logic per brand):
+
+[x]-gallery toko
+[x]-jam buka, tutup (tambah field)
+[x] bisa buat Laporan Kondisi toko custom
+[x]-launch google maps
+[]-history penjulan 3 bulan
+[]-top skus
+[]-terakhir order
 
 //berikut format kolom tiap sheet :
 //- account name (fixed)

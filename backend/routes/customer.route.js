@@ -5,6 +5,7 @@ import FlowInstance from "../models/FlowInstance.model.js";
 import { printImage } from "../utils/printerUtilEscPOS.js";
 import bingkaiQR from "../utils/bingkaiQR.js";
 import axios from "axios";
+import { cancelUpload } from "./file.route.js";
 
 const router = Router();
 router.post("/create", async (req, res) => {
@@ -945,7 +946,11 @@ router.get("/customer-gallery/:No", async (req, res) => {
   const { page = 1 } = req.query;
   try {
     // First, find the customer by No
-    const customer = await Customer.findOne({ No }).select("_id No Name");
+    const customer = await Customer.findOne({ No })
+      .select("_id No Name")
+      .populate({
+        path: "galleries",
+      });
     if (!customer) {
       return res.json({
         message: "Customer not found",
@@ -968,7 +973,7 @@ router.get("/customer-gallery/:No", async (req, res) => {
       .lean();
 
     // Extract images from all flow instances
-    const allImages = [];
+    let allImages = [];
 
     flowInstances.forEach((flowInstance) => {
       // Get the flow template inputs to understand the structure
@@ -1167,6 +1172,9 @@ router.get("/customer-gallery/:No", async (req, res) => {
         new Date(a.createdAt || a.timeClockIn)
     );
 
+    //gabungakan dengan customer.galleries
+    allImages = [...allImages, ...customer.galleries];
+
     return res.json({
       message: "Gallery data retrieved successfully",
       data: allImages,
@@ -1176,6 +1184,27 @@ router.get("/customer-gallery/:No", async (req, res) => {
   } catch (error) {
     console.error("Error in customer-gallery:", error);
     return res.status(400).json({ message: error.message });
+  }
+});
+
+router.post("/customer-gallery", async (req, res) => {
+  const { url, title, No } = req.body;
+  try {
+    if (!url || !title || !No) {
+      await cancelUpload(url);
+      return res
+        .status(400)
+        .json({ message: "Data tidak lengkap, !url || !title || !No" });
+    }
+    const customer = await Customer.findOne({ No });
+    if (!customer) {
+      return res.status(404).json({ message: "Customer tidak ditemukan" });
+    }
+    customer.galleries.push({ url, title });
+    await customer.save();
+    return res.status(200).json({ message: "Data berhasil disimpan" });
+  } catch (error) {
+    return res.status(500).json({ message: error.message });
   }
 });
 

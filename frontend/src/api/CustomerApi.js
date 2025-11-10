@@ -71,7 +71,7 @@ const CustomerApi = {
         params,
       }
     );
-    return res.data;
+    return res?.data?.data;
   },
   laporanPush: async ({ No, laporan }) => {
     const res = await axiosInstance.post(`/api/customer/laporan/push/${No}`, {
@@ -109,6 +109,13 @@ const CustomerApi = {
       port,
       printerModel,
     });
+    return res.data;
+  },
+  registerNewGallery: async (body) => {
+    const res = await axiosInstance.post(
+      "/api/customer/customer-gallery",
+      body
+    );
     return res.data;
   },
 };

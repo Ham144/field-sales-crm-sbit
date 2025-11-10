@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import { useCoordinate, useResponseCollector } from "@/store";
 import flowInstanceApi from "@/api/flowInstanceApi";
 import flowApi from "@/api/flowApi";
@@ -23,7 +23,6 @@ export default function RequestStartCreatePage() {
     resetRequestData,
     overallStatus,
     setOveralStatus,
-    selectedAuthorized,
     setSelectedAuthorized,
     setFullRequestData,
     setInstanceTitle,
@@ -53,23 +52,21 @@ export default function RequestStartCreatePage() {
   });
 
   //instance: jika continue
-  const { data: flowInstanceData, isPending: isPendingFlowInstanceData } =
-    useQuery({
-      queryKey: ["instance", instanceId],
-      queryFn: async () => {
-        const res = await flowInstanceApi.getFlowInstanceById(instanceId);
+  const { data: flowInstanceData } = useQuery({
+    queryKey: ["instance", instanceId],
+    queryFn: async () => {
+      const res = await flowInstanceApi.getFlowInstanceById(instanceId);
 
-        if (res.status == 200) {
-          toast.success(res?.response?.data?.message);
-        }
-        return res;
-      },
-      enabled: !!instanceId,
-    });
+      if (res.status == 200) {
+        toast.success(res?.response?.data?.message);
+      }
+      return res;
+    },
+    enabled: !!instanceId,
+  });
 
   const [authorizedOptionBlinking, setAuthorizedOptionBlinking] =
     useState(false);
-  const navigate = useNavigate();
 
   //main
   const { mutateAsync: handleSubmitContinueRequest, isPending: sendingEmail } =
@@ -188,7 +185,7 @@ export default function RequestStartCreatePage() {
           ) : (
             <Save className="w-5 h-5" />
           )}
-          {sendingEmail ? "Sedang Memeriksa.." : "Update"}
+          {sendingEmail ? "Sedang Memeriksa.." : "Simpan"}
         </button>
         {/* Clear Input Button */}
         <button
@@ -250,8 +247,8 @@ export default function RequestStartCreatePage() {
             isForRequest={true}
             key={"request-form"}
           />
-          <div className="divider divide-white bg-white text-primary rounded-sm ">
-            Isi Clock-Out
+          <div className="divider divide-white bg-white text-primary rounded-sm p-4 font-bold">
+            Clock-out (Tidak Wajib Diisi)
           </div>
 
           <ClockOut

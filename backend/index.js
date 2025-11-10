@@ -9,7 +9,7 @@ import FlexSourceDataRoutes from "./routes/flexSourceData.route.js";
 import flowAndPointRoutes from "./routes/flowAndPoint.route.js";
 import flowInstanceroutes from "./routes/flowInstance.route.js";
 import fileRoutes from "./routes/file.route.js";
-import customerApi from "./routes/customer.route.js";
+import customerRoutes from "./routes/customer.route.js";
 import whatappRoute from "./routes/whatsapp.route.js";
 import fs from "fs";
 import agendaRoute from "./routes/agenda.route.js";
@@ -20,7 +20,7 @@ import applicationSetttingsRoutes from "./routes/ApplicationSettings.route.js";
 import IndividuTargetRoutes from "./routes/individuTarget.route.js";
 import myCustomerRoutes from "./routes/myCustomer.route.js";
 import vendorRoutes from "./routes/vendor.route.js";
-import customerVisitBookRoutes from "./routes/customerVisitBook.route.js"
+import customerVisitBookRoutes from "./routes/customerVisitBook.route.js";
 
 //initilize /uploads dir because its needed
 const uploadPath = path.join(process.cwd(), "uploads");
@@ -62,7 +62,7 @@ app.use("/api/flow", authenticate, flowAndPointRoutes); //ini untuk designernya
 app.use("/api/flowInstance", authenticate, flowInstanceroutes); //ini untuk user
 app.use("/api/file", authenticate, fileRoutes);
 app.use("/api/vendor", authenticate, vendorRoutes);
-app.use("/api/customer", authenticate, customerApi);
+app.use("/api/customer", authenticate, customerRoutes);
 app.use("/api/whatsapp", authenticate, whatappRoute);
 app.use("/api/agenda", authenticate, agendaRoute);
 app.use("/api/product", authenticate, productRoute);
