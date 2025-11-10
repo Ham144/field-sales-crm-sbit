@@ -28,25 +28,30 @@ jobs:
           which node || echo "❌ Node not found"
           which npm || echo "❌ npm not found"
 
-          WORKDIR="/home/ham/s-bit"
+             echo "🔑 Setup SSH GitHub"
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          ssh-keyscan github.com >> ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
 
           echo "🔁 Menarik update dari main..."
           if [ ! -d "$WORKDIR/.git" ]; then
             echo "📦 Repo belum ada, cloning baru..."
-            git clone https://github.com/Ham144/tenth.git "$WORKDIR" \
-            --branch main \
-            --single-branch \
-            --depth 1 \
-            --config credential.helper='!f() { echo "username=x-access-token"; echo "password=$GITHUB_TOKEN"; }; f'
+            git clone git@github.com:Ham144/tenth.git "$WORKDIR" \
+              --branch main \
+              --single-branch \
+              --depth 1
 
           else
-            echo "🔄 Repo sudah ada, tarik update..."
+            echo "📥 Repo sudah ada, pull update..."
             cd "$WORKDIR"
             git fetch origin main
             git reset --hard origin/main
           fi
 
-          echo "📂 Cek struktur folder:"
+          cd "$WORKDIR" || { echo "❌ Folder project tidak ditemukan"; exit 1; }
+
+          echo "📂 Struktur folder:"
           ls -la
 
           echo "🧱 Build frontend..."
