@@ -28,7 +28,7 @@ jobs:
           which node || echo "❌ Node not found"
           which npm || echo "❌ npm not found"
 
-           WORKDIR="/home/ham/tenth"
+          WORKDIR="/home/ham"
 
           echo "🔁 Menarik update dari main..."
           if [ ! -d "$WORKDIR/.git" ]; then
