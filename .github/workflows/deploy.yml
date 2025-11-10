@@ -33,7 +33,12 @@ jobs:
           echo "🔁 Menarik update dari main..."
           if [ ! -d "$WORKDIR/.git" ]; then
             echo "📦 Repo belum ada, cloning baru..."
-            git clone https://github.com/Ham144/tenth.git "$WORKDIR"
+            git clone https://github.com/Ham144/tenth.git "$WORKDIR" \
+            --branch main \
+            --single-branch \
+            --depth 1 \
+            --config credential.helper='!f() { echo "username=x-access-token"; echo "password=$GITHUB_TOKEN"; }; f'
+
           else
             echo "🔄 Repo sudah ada, tarik update..."
             cd "$WORKDIR"
