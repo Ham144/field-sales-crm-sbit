@@ -4,6 +4,8 @@ import { userService } from "../utils/userServices.js";
 import Customer from "../models/Customer.model.js";
 import FlowInstance from "../models/FlowInstance.model.js";
 import { toISOStringFlexible } from "../utils/toISOstringFlexible.js";
+import CustomerVisitBook from "../models/CustomerVisitBook.model.js";
+import mongoose from "mongoose";
 
 const router = Router();
 
@@ -193,12 +195,23 @@ router.get("/my", async (req, res) => {
       visitAgg.map((v) => [String(v._id), v.count])
     );
 
+    // Kumpulkan status booking visit per customer secara dinamis
+    const visitBookDocs = await CustomerVisitBook.find({
+      username: req.user.username,
+      customer: { $in: customerIds },
+    }).select("customer");
+
+    const visitBookSet = new Set(
+      visitBookDocs.map((doc) => String(doc.customer))
+    );
+
     // Gabungkan customer doc dengan targetNumber dan visitCount
     const data = customers.map((c) => ({
       ...c,
       targetNumber: targetNumberMap.get(String(c.No)) || 0,
       visitCount: visitCountMap.get(String(c._id)) || 0,
       highlight: myCustomer.highlight,
+      visitBook: visitBookSet.has(String(c._id)),
     }));
 
     return res.json({ message: "success", data });

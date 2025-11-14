@@ -1,16 +1,23 @@
+import { Check, CheckCircle2Icon } from "lucide-react";
 import { useNavigate } from "react-router";
 
-const MyCustomerCard = ({ customer }) => {
+const MyCustomerCard = ({ customer, onClick }) => {
   const progress = Math.min(
     (customer.visitCount / customer.targetNumber) * 100,
     100
   );
 
-  const navigate = useNavigate()
+  const navigate = useNavigate();
 
   return (
-    <div className="flex items-center justify-between p-2 bg-white border-b border-gray-100 hover:bg-gray-50 transition-colors">
-      <div onClick={() => navigate(`/book-visit?myCustomerId=${customer._id}`)} className="flex items-center gap-3 flex-1 min-w-0">
+    <div
+      onClick={onClick}
+      className="flex hover:cursor-pointer items-center justify-between p-2 bg-white border-b border-gray-100 hover:bg-gray-50 transition-colors"
+    >
+      <div
+        onClick={() => navigate(`/book-visit?myCustomerId=${customer._id}`)}
+        className="flex items-center gap-3 flex-1 min-w-0"
+      >
         {/* Progress Circle Mini */}
         <div className="relative w-6 h-6 flex-shrink-0">
           <svg className="w-6 h-6 transform -rotate-90" viewBox="0 0 24 24">
@@ -42,7 +49,16 @@ const MyCustomerCard = ({ customer }) => {
           <h4 className="font-medium text-gray-900 text-sm truncate">
             {customer.Name}
           </h4>
-          <p className="text-xs text-gray-500 truncate">{customer.No}</p>
+          <p className="text-xs text-gray-500">
+            {customer.visitBook ? (
+              <span className="flex items-center gap-1">
+                <CheckCircle2Icon />
+                terjadwal
+              </span>
+            ) : (
+              <span>belum di jadwal</span>
+            )}
+          </p>
         </div>
       </div>
 

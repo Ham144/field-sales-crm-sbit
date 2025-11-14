@@ -73,12 +73,14 @@ start: 15-sept-2025
 [x] tampilkan visit due today customer hasil book
 [x] perbaiki view page absen mobile
 
-# customer detail analytic (logic per brand):
-
 [x]-gallery toko
 [x]-jam buka, tutup (tambah field)
-[x] bisa buat Laporan Kondisi toko custom
-[x]-launch google maps
+[x]-bisa buat Laporan Kondisi toko custom
+[x]-redirect google maps
+
+14/11/2025
+[x] fix: kunjungan harini ini hanya muncul satu toko
+
 []-history penjulan 3 bulan
 []-top skus
 []-terakhir order

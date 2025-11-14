@@ -2,6 +2,7 @@ import { Router } from "express";
 import CustomerVisitBook from "../models/CustomerVisitBook.model.js";
 import MyCustomer from "../models/MyCustomer.model.js";
 import Customer from "../models/Customer.model.js";
+import mongoose from "mongoose";
 
 const router = Router();
 
@@ -25,7 +26,11 @@ router.post("/toggle", async (req, res) => {
     const checkCapacity = async () => {
       // Helper: enforce capacity < 3 for the target day
       const totalForDay = await CustomerVisitBook.countDocuments({
-        visitDate: { $gte: targetDate, $lt: nextDay },
+        visitDate: {
+          $gte: targetDate,
+          $lt: nextDay,
+        },
+        customer: new mongoose.Types.ObjectId(customerId),
       });
       if (totalForDay >= 3) {
         return "Customer visit book penuh untuk tanggal ini";
@@ -63,7 +68,7 @@ router.post("/toggle", async (req, res) => {
         myCustomerTarget &&
         differentDateBooked >= myCustomerTarget.targetNumber
       ) {
-        return "Anda telah membuat semua jadwal pada customer ini";
+        return "rencana kunjungan untuk customer ini sudah cukup.";
       }
 
       return null; // Tidak ada error, lanjut
@@ -137,7 +142,7 @@ router.get("/show-customer-booked", async (req, res) => {
     const monthStart = new Date(Date.UTC(y, m - 1, 1));
     const nextMonthStart = new Date(Date.UTC(y, m, 1));
 
-    // global per-day counts across all customers
+    // global per-day counts across all customers (capacity guard)
     const counts = await CustomerVisitBook.aggregate([
       {
         $match: {
@@ -245,13 +250,14 @@ router.get("/bookings-by-date", async (req, res) => {
 });
 
 router.get("/today-to-visit", async (req, res) => {
-  const today = new Date();
-  const targetDate = new Date(today);
-  const nextDay = new Date(today);
-  nextDay.setUTCDate(nextDay.getUTCDate() + 1);
+  const date = new Date();
+  const today = new Date(date.getFullYear(), date.getMonth(), date.getDate());
 
   const customerVisitsBooks = await CustomerVisitBook.find({
-    visitDate: { $gte: targetDate, $lt: nextDay },
+    visitDate: {
+      $gte: today,
+      $lt: new Date(today.getTime() + 24 * 60 * 60 * 1000),
+    },
     isVisited: false,
     username: req.user.username,
   });

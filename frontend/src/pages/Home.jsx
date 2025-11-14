@@ -2,11 +2,11 @@ import React, { useState } from "react";
 import {
   History,
   Crown,
+  MapPin,
   Rocket,
   ArrowRight,
   Warehouse,
   Route,
-  CircleSlash2,
   ShoppingBag,
   Package2,
   CheckCircle2,
@@ -16,6 +16,8 @@ import {
   Calendar,
   Map,
   List,
+  Clock,
+  User,
 } from "lucide-react";
 import { APP_DESC } from "@/api/constant";
 import { useNavigate } from "react-router-dom";
@@ -29,14 +31,13 @@ import axiosInstance from "@/api/axiosInstance";
 import ModalConfirmation from "@/components/ModalConfirmation";
 import ApplicationSettingsApi from "@/api/applicationSettingApi";
 import { CustomerVisitBookApi } from "@/api/CustomerVisitBook.api";
-import { formatDate } from "date-fns";
-import { IconPhotoCheck } from "@tabler/icons-react";
 
 const Home = () => {
   const navigate = useNavigate();
   const { userInfo } = useUserInfo();
   const queryClient = useQueryClient();
-  const [maxDistance, setMaxDistance] = useState(1); // 1km
+  const [maxDistance, setMaxDistance] = useState(2); // 1km
+  const [tab, setTab] = useState("today-to-visit"); //customer-around
 
   const [selectedCustomer, setSelectedCustomer] = useState("");
   const [myTaskSearchKey, setMyTaskSearchKey] = useState("");
@@ -262,399 +263,513 @@ const Home = () => {
           <div className="mt-6 mx-auto w-16 h-0.5 bg-gradient-to-r from-blue-400/50 to-purple-400/50 rounded-full animate-pulse max-md:mt-4 max-md:w-12"></div>
         </div>
 
-        <div className="mb-8">
-          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-4">
-            <div>
-              <h2 className="text-xl font-semibold text-primary-content">
-                Kunjungan Jadwal Hari Ini
-              </h2>
-              <p className="text-sm text-secondary-content">
-                Daftar customer yang sudah dijadwalkan untuk dikunjungi hari ini
-              </p>
-            </div>
+        <div className="space-y-6">
+          {/* Enhanced Tab Navigation */}
+          <div className="flex space-x-1 bg-gray-100/80 backdrop-blur-sm rounded-2xl p-1.5 border border-gray-200">
+            <button
+              onClick={() => setTab("today-to-visit")}
+              className={`flex-1 py-3 px-4 rounded-xl text-sm font-medium transition-all duration-200 ${
+                tab === "today-to-visit"
+                  ? "bg-white text-gray-800 shadow-sm border border-gray-200"
+                  : "text-gray-600 hover:text-gray-800 hover:bg-white/50"
+              }`}
+            >
+              <div className="flex items-center justify-center gap-2">
+                <Calendar className="h-4 w-4" />
+                <span>Kunjungan Hari Ini</span>
+              </div>
+            </button>
+
+            {applicationSettingsData?.data?.isCustomerAroundSectionShow && (
+              <button
+                onClick={() => setTab("customer-around")}
+                className={`flex-1 py-3 px-4 rounded-xl text-sm font-medium transition-all duration-200 ${
+                  tab === "customer-around"
+                    ? "bg-white text-gray-800 shadow-sm border border-gray-200"
+                    : "text-gray-600 hover:text-gray-800 hover:bg-white/50"
+                }`}
+              >
+                <div className="flex items-center justify-center gap-2">
+                  <MapPin className="h-4 w-4" />
+                  <span>Customer Sekitar</span>
+                </div>
+              </button>
+            )}
           </div>
 
-          {todayToVisitError ? (
-            <div className="p-6 backdrop border border-red-200 text-sm text-red-600 rounded-sm">
-              {todayToVisitError?.message ||
-                "Gagal memuat data kunjungan hari ini"}
-            </div>
-          ) : loadingTodayToVisit ? (
-            <div className="flex items-center gap-3 p-6 backdrop border border-blue-100 rounded-sm">
-              <div className="animate-spin rounded-full h-6 w-6 border-2 border-blue-500 border-t-transparent"></div>
-              <span className="text-sm text-secondary-content">
-                Mengambil data kunjungan...
-              </span>
-            </div>
-          ) : todayToVisitList.length === 0 ? (
-            <div className="p-6 backdrop border border-gray-200 rounded-sm text-center">
-              <p className="text-sm text-secondary-content">
-                Tidak ada customer yang perlu dikunjungi hari ini.
-              </p>
-            </div>
-          ) : (
-            <div className="overflow-x-auto shadow-lg rounded-lg border border-gray-200">
-              <table className="table w-full">
-                {/* === Header Tabel === */}
-                <thead className="bg-gray-100 text-gray-700 uppercase tracking-wider">
-                  <tr>
-                    <th className="py-3 px-4 text-left">No.</th>
-                    <th className="py-3 px-4 text-left">Nama Customer</th>
-                    <th className="py-3 px-4 text-center">Aksi</th>
-                  </tr>
-                </thead>
-
-                {/* === Isi Tabel === */}
-                <tbody>
-                  {todayToVisitList.map((item) => {
-                    const [longitude, latitude] = item.location.coordinates;
-
-                    return (
-                      <tr
-                        key={item._id}
-                        className="bg-white transition-colors duration-150"
-                      >
-                        {/* Kolom No (ID Sederhana) */}
-                        <td className="py-3 px-4 text-sm font-medium text-gray-900">
-                          {item.No}
-                        </td>
-
-                        {/* Kolom Nama (Paling Penting) */}
-                        <td className="py-3 px-4 text-sm font-semibold text-blue-700">
-                          {item.Name}
-                        </td>
-
-                        {/* Kolom Aksi */}
-                        <td className="py-3 px-4 text-center space-x-2 items-center gap-x-2  flex gap-y-3 justify-center flex-wrap">
-                          <a
-                            href={`https://www.google.com/maps/dir/?api=1&origin=Current+Location&destination=${latitude},${longitude}&travelmode=driving`}
-                            className="btn btn-sm "
-                          >
-                            <Map />
-                          </a>
-                          <button
-                            onClick={() =>
-                              navigate(`/kunjungan?customer=${item.No}`)
-                            }
-                            className="btn btn-sm "
-                          >
-                            <Rocket />
-                          </button>
-                          <button
-                            onClick={() =>
-                              navigate(`/customer-detail/${item.No}`)
-                            }
-                            className="btn btn-sm "
-                          >
-                            <List />
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-                {/* Opsional: Tfoot untuk summary */}
-              </table>
-            </div>
-          )}
-        </div>
-
-        {applicationSettingsData?.data?.isCustomerAroundSectionShow && (
-          <div className="mb-8">
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
-              <div>
-                <h2 className="text-xl text-start font-semibold text-primary-content">
-                  Customer di Sekitar
-                </h2>
-                <p className="text-sm text-secondary-content">
-                  Daftar customer dalam radius 1km dari lokasi Anda
-                </p>
-              </div>
-              <div className="flex items-center gap-3 bg-gradient-to-r backdrop px-4 py-3 rounded-xl border border-blue-200/60 max-md:w-full backdrop-blur-sm">
-                {/* Status Indicator */}
-                <div className="relative flex-shrink-0">
-                  <div
-                    className={`w-3 h-3 rounded-full animate-pulse ${
-                      isFetchingCustomerAround ? "bg-blue-500" : "bg-green-500"
-                    }`}
-                  ></div>
-                  <div
-                    className={`w-3 h-3 rounded-full absolute top-0 left-0 animate-ping ${
-                      isFetchingCustomerAround ? "bg-blue-400" : "bg-green-400"
-                    }`}
-                  ></div>
+          {/* Today's Visits Tab */}
+          {tab === "today-to-visit" && (
+            <div className="mb-8 animate-fade-in">
+              <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+                <div className="flex items-center gap-3">
+                  <div className="bg-gradient-to-br from-blue-100 to-indigo-100 p-2.5 rounded-xl">
+                    <Calendar className="h-6 w-6 text-blue-600" />
+                  </div>
+                  <div>
+                    <h2 className="text-xl font-semibold text-white">
+                      Kunjungan Jadwal Hari Ini
+                    </h2>
+                    <p className="text-sm text-secondary-content mt-1">
+                      Daftar customer yang sudah dijadwalkan untuk dikunjungi
+                      hari ini
+                    </p>
+                  </div>
                 </div>
-
-                {/* Range Input Minimalis */}
-                <div className="w-full max-w-sm mx-auto">
-                  <label htmlFor="customer-around" className="block">
-                    {/* Header & Nilai Radius yang Padat */}
-                    <div className="flex items-center justify-between mb-1">
-                      <span className="text-sm font-semibold text-gray-700">
-                        Radius:
-                        <span className="text-primary ml-1">
-                          {Number(maxDistance)}km
-                        </span>
-                      </span>
-
-                      {/* Status Scanning/Found */}
-                      <span className="text-xs text-gray-500">
-                        {isFetchingCustomerAround
-                          ? "Scanning..."
-                          : `${customerAround?.data?.length || 0} ditemukan`}
-                      </span>
-                    </div>
-
-                    {/* Input Range (menggunakan class range DaisyUI) */}
-                    <input
-                      id="customer-around"
-                      type="range"
-                      min={0}
-                      max="9"
-                      value={maxDistance}
-                      onChange={(e) => setMaxDistance(e.target.value)}
-                      // Kelas minimalis: range adalah DaisyUI, w-full untuk lebar
-                      className="range range-primary range-xs w-full cursor-pointer"
-                    />
-
-                    {/* Range Labels Minimalis */}
-                    <div className="flex justify-between text-xs text-gray-500/70 mt-1 px-0.5">
-                      <span>0km</span>
-                      <span>9km</span>
-                    </div>
-                  </label>
-                </div>
-              </div>
-            </div>
-
-            {customerAroundError ? (
-              <div className="p-8 backdrop rounded-sm border border-red-200 text-center shadow-sm bg-red-50">
-                <div className="inline-flex items-center justify-center w-16 h-16 bg-red-100 rounded-sm mb-4">
-                  <svg
-                    className="w-8 h-8 text-red-600"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth="2"
-                      d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                    />
-                  </svg>
-                </div>
-                <h3 className="font-medium text-red-800 mb-1">
-                  Gagal Mengambil Data Customer
-                </h3>
-                <p className="text-red-600 text-sm max-w-md mx-auto">
-                  {customerAroundError.message ||
-                    "Tidak dapat mengakses lokasi atau server"}
-                </p>
-              </div>
-            ) : isFetchingCustomerAround ? (
-              <div className="grid place-items-center h-48 rounded-sm bg-gray-50">
-                <div className="flex flex-col items-center gap-3">
-                  <div className="animate-spin rounded-sm h-10 w-10 border-t-2 border-b-2 border-blue-500"></div>
-                  <span className="text-sm text-gray-500">
-                    Mengambil data customer...
+                <div className="flex items-center gap-2 text-sm text-gray-500 bg-white/80 backdrop-blur-sm px-3 py-2 rounded-lg border border-gray-200">
+                  <Clock className="h-4 w-4" />
+                  <span>
+                    {new Date().toLocaleDateString("id-ID", {
+                      weekday: "long",
+                      year: "numeric",
+                      month: "long",
+                      day: "numeric",
+                    })}
                   </span>
                 </div>
               </div>
-            ) : !customerAround?.data?.length ? (
-              <div className="p-8 backdrop rounded-sm border text-center shadow-sm">
-                <CircleSlash2 className="inline-flex items-center justify-center w-16 h-16 bg-gray-100  rounded-sm mb-4 text-primary p-4" />
-                <h3 className="font-medium text-primary-content mb-1">
-                  Tidak Ada Customer di Sekitar
-                </h3>
-                <p className="text-primary-content text-sm max-w-md mx-auto">
-                  Tidak ada customer dalam radius 1km dari lokasi Anda saat ini
-                </p>
-              </div>
-            ) : (
-              <div className="glass rounded-sm shadow-sm border border-gray-200 overflow-hidden ">
-                {/* Table Header */}
-                <div className="grid max-md:hidden grid-cols-12 bg-gray-50 px-6 py-3 border-b border-gray-200">
-                  <div className="col-span-4 text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Nama Customer
-                  </div>
-                  <div className="col-span-3 text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Jarak
-                  </div>
-                  <div className="col-span-5 text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    7 h terakhir
+
+              {todayToVisitError ? (
+                <div className="bg-red-50 border border-red-200 rounded-xl p-6 text-center">
+                  <div className="flex items-center justify-center gap-3 text-red-600">
+                    <AlertCircle className="h-5 w-5" />
+                    <div>
+                      <p className="font-medium">Gagal Memuat Data</p>
+                      <p className="text-sm mt-1">
+                        {todayToVisitError?.message ||
+                          "Terjadi kesalahan saat memuat data kunjungan"}
+                      </p>
+                    </div>
                   </div>
                 </div>
+              ) : loadingTodayToVisit ? (
+                <div className="bg-white/80 backdrop-blur-sm border border-gray-200 rounded-xl p-8">
+                  <div className="flex items-center justify-center gap-3">
+                    <div className="animate-spin rounded-full h-6 w-6 border-2 border-blue-500 border-t-transparent"></div>
+                    <span className="text-gray-600">
+                      Mengambil data kunjungan...
+                    </span>
+                  </div>
+                </div>
+              ) : todayToVisitList.length === 0 ? (
+                <div className="bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-200 rounded-xl p-8 text-center">
+                  <div className="flex flex-col items-center gap-3">
+                    <Calendar className="h-12 w-12 text-blue-400" />
+                    <div>
+                      <p className="font-medium text-gray-700">
+                        Tidak Ada Kunjungan Hari Ini
+                      </p>
+                      <p className="text-sm text-gray-600 mt-1">
+                        Tidak ada customer yang perlu dikunjungi hari ini.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="bg-white/80 backdrop-blur-sm border border-gray-200 rounded-xl shadow-sm overflow-hidden">
+                  {/* Mobile Card View */}
+                  <div className="md:hidden space-y-3 p-4">
+                    {todayToVisitList.map((item, index) => {
+                      const [longitude, latitude] = item.location.coordinates;
 
-                <div className="divide-y divide-gray-100 backdrop ">
-                  {customerAround?.data?.map((customer) => {
-                    const visitDays = customer.lastSevenDays ?? [];
-                    const totalDays = visitDays.length;
-                    const today = new Date();
-                    today.setHours(0, 0, 0, 0);
-                    const formatter = new Intl.DateTimeFormat("id-ID", {
-                      weekday: "long",
-                    });
-                    const visitDayEntries = visitDays.map(
-                      (visitCount, index) => {
-                        const labelDate = new Date(today);
-                        const offset = totalDays - 1 - index;
-                        labelDate.setDate(labelDate.getDate() - offset);
-                        return {
-                          visitCount,
-                          label: formatter.format(labelDate),
-                        };
-                      }
-                    );
+                      return (
+                        <div
+                          key={item._id}
+                          className="bg-white border border-gray-100 rounded-lg p-4 shadow-sm hover:shadow-md transition-shadow duration-200"
+                        >
+                          <div className="flex items-start justify-between mb-3">
+                            <div className="flex-1">
+                              <div className="flex items-center gap-2 mb-2">
+                                <div className="bg-blue-100 text-blue-700 text-xs font-medium px-2 py-1 rounded-full">
+                                  #{item.No}
+                                </div>
+                              </div>
+                              <h3 className="font-semibold text-gray-800 text-lg">
+                                {item.Name}
+                              </h3>
+                            </div>
+                          </div>
 
-                    return (
+                          <div className="flex items-center justify-between pt-3 border-t border-gray-100">
+                            <div className="flex gap-2">
+                              <a
+                                href={`https://www.google.com/maps/dir/?api=1&origin=Current+Location&destination=${latitude},${longitude}&travelmode=driving`}
+                                className="flex items-center gap-2 px-3 py-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition-colors text-sm font-medium"
+                                title="Buka Google Maps"
+                              >
+                                <Map className="h-4 w-4" />
+                                <span>Maps</span>
+                              </a>
+
+                              <button
+                                onClick={() =>
+                                  navigate(`/kunjungan?customer=${item.No}`)
+                                }
+                                className="flex items-center gap-2 px-3 py-2 bg-green-50 text-green-600 rounded-lg hover:bg-green-100 transition-colors text-sm font-medium"
+                                title="Mulai Kunjungan"
+                              >
+                                <Rocket className="h-4 w-4" />
+                                <span>Kunjung</span>
+                              </button>
+                            </div>
+
+                            <button
+                              onClick={() =>
+                                navigate(`/customer-detail/${item.No}`)
+                              }
+                              className="flex items-center gap-2 px-3 py-2 bg-gray-50 text-gray-600 rounded-lg hover:bg-gray-100 transition-colors text-sm font-medium"
+                              title="Detail Customer"
+                            >
+                              <List className="h-4 w-4" />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Desktop Table View */}
+                  <div className="hidden md:block overflow-x-auto">
+                    <table className="w-full">
+                      <thead className="bg-gradient-to-r from-blue-50 to-indigo-50 border-b border-blue-100">
+                        <tr>
+                          <th className="py-4 px-6 text-left text-xs font-semibold text-blue-800 uppercase tracking-wider">
+                            No
+                          </th>
+                          <th className="py-4 px-6 text-left text-xs font-semibold text-blue-800 uppercase tracking-wider">
+                            Nama Customer
+                          </th>
+                          <th className="py-4 px-6 text-center text-xs font-semibold text-blue-800 uppercase tracking-wider">
+                            Aksi
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-100">
+                        {todayToVisitList.map((item) => {
+                          const [longitude, latitude] =
+                            item.location.coordinates;
+
+                          return (
+                            <tr
+                              key={item._id}
+                              className="bg-white hover:bg-blue-50/30 transition-colors duration-150"
+                            >
+                              <td className="py-4 px-6">
+                                <div className="bg-blue-100 text-blue-700 text-sm font-medium px-3 py-1 rounded-full inline-block">
+                                  {item.No}
+                                </div>
+                              </td>
+                              <td className="py-4 px-6">
+                                <div className="flex items-center gap-3">
+                                  <div className="bg-blue-100 p-2 rounded-lg">
+                                    <User className="h-4 w-4 text-blue-600" />
+                                  </div>
+                                  <span className="font-semibold text-gray-800">
+                                    {item.Name}
+                                  </span>
+                                </div>
+                              </td>
+                              <td className="py-4 px-6">
+                                <div className="flex items-center justify-center gap-2">
+                                  <a
+                                    href={`https://www.google.com/maps/dir/?api=1&origin=Current+Location&destination=${latitude},${longitude}&travelmode=driving`}
+                                    className="flex items-center gap-2 px-4 py-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition-colors text-sm font-medium"
+                                    title="Buka Google Maps"
+                                  >
+                                    <Map className="h-4 w-4" />
+                                    <span>Maps</span>
+                                  </a>
+
+                                  <button
+                                    onClick={() =>
+                                      navigate(`/kunjungan?customer=${item.No}`)
+                                    }
+                                    className="flex items-center gap-2 px-4 py-2 bg-green-50 text-green-600 rounded-lg hover:bg-green-100 transition-colors text-sm font-medium"
+                                    title="Mulai Kunjungan"
+                                  >
+                                    <Rocket className="h-4 w-4" />
+                                    <span>Kunjung</span>
+                                  </button>
+
+                                  <button
+                                    onClick={() =>
+                                      navigate(`/customer-detail/${item.No}`)
+                                    }
+                                    className="flex items-center gap-2 px-4 py-2 bg-gray-50 text-gray-600 rounded-lg hover:bg-gray-100 transition-colors text-sm font-medium"
+                                    title="Detail Customer"
+                                  >
+                                    <List className="h-4 w-4" />
+                                    <span>Detail</span>
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Customer Around Tab */}
+          {tab === "customer-around" &&
+            applicationSettingsData?.data?.isCustomerAroundSectionShow && (
+              <div className="mb-8 animate-fade-in">
+                <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+                  <div className="flex items-center gap-3">
+                    <div className="bg-gradient-to-br from-green-100 to-emerald-100 p-2.5 rounded-xl">
+                      <MapPin className="h-6 w-6 text-green-600" />
+                    </div>
+                    <div>
+                      <h2 className="text-xl font-semibold text-white">
+                        Customer di Sekitar
+                      </h2>
+                      <p className="text-sm text-secondary mt-1">
+                        Daftar customer dalam radius {maxDistance} km dari
+                        lokasi Anda
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-3 bg-white/80 backdrop-blur-sm px-4 py-3 rounded-xl border border-gray-200 max-md:w-full">
+                    <div className="relative flex-shrink-0">
                       <div
-                        key={customer._id}
-                        onClick={() => {
-                          setSelectedCustomer(customer);
-                          document
-                            .getElementById("customer-option")
-                            .showModal();
-                        }}
-                        className={`${
-                          visitDays.at(-1) > 0
-                            ? "bg-primary/20 cursor-not-allowed"
-                            : "cursor-pointer bg-white/15"
+                        className={`w-3 h-3 rounded-full animate-pulse ${
+                          isFetchingCustomerAround
+                            ? "bg-blue-500"
+                            : "bg-green-500"
                         }`}
-                      >
-                        {/* ✅ Mobile Card View */}
-                        <div className="block md:hidden p-4 space-y-2">
-                          {/* Nama Customer */}
-                          <div>
-                            <p className="font-medium text-gray-900 break-words">
-                              {customer.Name || "Nama tidak tersedia"}
-                            </p>
-                            <p className="text-xs text-gray-500">
-                              No: {customer.No}
-                            </p>
-                          </div>
+                      ></div>
+                      <div
+                        className={`w-3 h-3 rounded-full absolute top-0 left-0 animate-ping ${
+                          isFetchingCustomerAround
+                            ? "bg-blue-400"
+                            : "bg-green-400"
+                        }`}
+                      ></div>
+                    </div>
 
-                          {/* Jarak */}
-                          <div className="flex items-center gap-2">
-                            <span className="text-sm font-medium text-gray-900">
-                              {customer.distanceFormatted}
+                    <div className="w-full max-w-sm mx-auto">
+                      <label htmlFor="customer-around" className="block">
+                        <div className="flex items-center justify-between mb-1">
+                          <span className="text-sm font-semibold text-gray-700">
+                            Radius:
+                            <span className="text-green-600 ml-1">
+                              {Number(maxDistance)}km
                             </span>
-                            {customer.distanceKm < 0.1 && (
-                              <span className="inline-flex items-center px-2 py-1 text-xs font-medium text-yellow-800 bg-yellow-100 rounded-full">
-                                <svg
-                                  className="w-3 h-3 mr-1"
-                                  fill="none"
-                                  stroke="currentColor"
-                                  viewBox="0 0 24 24"
-                                >
-                                  <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    strokeWidth="2"
-                                    d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                                  />
-                                </svg>
-                                Dekat
-                              </span>
-                            )}
-                          </div>
-
-                          {/* Kunjungan */}
-                          <div className="flex items-center gap-2 overflow-x-auto">
-                            {visitDayEntries.map(
-                              ({ visitCount, label }, index) => (
-                                <div
-                                  key={`${label}-${index}`}
-                                  className="flex flex-col items-center"
-                                >
-                                  <div
-                                    className={`w-8 h-8 rounded-sm flex items-center justify-center text-xs font-medium ${
-                                      visitCount > 0
-                                        ? "bg-blue-100 text-blue-800"
-                                        : "bg-gray-100 text-gray-500"
-                                    }`}
-                                  >
-                                    {visitCount}
-                                  </div>
-                                  <span className="text-xs text-gray-500">
-                                    {label}
-                                  </span>
-                                </div>
-                              )
-                            )}
-                          </div>
+                          </span>
+                          <span className="text-xs text-gray-500">
+                            {isFetchingCustomerAround
+                              ? "Scanning..."
+                              : `${
+                                  customerAround?.data?.length || 0
+                                } ditemukan`}
+                          </span>
                         </div>
 
-                        {/* ✅ Desktop Table/Grid View */}
-                        <div className="hidden md:grid md:grid-cols-12 md:px-6 md:py-4 md:items-center">
-                          {/* Nama Customer */}
-                          <div className="col-span-4">
-                            <p className="font-medium text-gray-900 text-wrap">
-                              {customer.Name || "Nama tidak tersedia"}
-                            </p>
-                            <p className="text-xs text-gray-500">
-                              No: {customer.No}
-                            </p>
-                          </div>
+                        <input
+                          id="customer-around"
+                          type="range"
+                          min={0}
+                          max={15}
+                          value={maxDistance}
+                          onChange={(e) => setMaxDistance(e.target.value)}
+                          className="range range-success range-xs w-full cursor-pointer"
+                        />
 
-                          {/* Jarak */}
-                          <div className="col-span-3 flex items-center gap-2">
-                            <span className="text-sm font-medium text-gray-900">
-                              {customer.distanceFormatted}
-                            </span>
-                            {customer.distanceKm < 0.1 && (
-                              <span className="inline-flex items-center px-2 py-1 text-xs font-medium text-yellow-800 bg-yellow-100 rounded-full">
-                                <svg
-                                  className="w-3 h-3 mr-1"
-                                  fill="none"
-                                  stroke="currentColor"
-                                  viewBox="0 0 24 24"
-                                >
-                                  <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    strokeWidth="2"
-                                    d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                                  />
-                                </svg>
-                                Dekat
-                              </span>
-                            )}
-                          </div>
-
-                          {/* Kunjungan */}
-                          <div className="col-span-5 flex items-center gap-2">
-                            {visitDayEntries.map(
-                              ({ visitCount, label }, index) => (
-                                <div
-                                  key={`${label}-${index}`}
-                                  className="flex flex-col items-center"
-                                >
-                                  <div
-                                    className={`w-8 h-8 rounded-sm flex items-center justify-center text-xs font-medium ${
-                                      visitCount > 0
-                                        ? "bg-blue-100 text-blue-800"
-                                        : "bg-gray-100 text-gray-500"
-                                    }`}
-                                  >
-                                    {visitCount}
-                                  </div>
-                                  <span className="text-primary-content mt-2">
-                                    {label}
-                                  </span>
-                                </div>
-                              )
-                            )}
-                          </div>
+                        <div className="flex justify-between text-xs text-gray-500/70 mt-1 px-0.5">
+                          <span>0km</span>
+                          <span>15km</span>
                         </div>
-                      </div>
-                    );
-                  })}
+                      </label>
+                    </div>
+                  </div>
                 </div>
+
+                {customerAroundError ? (
+                  <div className="bg-red-50 border border-red-200 rounded-xl p-6 text-center">
+                    <div className="flex items-center justify-center gap-3 text-red-600">
+                      <AlertCircle className="h-5 w-5" />
+                      <div>
+                        <p className="font-medium">
+                          Gagal Mengambil Data Customer
+                        </p>
+                        <p className="text-sm mt-1">
+                          {customerAroundError.message ||
+                            "Tidak dapat mengakses lokasi atau server"}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                ) : isFetchingCustomerAround ? (
+                  <div className="bg-white/80 backdrop-blur-sm border border-gray-200 rounded-xl p-8">
+                    <div className="flex items-center justify-center gap-3">
+                      <div className="animate-spin rounded-full h-6 w-6 border-2 border-green-500 border-t-transparent"></div>
+                      <span className="text-gray-600">
+                        Mengambil data customer...
+                      </span>
+                    </div>
+                  </div>
+                ) : !customerAround?.data?.length ? (
+                  <div className="bg-gradient-to-br from-green-50 to-emerald-50 border border-green-200 rounded-xl p-8 text-center">
+                    <div className="flex flex-col items-center gap-3">
+                      <MapPin className="h-12 w-12 text-green-400" />
+                      <div>
+                        <p className="font-medium text-gray-700">
+                          Tidak Ada Customer di Sekitar
+                        </p>
+                        <p className="text-sm text-gray-600 mt-1">
+                          Tidak ada customer dalam radius {maxDistance}km dari
+                          lokasi Anda saat ini
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="bg-white/80 backdrop-blur-sm border border-gray-200 rounded-xl shadow-sm overflow-hidden">
+                    {/* Customer Around Content - Preserved from your original code */}
+                    <div className="divide-y divide-gray-100">
+                      {customerAround?.data?.map((customer) => {
+                        const visitDays = customer.lastSevenDays ?? [];
+                        const totalDays = visitDays.length;
+                        const today = new Date();
+                        today.setHours(0, 0, 0, 0);
+                        const formatter = new Intl.DateTimeFormat("id-ID", {
+                          weekday: "long",
+                        });
+                        const visitDayEntries = visitDays.map(
+                          (visitCount, index) => {
+                            const labelDate = new Date(today);
+                            const offset = totalDays - 1 - index;
+                            labelDate.setDate(labelDate.getDate() - offset);
+                            return {
+                              visitCount,
+                              label: formatter.format(labelDate),
+                            };
+                          }
+                        );
+
+                        return (
+                          <div
+                            key={customer._id}
+                            onClick={() => {
+                              setSelectedCustomer(customer);
+                              document
+                                .getElementById("customer-option")
+                                .showModal();
+                            }}
+                            className={`${
+                              visitDays.at(-1) > 0
+                                ? "bg-yellow-50 cursor-not-allowed"
+                                : "cursor-pointer hover:bg-gray-50"
+                            } transition-colors duration-150`}
+                          >
+                            {/* Mobile Card View */}
+                            <div className="block md:hidden p-4 space-y-3">
+                              <div>
+                                <p className="font-medium text-gray-900 break-words">
+                                  {customer.Name || "Nama tidak tersedia"}
+                                </p>
+                                <p className="text-xs text-gray-500">
+                                  No: {customer.No}
+                                </p>
+                              </div>
+
+                              <div className="flex items-center gap-2">
+                                <span className="text-sm font-medium text-gray-900">
+                                  {customer.distanceFormatted}
+                                </span>
+                                {customer.distanceKm < 0.1 && (
+                                  <span className="inline-flex items-center px-2 py-1 text-xs font-medium text-yellow-800 bg-yellow-100 rounded-full">
+                                    <MapPin className="w-3 h-3 mr-1" />
+                                    Dekat
+                                  </span>
+                                )}
+                              </div>
+
+                              <div className="flex items-center gap-2 overflow-x-auto pb-2">
+                                {visitDayEntries.map(
+                                  ({ visitCount, label }, index) => (
+                                    <div
+                                      key={`${label}-${index}`}
+                                      className="flex flex-col items-center"
+                                    >
+                                      <div
+                                        className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs font-medium ${
+                                          visitCount > 0
+                                            ? "bg-blue-100 text-blue-800"
+                                            : "bg-gray-100 text-gray-500"
+                                        }`}
+                                      >
+                                        {visitCount}
+                                      </div>
+                                      <span className="text-xs text-gray-500 mt-1">
+                                        {label.charAt(0)}
+                                      </span>
+                                    </div>
+                                  )
+                                )}
+                              </div>
+                            </div>
+
+                            {/* Desktop Table View */}
+                            <div className="hidden md:grid md:grid-cols-12 md:px-6 md:py-4 md:items-center">
+                              <div className="col-span-4">
+                                <p className="font-medium text-gray-900">
+                                  {customer.Name || "Nama tidak tersedia"}
+                                </p>
+                                <p className="text-xs text-gray-500">
+                                  No: {customer.No}
+                                </p>
+                              </div>
+
+                              <div className="col-span-3 flex items-center gap-2">
+                                <span className="text-sm font-medium text-gray-900">
+                                  {customer.distanceFormatted}
+                                </span>
+                                {customer.distanceKm < 0.1 && (
+                                  <span className="inline-flex items-center px-2 py-1 text-xs font-medium text-yellow-800 bg-yellow-100 rounded-full">
+                                    <MapPin className="w-3 h-3 mr-1" />
+                                    Dekat
+                                  </span>
+                                )}
+                              </div>
+
+                              <div className="col-span-5 flex items-center gap-2">
+                                {visitDayEntries.map(
+                                  ({ visitCount, label }, index) => (
+                                    <div
+                                      key={`${label}-${index}`}
+                                      className="flex flex-col items-center"
+                                    >
+                                      <div
+                                        className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs font-medium ${
+                                          visitCount > 0
+                                            ? "bg-blue-100 text-blue-800"
+                                            : "bg-gray-100 text-gray-500"
+                                        }`}
+                                      >
+                                        {visitCount}
+                                      </div>
+                                      <span className="text-xs text-gray-500 mt-1">
+                                        {label.charAt(0)}
+                                      </span>
+                                    </div>
+                                  )
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
-          </div>
-        )}
+        </div>
 
         {/* My Tasks Section - Enhanced Modern Design */}
         {!userInfo?.description.startsWith("SALES") && (
@@ -1019,7 +1134,7 @@ const Home = () => {
                     <Rocket />
                   </div>
                   <div className="text-left">
-                    <p className="font-medium text-gray-800">Buat Kunjungan</p>
+                    <p className="font-medium text-secondary">Buat Kunjungan</p>
                     <p className="text-sm text-gray-500">Buat kunjungan baru</p>
                   </div>
                 </div>
@@ -1037,7 +1152,9 @@ const Home = () => {
                     <Warehouse />
                   </div>
                   <div className="text-left">
-                    <p className="font-medium text-gray-800">Customer Detail</p>
+                    <p className="font-medium text-secondary">
+                      Customer Detail
+                    </p>
                     <p className="text-sm text-gray-500">
                       Pergi Ke Customer detail
                     </p>
@@ -1051,7 +1168,7 @@ const Home = () => {
           {/* Footer */}
           <div className="bg-gray-50 px-6 py-4 flex justify-end">
             <form method="dialog">
-              <button className="px-4 py-2 text-gray-600 hover:text-gray-800 hover:bg-gray-200 rounded-lg transition-colors">
+              <button className="px-4 py-2 text-gray-600 hover:text-secondary hover:bg-gray-200 rounded-lg transition-colors">
                 Close
               </button>
             </form>

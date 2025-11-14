@@ -395,7 +395,11 @@ const SoLangsungPage = () => {
                   {salesOrder.customer.Salesperson_Code}
                 </p>
               </div>
-              <div className="space-y-3">
+              <div
+                className={`space-y-3 ${
+                  userInfo?.description?.split("_")[1] ? "hidden" : ""
+                }`}
+              >
                 <div className="bg-white p-3 rounded-lg border border-indigo-100">
                   <p className="text-xs text-indigo-500">Balance</p>
                   <p className="font-semibold text-indigo-900">

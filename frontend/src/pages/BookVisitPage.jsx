@@ -6,16 +6,15 @@ import { toast } from "sonner";
 import { useSearchParams } from "react-router-dom";
 
 export default function Home() {
-  const [selectedCustomerId, setSelectedCustomerId] = useState(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState(null);
 
   const [params] = useSearchParams();
-  const myCustomerId = params.get("myCustomerId");
+  const [myCustomerId, setMyCustomerId] = useState(params.get("myCustomerId"));
 
   const { data: customers, isPending: loading } = useQuery({
-    queryKey: ["my-agenda"],
+    queryKey: ["my-customers", myCustomerId],
     queryFn: async () => {
       const res = await myCustomerApi.getMyCustomer();
       return res.data;
@@ -26,19 +25,19 @@ export default function Home() {
   const { data: bookedVisits, refetch: refetchdata } = useQuery({
     queryKey: [
       "show-customer-booked",
-      selectedCustomerId,
+      myCustomerId,
       currentDate.getFullYear(),
       currentDate.getMonth() + 1,
     ],
     queryFn: async () => {
       const res = await CustomerVisitBookApi.showCustomer(
-        selectedCustomerId,
+        myCustomerId,
         currentDate.getFullYear(),
         currentDate.getMonth() + 1
       );
       return res.data;
     },
-    enabled: Boolean(selectedCustomerId),
+    enabled: Boolean(myCustomerId),
   });
 
   // Book visit mutation
@@ -135,7 +134,7 @@ export default function Home() {
       return;
     }
 
-    if (!selectedCustomerId) {
+    if (!myCustomerId) {
       toast.info("Please select a customer first");
       return;
     }
@@ -158,7 +157,7 @@ export default function Home() {
     // Toggle booking for this date
     bookVisitMutation.mutate(
       {
-        customerId: selectedCustomerId,
+        customerId: myCustomerId,
         visitDate: dateStr,
       },
       {
@@ -215,10 +214,8 @@ export default function Home() {
   }
 
   useEffect(() => {
-    if (myCustomerId) {
-      setSelectedCustomerId(myCustomerId);
-    }
-  }, [myCustomerId]);
+    setMyCustomerId(params.get("myCustomerId"));
+  }, [params.get("myCustomerId")]);
 
   return (
     <div className="flex h-screen backdrop">
@@ -262,9 +259,11 @@ export default function Home() {
                   customers?.map((customer) => (
                     <button
                       key={customer._id}
-                      onClick={() => setSelectedCustomerId(customer._id)}
+                      onClick={() => {
+                        setMyCustomerId(customer._id);
+                      }}
                       className={`w-full text-left p-3 md:p-4 rounded-lg transition-all ${
-                        selectedCustomerId === customer._id
+                        myCustomerId === customer._id
                           ? "bg-blue-50 border-2 border-blue-500 shadow-md"
                           : "bg-gray-50 border-2 border-transparent hover:bg-gray-100"
                       }`}
@@ -355,7 +354,7 @@ export default function Home() {
             </svg>
           </button>
         </div>
-        {selectedCustomerId && (
+        {myCustomerId && (
           <div className="flex-1 overflow-auto p-4 md:p-8">
             <div className="max-w-4xl mx-auto">
               {/* Header */}

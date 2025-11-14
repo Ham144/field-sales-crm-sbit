@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useUnfinishedList, useUserInfo } from "../store";
 import flowInstanceApi from "../api/flowInstanceApi";
 import { toast } from "sonner";
@@ -26,6 +26,7 @@ const FloatingChat = () => {
   const [showAgendaDetail, setShowAgendaDetail] = useState(false);
   const { userInfo } = useUserInfo();
   const navigate = useNavigate();
+  const floatingRef = useRef(null);
 
   // tab kunjungan
   const fetchUnfinishedList = async () => {
@@ -106,11 +107,30 @@ const FloatingChat = () => {
     fetchUnfinishedList();
   }, []);
 
+  // Hook untuk menangani klik di luar area
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (floatingRef.current && !floatingRef.current.contains(event.target)) {
+        setTimeout(() => {         setIsOpen(false);
+        }, 600);
+      }
+    };
+
+    // Tambahkan event listener saat komponen mount
+    document.addEventListener("mousedown", handleClickOutside);
+
+    // Bersihkan (cleanup) event listener saat komponen unmount atau dependencies berubah
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [floatingRef]);
+
   if (!userInfo) return null;
 
   return (
     <>
       <div
+        ref={floatingRef}
         className={`fixed max-md:bottom-24 bottom-5 ${
           isOpen ? "right-0" : "right-8"
         } mx-auto  z-[9999]`}
@@ -387,7 +407,9 @@ const FloatingChat = () => {
                     <div className="flex-1 overflow-y-auto p-4">
                       {/* Card Style */}
                       <div className="bg-blue-50 border border-blue-200 rounded-lg px-3 py-2">
-                      <span className="text-xs text-gray-500">note: yang terpenuhi akan dihilangkan</span>
+                        <span className="text-xs text-gray-500">
+                          note: yang terpenuhi akan dihilangkan
+                        </span>
 
                         <div className="flex items-center gap-2">
                           <span className="text-xs font-semibold text-blue-700 uppercase tracking-wide">
@@ -399,11 +421,14 @@ const FloatingChat = () => {
                         </div>
                       </div>
 
-                      {myCustomer?.data.filter((c) => c.visitCount <=  c.targetNumber).length > 0 ? (
+                      {myCustomer?.data.filter(
+                        (c) => c.visitCount <= c.targetNumber
+                      ).length > 0 ? (
                         myCustomer?.data?.map((customer) => (
                           <MyCustomerCard
                             key={customer._id}
                             customer={customer}
+                            onClick={() => setIsOpen(false)}
                           />
                         ))
                       ) : (
