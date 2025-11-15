@@ -111,8 +111,9 @@ const FloatingChat = () => {
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (floatingRef.current && !floatingRef.current.contains(event.target)) {
-        setTimeout(() => {         setIsOpen(false);
-        }, 600);
+        setTimeout(() => {
+          setIsOpen(false);
+        }, 300);
       }
     };
 
@@ -318,16 +319,18 @@ const FloatingChat = () => {
                         <h3 className="font-semibold text-gray-800">
                           Agenda Bersama (hari ini)
                         </h3>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            navigate("/agenda/create");
-                            setIsOpen(false);
-                          }}
-                          className="btn btn-primary btn-sm"
-                        >
-                          Buat Agenda
-                        </button>
+                        {!userInfo?.description.split("_")[1] && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              navigate("/agenda/create");
+                              setIsOpen(false);
+                            }}
+                            className="btn btn-primary btn-sm"
+                          >
+                            Buat Agenda
+                          </button>
+                        )}
                       </div>
                       {myAgendaToday &&
                         myAgendaToday.data &&
@@ -404,33 +407,33 @@ const FloatingChat = () => {
                 {activeTab === "my-customer" && (
                   <div className="h-full flex flex-col">
                     {/* My Customer Content */}
-                    <div className="flex-1 overflow-y-auto p-4">
+                    <div className="flex-1 overflow-y-auto p-1">
                       {/* Card Style */}
-                      <div className="bg-blue-50 border border-blue-200 rounded-lg px-3 py-2">
+                      <div className="bg-blue-50 border border-blue-200 rounded-lg px-3 py-2 justify-between flex">
                         <span className="text-xs text-gray-500">
                           note: yang terpenuhi akan dihilangkan
                         </span>
 
-                        <div className="flex items-center gap-2">
-                          <span className="text-xs font-semibold text-blue-700 uppercase tracking-wide">
-                            HIGHLIGHT
-                          </span>
-                          <span className="text-sm text-blue-900">
-                            {myCustomer?.data[0]?.highlight}
-                          </span>
-                        </div>
+                        <button
+                          onClick={() => navigate("/book-visit")}
+                          className="text-xs fobont-medium text-blue-700 hover:text-blue-900 transition-colors border-2"
+                        >
+                          Lihat semua
+                        </button>
                       </div>
 
-                      {myCustomer?.data.filter(
+                      {myCustomer?.data?.filter(
                         (c) => c.visitCount <= c.targetNumber
                       ).length > 0 ? (
-                        myCustomer?.data?.map((customer) => (
-                          <MyCustomerCard
-                            key={customer._id}
-                            customer={customer}
-                            onClick={() => setIsOpen(false)}
-                          />
-                        ))
+                        myCustomer.data
+                          .filter((c) => c.visitCount < c.targetNumber)
+                          ?.map((customer) => (
+                            <MyCustomerCard
+                              key={customer._id}
+                              customer={customer}
+                              onClick={() => setIsOpen(false)}
+                            />
+                          ))
                       ) : (
                         <div className="flex flex-col items-center justify-center h-full text-gray-500">
                           <BuildingIcon className="w-16 h-16 mb-4 text-gray-300" />
@@ -452,7 +455,7 @@ const FloatingChat = () => {
                   </span>
                   {individuTarget?.data ? (
                     <span className="text-xs text-gray-500">
-                      {individuTarget.data.mode === "byVisitQuantity"
+                      {individuTarget?.data.mode === "byVisitQuantity"
                         ? `Visit ${individuTarget.data.targetNumber}`
                         : `Produk ${individuTarget.data.targetNumber}`}
                     </span>

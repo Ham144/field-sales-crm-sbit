@@ -344,8 +344,8 @@ export default function AccountManagement() {
                     Error loading users: {error?.message || "Unknown error"}
                   </td>
                 </tr>
-              ) : users && users.length > 0 ? (
-                users.map((user, index) => (
+              ) : users && users.data.length > 0 ? (
+                users.data.map((user, index) => (
                   <tr
                     key={user._id}
                     className="border-b border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors duration-150"

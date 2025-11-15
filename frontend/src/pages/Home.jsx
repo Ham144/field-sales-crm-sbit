@@ -183,7 +183,7 @@ const Home = () => {
       icon: <Package2 className="w-6 h-6" />,
       color: "bg-pink-400 text-pink-600",
       path: "/stockCheck",
-      isHide: userInfo?.description.startsWith("SALES_"),
+      isHide: false,
     },
     {
       title: "SO Completed",
@@ -834,12 +834,15 @@ const Home = () => {
                   </div>
                 </div>
               </div>
-              <div className="flex relative p-2 max-md:w-full">
-                <Search className="absolute top-1/2 left-3 transform -translate-y-1/2" />
+              <div className="flex relative  p-2 max-md:w-full">
+                <Search
+                  size={20}
+                  className="absolute top-1/2 left-3 transform text-slate-400 text-xs -translate-y-1/2 "
+                />
                 <input
                   type="text"
                   placeholder="Search My Task"
-                  className="input pl-7 input-bordered w-full md:max-w-xs"
+                  className="input font-semibold pl-7 input-bordered w-full md:max-w-xs"
                   onChange={(e) => setMyTaskSearchKey(e.target.value)}
                   value={myTaskSearchKey}
                 />

@@ -5,9 +5,12 @@ import React, { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import SearchProductModal from "./SearchProductModal";
 import { Search } from "lucide-react";
+import Item from "./Item";
+import CustomerApi from "@/api/CustomerApi";
 
 const PutOrderInput = ({ input, inputRefs, baseProps, isRequirementInput }) => {
-  const { requestData, setRequestData, customer } = useResponseCollector();
+  const { requestData, setRequestData, customer, currentStatusIndex } =
+    useResponseCollector();
   const [currentRowIndex, setCurrentRowIndex] = useState(null);
 
   const { data: myAgendaToday } = useQuery({
@@ -17,9 +20,20 @@ const PutOrderInput = ({ input, inputRefs, baseProps, isRequirementInput }) => {
       return res.data;
     },
     enabled: !!requestData,
+    refetchOnWindowFocus: false,
   });
 
-  const keys = ["no", "brand", "description", "qty"];
+  const { data: getCustomerFromSOT } = useQuery({
+    queryKey: ["my-agenda-today", customer],
+    queryFn: async () => {
+      const res = await CustomerApi.externalGetByNo(customer?.No);
+      return res?.data?.customer;
+    },
+    enabled: !!customer,
+    refetchOnWindowFocus: false,
+  });
+
+  const keys = ["no", "brand", "description", "qty", "dealer"];
 
   const addLine = () => {
     const newRow = { values: keys.map(() => "") };
@@ -307,7 +321,7 @@ const PutOrderInput = ({ input, inputRefs, baseProps, isRequirementInput }) => {
                                 className="btn btn-error btn-outline btn-sm gap-2"
                               >
                                 <span>✕</span>
-                              </button>
+                              </button>{" "}
                             </td>
                           )}
                         </tr>
@@ -448,12 +462,22 @@ const PutOrderInput = ({ input, inputRefs, baseProps, isRequirementInput }) => {
           </div>
         </div>
         {!baseProps?.disabled && (
-          <button
-            className="btn btn-sm btn-outline mt-2 flex items-center gap-2"
-            onClick={addLine}
-          >
-            <span className="i-ph-plus-bold" /> Add Line
-          </button>
+          <div className="flex items-center gap-x-2 mx-auto justify-center">
+            <button
+              className="btn btn-sm btn-outline mt-2 flex items-center gap-2"
+              onClick={addLine}
+            >
+              <span className="i-ph-plus-bold" /> Add Line
+            </button>
+            <button
+              className="btn btn-sm btn-outline mt-2 flex items-center gap-2"
+              onClick={() =>
+                document.getElementById("lihat-detail").showModal()
+              }
+            >
+              <span className="i-ph-plus-bold" /> Lihat Detail
+            </button>
+          </div>
         )}
         {/* Properti Tambahan */}
         <div className="mt-6 p-4 bg-gray-50 rounded-lg border border-gray-200">
@@ -674,7 +698,14 @@ const PutOrderInput = ({ input, inputRefs, baseProps, isRequirementInput }) => {
           }
 
           const updatedRow = {
-            values: [product.No, product.Brand, product.Description, 1, ""],
+            values: [
+              product.No,
+              product.Brand,
+              product.Description,
+              1,
+              "",
+              product.Dealer,
+            ],
           };
           const newTableData = [...tableData];
           newTableData[currentRowIndex] = updatedRow;
@@ -687,6 +718,111 @@ const PutOrderInput = ({ input, inputRefs, baseProps, isRequirementInput }) => {
           document.getElementById("searchProductModal").close();
         }}
       />
+      <dialog id="lihat-detail" className="modal">
+        <div className="modal-box max-w-4xl w-full max-h-[90vh] p-0 overflow-hidden">
+          {/* Header */}
+          <div className="bg-gradient-to-r from-gray-800 to-gray-900 text-white p-6 sticky top-0 z-10">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div>
+                  <h3 className="font-bold text-xl">
+                    Detail Produk
+                    <div className="badge  mx-4 badge-accent">beta</div>
+                  </h3>
+
+                  <p className="text-gray-300 text-sm mt-1">
+                    {requestData[input._id]?.tableData?.length || 0} produk
+                    ditampilkan
+                  </p>
+                </div>
+              </div>
+              <form method="dialog">
+                <button className="btn btn-ghost btn-circle text-white hover:bg-white/20">
+                  X
+                </button>
+              </form>
+            </div>
+          </div>
+
+          {/* Content Area */}
+          <div className="p-6 overflow-y-auto max-h-[calc(90vh-140px)]">
+            {requestData[input._id]?.tableData?.length > 0 ? (
+              <div className="space-y-4">
+                {requestData[input._id].tableData.map((item) => {
+                  const product = {
+                    No: item.values[0],
+                    Description: item.values[1] || "Product Description",
+                    price: item.values[5] || 0,
+                    qty: item.values[3] || 0,
+                  };
+
+                  return (
+                    <div
+                      key={product.No}
+                      className="bg-white border border-gray-200 rounded-xl p-4 hover:shadow-md transition-all duration-200"
+                    >
+                      <Item
+                        prod={product}
+                        updateProductQty={() => {}}
+                        setManualQty={() => {}}
+                        removeProduct={() => {}}
+                        selectedLocationCode={getCustomerFromSOT?.Location_Code}
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="text-center py-12">
+                <div className="bg-gray-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    className="h-8 w-8 text-gray-400"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"
+                    />
+                  </svg>
+                </div>
+                <h4 className="font-medium text-gray-700 mb-2">
+                  Tidak Ada Data
+                </h4>
+                <p className="text-gray-500 text-sm">
+                  Tidak ada produk yang ditampilkan
+                </p>
+              </div>
+            )}
+          </div>
+
+          {/* Footer */}
+          <div className="bg-gray-50 px-6 py-4 border-t border-gray-200 sticky bottom-0">
+            <div className="flex justify-between items-center">
+              <div className="text-sm text-gray-600">
+                Total:{" "}
+                <span className="font-semibold">
+                  {requestData[input._id]?.tableData?.length || 0} produk
+                </span>
+              </div>
+              <form method="dialog">
+                <button className="btn bg-gray-600 hover:bg-gray-700 text-white px-6">
+                  Tutup
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        {/* Modal Backdrop */}
+        <form method="dialog" className="modal-backdrop">
+          <button>close</button>
+        </form>
+      </dialog>
     </div>
   );
 };

@@ -42,7 +42,7 @@ export async function checkDuplidateGlobalIndex(globalIndex) {
   }
 }
 
-//ini tidak dipakai lagi /edit/:instanceId sebagaigantinya dan jadi fungsi utama
+//ini tidak dipakai lagi sebagaigantinya /edit/:instanceId  yg jadi fungsi utama
 router.post("/request/new", async (req, res) => {
   const {
     instanceTitle,
@@ -403,6 +403,50 @@ router.put("/edit/:instanceId", async (req, res) => {
         (r) => r.tipe === "putOrder"
       );
 
+      const date = new Date();
+      const today = new Date(
+        date.getFullYear(),
+        date.getMonth(),
+        date.getDate()
+      );
+
+      const isFound = await CustomerVisitBook.findOne({
+        visitDate: {
+          $gte: today,
+          $lt: new Date(today.getTime() + 24 * 60 * 60 * 1000),
+        },
+        isVisited: false,
+        username: req.user.username,
+        customer: flowInstance.customer._id,
+      });
+      if (!isFound) {
+        return res.status(400).json({
+          message: "Customer visit book not found",
+        });
+      }
+      const visitBookEdited = await CustomerVisitBook.updateOne(
+        {
+          visitDate: {
+            $gte: today,
+            $lt: new Date(today.getTime() + 24 * 60 * 60 * 1000),
+          },
+          isVisited: false,
+          username: req.user.username,
+          customer: flowInstance.customer._id,
+        },
+        {
+          $set: {
+            isVisited: true,
+          },
+        }
+      );
+      if (!visitBookEdited) {
+        console.log(
+          "mencoba update visit book di masa depan, karena gagal menemukan yg hari ini"
+        );
+        //code disni
+      }
+
       if (putOrderField) {
         const putOrderRows = getPutOrderRows(
           flowInstance.requestData?.[putOrderField._id.toString()]
@@ -521,23 +565,6 @@ router.put("/edit/:instanceId", async (req, res) => {
         }
       } else {
         flowInstance.overallStatus = "completed";
-
-        // normalize target date to UTC day [00:00Z, next 00:00Z)
-        const today = new Date();
-        const targetDate = new Date(today);
-        const nextDay = new Date(today);
-        nextDay.setUTCDate(nextDay.getUTCDate() + 1);
-
-        await CustomerVisitBook.updateOne(
-          {
-            username: req.user.username,
-            customer: flowInstance.customer._id,
-            visitDate: { $gte: targetDate, $lt: nextDay },
-          },
-          {
-            isVisited: true,
-          }
-        );
       }
     }
 
@@ -591,7 +618,7 @@ router.get("/getFlowInstanceList/:instanceId?", async (req, res) => {
       //periksa dulu apakah ia admin/IT
       const vendor = req.user.description.split("_")[1];
       const isAdminOrITOrProcurement =
-        req.user.description.startsWith("AMDIN") ||
+        req.user.description.includes("AMDIN") ||
         req.user.description.startsWith("IT") ||
         req.user.description.startsWith("PROCUREMENT");
 

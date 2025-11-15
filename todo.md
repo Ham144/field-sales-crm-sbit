@@ -46,7 +46,7 @@ start: 15-sept-2025
 [x] add: fitur print QR customer massal pakai thermal pos sj
 [tunda] add: fitur promo hanya untuk di apply dan tampil contekan, tidak mempengaruhi apa apa
 [x] add: fitur myCustomer untuk menentukan aturan customer yang perlu didatangi dalam periode waktu x
-[] fix: bug login app gagal mempertahankan sesi
+[x] fix: bug login app gagal mempertahankan sesi
 [tunda] add: lengkapi menu customer detail untuk menampilkan sku:qty
 [x] add: hapus kunjungan karena batal
 [x] mod: perbaiki tampilan di mobile
@@ -80,6 +80,22 @@ start: 15-sept-2025
 
 14/11/2025
 [x] fix: kunjungan harini ini hanya muncul satu toko
+[x] mod: radius diperluas
+[x] mod: pop up auto hide
+[x] add: jika sudah book my customer kasih tanda
+[x] fix: plan kunjungan salah logic tgl
+[x] fix: today to visit harusnya hilang jika sudah di kunjungi
+[x] mod: SMD di hide credit limit, balance due (buat SO langsung)
+
+15/11/2025
+[x] fix: account management list tidak muncul (IT only)
+[x] mod: search bisa dengna kata tengah
+[x] mod: stock dan qty dimunculkan saja
+[x] fatal: refresh_token, otp, \_2faSecret, keluar di api so/api/auth/getAllAccount (IT only)
+[] add: tambah filter untuk approve partial
+[] add: buat SO langsung tambah layer approval oleh PROCUREMENT
+[] fix: filter proses All it only & SMD admin perlu di perbaiki
+[] mod: buat tampilan lebih simple
 
 []-history penjulan 3 bulan
 []-top skus

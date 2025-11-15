@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { Search, X, Package, Check } from "lucide-react";
 import ProductApi from "@/api/productApi";
 import { Toaster } from "sonner";
+import { formatCurrency } from "@/utils/formatCurrency";
 
 const SearchProductModal = ({ handleProductSelect }) => {
   const [searchKey, setSearchKey] = useState("");
@@ -104,6 +105,9 @@ const SearchProductModal = ({ handleProductSelect }) => {
                         </div>
                         <p className="text-gray-600 text-sm leading-relaxed">
                           {formatted.desc}
+                        </p>
+                        <p className="text-gray-600 text-sm leading-relaxed">
+                          dealer price: {formatCurrency(Number(product.Dealer))}
                         </p>
                       </div>
                       <div className="flex items-center gap-2">

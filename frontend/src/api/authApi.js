@@ -39,8 +39,10 @@ export const getUserInfo = async () => {
 
 //ini banyak yang gunain hati hati, edit update user saja
 
-export const getAllAccount = async () => {
-  const response = await axiosInstance.get(`/so/api/auth/getAllAccount`);
+export const getAllAccount = async (searchKey) => {
+  const response = await axiosInstance.get(`/so/api/auth/getAllAccount`, {
+    params: { searchKey },
+  });
   return response.data;
 };
 

@@ -542,7 +542,7 @@ const SoLangsungPage = () => {
           <label className="text-sm font-medium flex  gap-x-2  items-center text-indigo-700 mb-1 max-md:flex-col ">
             Pilih Lokasi
             {userInfo?.description.split("_")[1] && (
-              <div className="p-1 rounded-sm bg-primary text-white my-2">
+              <div className="p-1 rounded-sm backdrop  my-2">
                 Location default dari customer karena user anda spesifik{" "}
                 {userInfo?.description.split("_")[1]}
               </div>
@@ -603,7 +603,7 @@ const SoLangsungPage = () => {
         {/* 🛒 Daftar Produk */}
         {salesOrder?.products?.length > 0 && (
           <div className="bg-white rounded-2xl p-6 shadow-md border border-indigo-100">
-            <h2 className="font-bold text-lg text-indigo-800 mb-4">
+            <h2 className="font-bold text-lg text-indigo-800 mb-4 text-center">
               Daftar Produk
             </h2>
             <div className="max-h-80 overflow-y-auto space-y-3 pr-2">

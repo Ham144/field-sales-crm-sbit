@@ -24,14 +24,14 @@ const ProductItem = ({ product, handleProductClick, locationCode }) => {
   return (
     <tr
       key={product._id}
-      className="hover:bg-gray-50 text-center cursor-pointer transition-colors"
+      className="hover:bg-gray-50 text-center cursor-pointer  transition-colors"
       onClick={() => handleProductClick(product)}
     >
       <td className="font-mono text-sm">{product.No}</td>
       <td>
         <div>
           <div className="font-medium text-gray-900">{product.Description}</div>
-          <div className="text-sm text-gray-500">{product.Description_2}</div>
+          <div className="text-xs text-gray-500">{product.Description_2}</div>
         </div>
       </td>
       <td>

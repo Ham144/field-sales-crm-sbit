@@ -3,7 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import { toast, Toaster } from "sonner";
 import Item from "./Item";
 import ProductApi from "@/api/productApi";
-import { Search } from "lucide-react";
+import { Plus, Search } from "lucide-react";
+import { formatCurrency } from "@/utils/formatCurrency";
 
 const OnlyAsk = ({ setSalesOrder, salesOrder, locationCode }) => {
   const [askedProduct, setAskedProduct] = useState([]);
@@ -12,7 +13,6 @@ const OnlyAsk = ({ setSalesOrder, salesOrder, locationCode }) => {
 
   //UI interactivity
   const [activeProductOptionIdx, setActiveProductOptionIdx] = useState(-1); // -1 artinya tidak ada yg dipilih
-  const [isFocusedProduct, setIsFocusedProduct] = useState(false);
 
   //search result
   const { data: productList } = useQuery({
@@ -44,7 +44,7 @@ const OnlyAsk = ({ setSalesOrder, salesOrder, locationCode }) => {
     let matchedPrice = normalizedProduct[targetKey];
 
     if (matchedPrice == null || Number(matchedPrice) === 0) {
-      matchedPrice = "not Granted"
+      matchedPrice = "not Granted";
     }
 
     // ✅ Ambil stok terbaru
@@ -120,16 +120,6 @@ const OnlyAsk = ({ setSalesOrder, salesOrder, locationCode }) => {
   }, []);
 
   useEffect(() => {
-    if (!isFocusedProduct) {
-      // Delay sedikit agar klik list tidak langsung hilang
-      const timeout = setTimeout(() => {
-        setProductSearch("");
-      }, 150);
-      return () => clearTimeout(timeout);
-    }
-  }, [isFocusedProduct]);
-
-  useEffect(() => {
     setActiveProductOptionIdx(-1); // Reset highlight when list changes
   }, [productList]);
 
@@ -166,20 +156,7 @@ const OnlyAsk = ({ setSalesOrder, salesOrder, locationCode }) => {
         {/* Header */}
         <div className="text-center mb-6">
           <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-3">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              className="h-6 w-6 text-blue-600"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M12 6v6m0 0v6m0-6h6m-6 0H6"
-              />
-            </svg>
+            <Plus className="w-6 h-6 text-blue-600" />
           </div>
           <h3 className="font-bold text-xl text-gray-800 mb-1">
             Diskusi Produk
@@ -189,21 +166,8 @@ const OnlyAsk = ({ setSalesOrder, salesOrder, locationCode }) => {
 
         {/* Search Section */}
         <div className="mb-6">
-          <div className="relative">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              className="h-4 w-4 text-gray-400 absolute left-3 top-3.5"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-              />
-            </svg>
+          <div className="relative items-center ">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
             <input
               disabled={!salesOrder.customer?.No}
               placeholder={
@@ -213,7 +177,7 @@ const OnlyAsk = ({ setSalesOrder, salesOrder, locationCode }) => {
               }
               value={productSearch}
               onChange={(e) => setProductSearch(e.target.value)}
-              className="w-full pl-10 pr-4 py-3 text-sm border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
+              className="w-full pl-10 py-3  text-sm border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
               onKeyDown={handleKeyDown}
             />
           </div>
@@ -235,11 +199,11 @@ const OnlyAsk = ({ setSalesOrder, salesOrder, locationCode }) => {
                       }`}
                       onClick={() => addProduct(prod)}
                     >
-                      <span className="font-mono text-blue-600 text-xs">
+                      <span className="font-mono text-blue-600 ">
                         {prod.No}
                       </span>
-                      <span className="flex-1 truncate text-sm">
-                        {prod.Name}
+                      <span className="flex-1 truncate text-xs text-right">
+                        dealer price: {formatCurrency(Number(prod.Dealer))}
                       </span>
                     </button>
                   </li>

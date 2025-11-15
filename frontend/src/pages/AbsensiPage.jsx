@@ -105,13 +105,14 @@ const AbsensiPage = () => {
       return;
     }
 
+    let uploadRes = null;
     try {
       // Upload foto
       const formData = new FormData();
       formData.append("file", facePhoto);
       formData.append("tipe", "faceClockIn");
 
-      const uploadRes = await FileApi.uploadImage(formData);
+      uploadRes = await FileApi.uploadImage(formData);
 
       // Save absensi data
       await saveAbsensi({
@@ -125,7 +126,14 @@ const AbsensiPage = () => {
         isInside: isInside,
       });
     } catch (error) {
-      console.log(error);
+      // Hanya cancel image jika upload berhasil (ada url)
+      if (uploadRes?.url) {
+        try {
+          await FileApi.cancelImage(uploadRes.url);
+        } catch (cancelError) {
+          // Ignore cancel error, tidak perlu menampilkan error tambahan
+        }
+      }
       toast.error(error?.response?.data?.message || "Gagal melakukan clock-in");
     }
   };
@@ -369,14 +377,14 @@ const AbsensiPage = () => {
                     <p className="text-gray-400 text-xs mt-1">"{searchKey}"</p>
                   </div>
                 ) : (
-                  <div className="text-center py-8">
-                    <div className="w-16 h-16 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-3">
-                      <Search className="w-8 h-8 text-blue-300" />
+                  !selectedCustomer && (
+                    <div className="text-center py-8">
+                      <Search className="w-12 h-12 text-gray-300 mx-auto mb-3" />
+                      <p className="text-gray-500 text-sm">
+                        Coba cari customer
+                      </p>
                     </div>
-                    <p className="text-gray-500 text-sm">
-                      Cari customer untuk memulai
-                    </p>
-                  </div>
+                  )
                 )}
               </div>
 
@@ -582,15 +590,25 @@ const AbsensiPage = () => {
 
               {/* Clock In Button */}
               {selectedCustomer && facePhoto && (
-                <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 md:p-6">
-                  <button
-                    onClick={handleClockIn}
-                    disabled={isSaving}
-                    className="btn btn-primary w-full gap-2 h-12 text-base font-semibold"
-                  >
-                    <Clock className="w-5 h-5" />
-                    {isSaving ? "Menyimpan..." : "Clock In Kunjungan"}
-                  </button>
+                <div className="fixed top-60 right-6 z-50">
+                  <div className="backdrop-blur-md rounded-2xl shadow-lg border border-gray-200/80 p-3">
+                    <button
+                      onClick={handleClockIn}
+                      disabled={isSaving}
+                      className="flex flex-col items-center justify-center gap-3 p-4 bg-gradient-to-b from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white rounded-xl min-h-[140px] w-16 transition-all duration-300 hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed group"
+                    >
+                      <div
+                        className={`transform transition-transform duration-300 ${
+                          isSaving ? "animate-spin" : "group-hover:scale-110"
+                        }`}
+                      >
+                        <Clock className="w-6 h-6" />
+                      </div>
+                      <span className="[writing-mode:vertical-rl] [text-orientation:mixed] text-sm font-semibold tracking-wide whitespace-nowrap transform rotate-180">
+                        {isSaving ? "Menyimpan..." : "Clock In Kunjungan"}
+                      </span>
+                    </button>
+                  </div>
                 </div>
               )}
             </div>

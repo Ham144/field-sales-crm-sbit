@@ -6,6 +6,7 @@ import {
   ArrowBigRight,
   ChevronDown,
   ChevronUp,
+  CircleArrowUpIcon,
   Search,
   Sliders,
   XCircle,
@@ -391,21 +392,42 @@ export default function ProcessPage() {
 
         {/* --- Area Konten / Hasil --- */}
         <div className="space-y-4 overflow-y-auto pb-20 ">
-          <div className="flex gap-x-4 items-center text-primary-content">
-            <h3 className="text-lg font-semibold items-center gap-x-3">
-              Ditemukan: {totalData ?? 0} Proses
-            </h3>
-            <h3 className="text-lg font-semibold items-center gap-x-3">
-              Menampilkan: {flowInstanceData?.data.length ?? 0} Proses
-            </h3>
-            <div
-              className="badge-primary badge-sm mx-3 rounded-sm cursor-pointer"
-              onClick={() => resetFilters()}
-            >
-              Reset Filter
-            </div>
-          </div>
+          <div className="space-y-4 overflow-y-auto pb-20">
+            <div className="flex justify-between items-center px-2 py-1 border-b border-gray-200">
+              {/* === Status Data (Ditemukan & Ditampilkan) === */}
+              <div className="flex items-center space-x-6">
+                {/* Total Ditemukan */}
+                <div className="flex  space-x-1 items-center">
+                  <span className="text-sm font-semibold text-primary-content ">
+                    Total Proses:
+                  </span>
+                  <span className="text-xl text-primary-content">
+                    {totalData ?? 0}
+                  </span>
+                </div>
 
+                {/* Total Ditampilkan */}
+                <div className="flex items-center space-x-1 border-l pl-4 border-gray-200">
+                  <span className="text-sm font-medium text-primary-content">
+                    Ditampilkan:
+                  </span>
+                  <span className="text-lg font-bold text-primary-content">
+                    {flowInstanceData?.data.length ?? 0}
+                  </span>
+                </div>
+              </div>
+
+              {/* === Tombol Aksi (Reset Filter) === */}
+              <button
+                className="btn btn-sm btn-ghost text-xs text-error hover:bg-error hover:text-white transition-colors duration-200"
+                onClick={() => resetFilters()}
+              >
+                <CircleArrowUpIcon />
+                Reset Filter
+              </button>
+            </div>
+            {/* Konten selanjutnya di sini */}
+          </div>
           {isLoadingInstance ? (
             <div className="flex justify-center items-center py-20">
               <span className="loading loading-spinner loading-lg"></span>
@@ -618,9 +640,9 @@ export default function ProcessPage() {
                           </td>
 
                           {/* Visualisasi Progres yang Lebih Jelas */}
-                          <td className="w-[150px] py-4 px-4 text-center">
+                          <td className="w-[150px] py-4 px-4 text-center text-primary-content">
                             {instance?.overallStatus !== "completed" && (
-                              <div className="text-xs text-gray-500 font-semibold mb-1">
+                              <div className="text-xs font-semibold mb-1">
                                 {currentIndex}/{statusLength}
                                 <progress
                                   className="progress progress-primary w-full h-2 rounded-sm mb-2"
@@ -639,7 +661,7 @@ export default function ProcessPage() {
                             </span>
                           </td>
 
-                          <td className="text-xs text-gray-600 py-4 px-6">
+                          <td className="text-xs  py-4 px-6">
                             {instance.overallStatus === "completed"
                               ? "Selesai"
                               : instance?.flowTemplate?.status?.[

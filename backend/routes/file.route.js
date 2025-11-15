@@ -46,6 +46,18 @@ router.post("/upload/img", upload.single("file"), async (req, res) => {
   }
 });
 
+router.delete("/upload/cancel", async (req, res) => {
+  const { url } = req.query;
+
+  try {
+    await cancelUpload(url);
+    res.json({ message: "Image deleted successfully" });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Image deletion failed" });
+  }
+});
+
 export const cancelUpload = async (url) => {
   const outputPath = url.split("/").pop();
   const filePath = `uploads/${outputPath}`;
