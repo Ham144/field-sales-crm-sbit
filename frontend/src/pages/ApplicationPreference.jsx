@@ -19,17 +19,14 @@ const ApplicationPreference = () => {
   );
 
   const { data: userList } = useQuery({
-    queryKey: ["smd-management-email", smdManagementSearchKey],
+    queryKey: ["smd-management-email"],
     queryFn: async () => {
       const res = await getAllAccount({
         username: smdManagementSearchKey,
       });
       return res;
     },
-    enabled: !!smdManagementSearchKey,
   });
-
-  console.log(userList);
 
   // const {} = useMutation({
   //   mutationKey: [''],
@@ -190,31 +187,37 @@ const ApplicationPreference = () => {
 
                   {/* User List */}
                   <div className="border border-gray-200 rounded-lg max-h-60 overflow-y-auto">
-                    {userList?.length > 0 ? (
+                    {userList?.data?.length > 0 ? (
                       <div className="divide-y divide-gray-100">
-                        {userList.map((user) => (
-                          <label
-                            key={user?.No}
-                            className="flex items-center gap-3 p-3 hover:bg-gray-50 cursor-pointer transition-colors"
-                          >
-                            <input
-                              type="checkbox"
-                              checked={selectedUserForEmailTarget.some(
-                                (selected) => selected._id === user._id
-                              )}
-                              onChange={() => handleSelectUser(user)}
-                              className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
-                            />
-                            <div className="flex-1 min-w-0">
-                              <span className="font-medium text-gray-900 block">
-                                {user?.username}
-                              </span>
-                              <span className="text-sm text-gray-500 block">
-                                {user?.email}
-                              </span>
-                            </div>
-                          </label>
-                        ))}
+                        {userList?.data
+                          .filter((w) =>
+                            w.username
+                              .toLowerCase()
+                              .includes(smdManagementSearchKey.toLowerCase())
+                          )
+                          .map((user) => (
+                            <label
+                              key={user?.No}
+                              className="flex items-center gap-3 p-3 hover:bg-gray-50 cursor-pointer transition-colors"
+                            >
+                              <input
+                                type="checkbox"
+                                checked={selectedUserForEmailTarget.some(
+                                  (selected) => selected._id === user._id
+                                )}
+                                onChange={() => handleSelectUser(user)}
+                                className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                              />
+                              <div className="flex-1 min-w-0">
+                                <span className="font-medium text-gray-900 block">
+                                  {user?.username}
+                                </span>
+                                <span className="text-sm text-gray-500 block">
+                                  {user?.email}
+                                </span>
+                              </div>
+                            </label>
+                          ))}
                       </div>
                     ) : (
                       <div className="p-4 text-center text-gray-500">

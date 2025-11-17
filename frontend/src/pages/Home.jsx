@@ -3,6 +3,7 @@ import {
   History,
   Crown,
   MapPin,
+  CheckCircle,
   Rocket,
   ArrowRight,
   Warehouse,
@@ -40,7 +41,10 @@ const Home = () => {
   const [tab, setTab] = useState("today-to-visit"); //customer-around
 
   const [selectedCustomer, setSelectedCustomer] = useState("");
-  const [myTaskSearchKey, setMyTaskSearchKey] = useState("");
+  const [myTaskfilter, setMyTaskfilter] = useState({
+    only: "",
+    searchKey: "",
+  });
 
   const { data: orgList } = useQuery({
     queryKey: ["orgList"],
@@ -211,8 +215,8 @@ const Home = () => {
   ];
 
   const { data: myTasksQuery, isLoading } = useQuery({
-    queryKey: ["myTasks", myTaskSearchKey],
-    queryFn: () => flowInstanceApi.getMyTasks(myTaskSearchKey),
+    queryKey: ["myTasks", myTaskfilter],
+    queryFn: async () => await flowInstanceApi.getMyTasks(myTaskfilter),
   });
 
   if (switching) {
@@ -774,267 +778,349 @@ const Home = () => {
         {/* My Tasks Section - Enhanced Modern Design */}
         {!userInfo?.description.startsWith("SALES") && (
           <div className="mb-8">
-            <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 mb-8">
-              <div className="flex-1">
-                <h2 className="text-2xl text-primary-content mb-2">
-                  Tugas Anda
-                </h2>
-                <p className="text-secondary-content">
-                  Kelanjutan tugas yang membutuhkan perhatian Anda
-                </p>
-              </div>
-
-              <div className="flex flex-col sm:flex-row gap-4 w-full lg:w-auto">
-                {/* Pending Counter */}
-                <div className="flex items-center gap-3 bg-gradient-to-r from-blue-50 to-indigo-50 px-4 py-3 rounded-xl border border-blue-100">
+            {/* Header Section */}
+            <div className="flex flex-col gap-4 mb-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-xl font-bold text-primary-content">
+                    Tugas Anda
+                  </h2>
+                  <p className="text-sm text-secondary-content mt-1">
+                    Kelola tugas dan kunjungan
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 bg-blue-50 px-3 py-2 rounded-lg">
                   <div className="relative">
-                    <div className="w-3 h-3 bg-blue-500 rounded-full animate-pulse"></div>
-                    <div className="w-3 h-3 bg-blue-500 rounded-full absolute top-0 left-0 animate-ping"></div>
+                    <div className="w-2 h-2 bg-blue-500 rounded-full animate-pulse"></div>
+                    <div className="w-2 h-2 bg-blue-500 rounded-full absolute top-0 left-0 animate-ping"></div>
                   </div>
-                  <span className="text-sm font-semibold text-blue-800">
-                    {myTasksQuery?.data?.length || 0} Pending
+                  <span className="text-sm font-semibold text-blue-700">
+                    {myTasksQuery?.data?.length || 0}
                   </span>
                 </div>
-
-                {/* Organization Selector */}
-                <div className="relative group w-full lg:w-64">
-                  <div className="absolute -top-2 left-3 px-2 bg-white z-10">
-                    <span className="text-xs font-medium text-gray-500 transition-colors group-focus-within:text-blue-600">
-                      Organization
-                    </span>
-                  </div>
-                  <select
-                    onChange={(e) => handleSwitchOrg(e.target.value)}
-                    className="w-full pl-4 pr-12 py-4 border border-gray-200 rounded-xl bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-300 shadow-sm hover:shadow-md cursor-pointer font-medium text-gray-900 appearance-none backdrop-blur-sm"
-                  >
-                    {orgList?.data?.map((org) => (
-                      <option
-                        defaultValue={org._id === userInfo?.org}
-                        key={org._id}
-                        value={org._id}
-                      >
-                        {org?.organizationName}
-                      </option>
-                    ))}
-                  </select>
-                  <div className="absolute inset-y-0 right-0 flex items-center pr-4 pointer-events-none">
-                    <svg
-                      className="w-5 h-5 text-gray-400 transition-transform group-hover:translate-y-0.5"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M19 9l-7 7-7-7"
-                      />
-                    </svg>
-                  </div>
-                </div>
               </div>
-              <div className="flex relative  p-2 max-md:w-full">
+
+              {/* Search Bar - Mobile First */}
+              <div className="relative">
                 <Search
                   size={20}
-                  className="absolute top-1/2 left-3 transform text-slate-400 text-xs -translate-y-1/2 "
+                  className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
                 />
                 <input
                   type="text"
-                  placeholder="Search My Task"
-                  className="input font-semibold pl-7 input-bordered w-full md:max-w-xs"
-                  onChange={(e) => setMyTaskSearchKey(e.target.value)}
-                  value={myTaskSearchKey}
+                  placeholder="Cari tugas..."
+                  className="w-full pl-10 pr-4 py-3 bg-white border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  onChange={(e) =>
+                    setMyTaskfilter({
+                      ...myTaskfilter,
+                      searchKey: e.target.value,
+                    })
+                  }
+                  value={myTaskfilter.searchKey}
                 />
+              </div>
+
+              {/* Filter & Organization Row */}
+              <div className="flex flex-col sm:flex-row gap-3">
+                <select
+                  className="flex-1 px-4 py-3 bg-white border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  onChange={(e) =>
+                    setMyTaskfilter({ ...myTaskfilter, only: e.target.value })
+                  }
+                  value={myTaskfilter.only}
+                >
+                  <option value="">Semua Tugas</option>
+                  <option value="noPutOrder">Kunjungan Saja</option>
+                  <option value="putOrder">Put Order</option>
+                </select>
+
+                <select
+                  onChange={(e) => handleSwitchOrg(e.target.value)}
+                  className="flex-1 px-4 py-3 bg-white border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                >
+                  {orgList?.data?.map((org) => (
+                    <option
+                      key={org._id}
+                      value={org._id}
+                      selected={org._id === userInfo?.org}
+                    >
+                      {org?.organizationName}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
 
             {/* Tasks Content */}
             {isLoading ? (
-              <div className="flex flex-col items-center justify-center h-64 rounded-sm bg-gradient-to-br from-gray-50 to-gray-100/50 border border-gray-200">
-                <div className="animate-spin rounded-sm h-12 w-12 border-b-2 border-blue-500 mb-4"></div>
-                <span className="text-gray-600 font-medium">
-                  Memuat data...
-                </span>
-                <span className="text-sm text-gray-500 mt-1">
-                  Sedang mengambil tugas Anda
-                </span>
+              <div className="flex flex-col items-center justify-center py-12 bg-white rounded-2xl border border-gray-200">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500 mb-3"></div>
+                <p className="text-gray-600 font-medium">Memuat tugas...</p>
+                <p className="text-sm text-gray-500 mt-1">
+                  Mohon tunggu sebentar
+                </p>
               </div>
             ) : !myTasksQuery?.data?.length ? (
-              <div className="text-center  py-16 px-8 rounded-sm backdrop space-y-3  border ">
-                <div className="border border-gray-200 rounded-full w-16 h-16 mx-auto flex items-center justify-center  ">
-                  <Check color="green" />
+              <div className="text-center py-12 bg-white rounded-2xl border border-gray-200">
+                <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <Check className="h-8 w-8 text-green-600" />
                 </div>
-                <h3 className="text-xl font-semibold text-primary-content mb-2">
+                <h3 className="text-lg font-semibold text-gray-800 mb-2">
                   Semua Tuntas!
                 </h3>
-                <p className="text-secondary-content max-w-md mx-auto">
-                  Tidak ada kunjungan yang membutuhkan kelanjutan dari Anda saat
-                  ini.
+                <p className="text-gray-600 text-sm">
+                  Tidak ada tugas yang menunggu
                 </p>
               </div>
             ) : (
-              <div className=" rounded-sm shadow-sm border border-gray-200 overflow-hidden bg-white/50 ">
-                {/* Table Header */}
-                <div className="grid grid-cols-12   items-center gap-2 mb-3 px-4 py-2 bg-white/80 backdrop-blur-sm rounded-sm shadow-sm border border-gray-200">
-                  <div className="col-span-2">
-                    <span className="text-xs font-semibold text-gray-700 uppercase tracking-wide">
-                      Tanggal
-                    </span>
-                  </div>
-                  <div className="col-span-3 max-md:col-span-6">
-                    <span className="text-xs font-semibold text-gray-700 uppercase tracking-wide">
-                      Judul Permintaan
-                    </span>
-                  </div>
-                  <div className="col-span-2 max-md:hidden">
-                    <span className="text-xs font-semibold text-gray-700 uppercase tracking-wide">
-                      Status
-                    </span>
-                  </div>
-                  <div className="col-span-2 max-md:hidden">
-                    <span className="text-xs font-semibold text-gray-700 uppercase tracking-wide">
-                      Requestor
-                    </span>
-                  </div>
-                  <div className="col-span-2 max-md:col-span-3">
-                    <span className="text-xs font-semibold text-gray-700 uppercase tracking-wide">
-                      Global Index
-                    </span>
-                  </div>
-                  <div className="col-span-1">
-                    <span className="text-xs font-semibold text-gray-700 uppercase tracking-wide">
-                      <input
-                        type="checkbox"
-                        checked={
-                          myTasksQuery?.data?.length > 0 &&
-                          selectedFlowInstances.length ===
-                            myTasksQuery.data.length
-                        }
-                        onChange={() => {
-                          if (
-                            myTasksQuery?.data?.length > 0 &&
-                            selectedFlowInstances.length ===
-                              myTasksQuery.data.length
-                          ) {
-                            setSelectedFlowInstances([]);
-                          } else {
-                            setSelectedFlowInstances(
-                              myTasksQuery?.data?.map((task) => task._id) || []
-                            );
-                          }
-                        }}
-                        className="checkbox"
-                      />
-                    </span>
-                  </div>
-                </div>
-
-                {/* Table Rows */}
-                <div className="divide-y ">
+              <div className="space-y-3">
+                {/* Mobile Card View */}
+                <div className="md:hidden space-y-3">
                   {myTasksQuery.data.map((task) => (
                     <div
                       key={task._id}
                       onClick={() =>
                         navigate(`/status/fulfillment/${task._id}`)
                       }
-                      className="grid grid-cols-12 gap-4 px-6 py-4 items-center hover:bg-blue-50/30 transition-all duration-200 cursor-pointer group border-l-4 border-l-transparent hover:border-l-blue-500"
+                      className="bg-white rounded-2xl border border-gray-200 p-4 hover:shadow-md transition-all duration-200 cursor-pointer"
                     >
-                      {/* Tanggal */}
-                      <div className="col-span-2">
-                        <div className="flex flex-col">
-                          <p className="text-sm font-medium text-gray-900">
-                            {new Date(task.createdAt).toLocaleString("id-ID", {
-                              day: "numeric",
-                              month: "short",
-                            })}
-                          </p>
-                          <p className="text-xs text-gray-500 mt-1">
-                            {new Date(task.createdAt).toLocaleString("id-ID", {
-                              timeStyle: "short",
-                            })}
-                          </p>
-                        </div>
-                      </div>
-
-                      {/* Judul Permintaan */}
-                      <div className="col-span-3 max-md:col-span-6">
-                        <div className="flex flex-col">
-                          <p className="font-semibold text-gray-900 group-hover:text-blue-700 truncate transition-colors">
+                      <div className="flex items-start justify-between mb-3">
+                        <div className="flex-1">
+                          <div className="flex items-center gap-2 mb-2">
+                            <span className="inline-flex items-center px-2 py-1 bg-amber-100 text-amber-800 text-xs font-medium rounded-full">
+                              {task.currentStatusTitle}
+                            </span>
+                            <span className="text-xs text-gray-500 font-mono bg-gray-100 px-2 py-1 rounded">
+                              #{task.globalIndex}
+                            </span>
+                          </div>
+                          <h3 className="font-semibold text-gray-800 text-base mb-1">
                             {task.instanceTitle || "Permintaan Tanpa Judul"}
-                          </p>
-                          <p className="text-sm text-gray-600 mt-1 truncate">
+                          </h3>
+                          <p className="text-sm text-gray-600 mb-2">
                             {task.flowTemplate?.title}
                           </p>
+
+                          <div className="flex items-center justify-between text-sm text-gray-500">
+                            <span>{task.requestedByUsername}</span>
+                            <span>
+                              {new Date(task.createdAt).toLocaleDateString(
+                                "id-ID",
+                                {
+                                  day: "numeric",
+                                  month: "short",
+                                }
+                              )}
+                            </span>
+                          </div>
                         </div>
-                      </div>
 
-                      {/* Status */}
-                      <div className="col-span-2 max-md:hidden">
-                        <span className="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200">
-                          <div className="w-2 h-2 bg-amber-500 rounded-full mr-2"></div>
-                          {task.currentStatusTitle}
-                        </span>
-                      </div>
-
-                      {/* Requestor */}
-                      <div className="col-span-2 max-md:hidden">
-                        <p className="text-sm font-medium text-gray-900 truncate">
-                          {task.requestedByUsername}
-                        </p>
-                      </div>
-
-                      {/* Global Index */}
-                      <div className="col-span-2 max-md:col-span-3">
-                        <p className="text-sm font-mono text-gray-700 bg-gray-100 px-2 py-1 rounded-lg inline-block">
-                          {task.globalIndex}
-                        </p>
-                      </div>
-
-                      {/* Checkbox Selection */}
-                      <div
-                        className="col-span-1 flex justify-center"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={selectedFlowInstances.includes(task._id)}
-                          onChange={(e) => {
-                            e.stopPropagation();
-                            setSelectedFlowInstances((prev) => {
-                              if (prev.includes(task._id)) {
-                                return prev.filter((id) => id !== task._id);
-                              } else {
-                                return [...prev, task._id];
-                              }
-                            });
-                          }}
+                        <div
                           onClick={(e) => e.stopPropagation()}
-                          className="checkbox text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500 focus:ring-2"
-                        />
+                          className="ml-3"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={selectedFlowInstances.includes(task._id)}
+                            onChange={(e) => {
+                              e.stopPropagation();
+                              setSelectedFlowInstances((prev) =>
+                                prev.includes(task._id)
+                                  ? prev.filter((id) => id !== task._id)
+                                  : [...prev, task._id]
+                              );
+                            }}
+                            className="checkbox checkbox-sm"
+                          />
+                        </div>
                       </div>
                     </div>
                   ))}
                 </div>
 
-                {/* Table Footer */}
-                {myTasksQuery?.data?.length > 0 && (
-                  <div className="p-3">
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm text-gray-600">
-                        Menampilkan {myTasksQuery.data.length} tugas
+                {/* Desktop Table View */}
+                <div className="hidden md:block bg-white rounded-2xl border border-gray-200 overflow-hidden">
+                  <div className="grid grid-cols-12 gap-4 px-6 py-4 bg-gray-50 border-b border-gray-200">
+                    <div className="col-span-2">
+                      <span className="text-xs font-semibold text-gray-700 uppercase">
+                        Tanggal
                       </span>
+                    </div>
+                    <div className="col-span-4">
+                      <span className="text-xs font-semibold text-gray-700 uppercase">
+                        Judul Permintaan
+                      </span>
+                    </div>
+                    <div className="col-span-2">
+                      <span className="text-xs font-semibold text-gray-700 uppercase">
+                        Status
+                      </span>
+                    </div>
+                    <div className="col-span-2">
+                      <span className="text-xs font-semibold text-gray-700 uppercase">
+                        Requestor
+                      </span>
+                    </div>
+                    <div className="col-span-1">
+                      <span className="text-xs font-semibold text-gray-700 uppercase">
+                        ID
+                      </span>
+                    </div>
+                    <div className="col-span-1">
+                      <input
+                        type="checkbox"
+                        checked={
+                          selectedFlowInstances.length ===
+                          myTasksQuery.data.length
+                        }
+                        onChange={() => {
+                          if (
+                            selectedFlowInstances.length ===
+                            myTasksQuery.data.length
+                          ) {
+                            setSelectedFlowInstances([]);
+                          } else {
+                            setSelectedFlowInstances(
+                              myTasksQuery.data.map((task) => task._id)
+                            );
+                          }
+                        }}
+                        className="checkbox checkbox-sm"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="divide-y divide-gray-100">
+                    {myTasksQuery.data.map((task) => (
+                      <div
+                        key={task._id}
+                        onClick={() =>
+                          navigate(`/status/fulfillment/${task._id}`)
+                        }
+                        className="grid grid-cols-12 gap-4 px-6 py-4 items-center hover:bg-blue-50/30 transition-colors duration-200 cursor-pointer"
+                      >
+                        <div className="col-span-2">
+                          <p className="text-sm font-medium text-gray-900">
+                            {new Date(task.createdAt).toLocaleDateString(
+                              "id-ID"
+                            )}
+                          </p>
+                          <p className="text-xs text-gray-500">
+                            {new Date(task.createdAt).toLocaleTimeString(
+                              "id-ID",
+                              { timeStyle: "short" }
+                            )}
+                          </p>
+                        </div>
+                        <div className="col-span-4">
+                          <p className="font-semibold text-gray-800">
+                            {task.instanceTitle}
+                          </p>
+                          <p className="text-sm text-gray-600 mt-1">
+                            {task.flowTemplate?.title}
+                          </p>
+                        </div>
+                        <div className="col-span-2">
+                          <span className="inline-flex items-center px-3 py-1 bg-amber-100 text-amber-800 text-xs font-medium rounded-full">
+                            {task.currentStatusTitle}
+                          </span>
+                        </div>
+                        <div className="col-span-2">
+                          <p className="text-sm text-gray-700">
+                            {task.requestedByUsername}
+                          </p>
+                        </div>
+                        <div className="col-span-1">
+                          <p className="text-sm font-mono text-gray-600">
+                            #{task.globalIndex}
+                          </p>
+                        </div>
+                        <div
+                          className="col-span-1"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={selectedFlowInstances.includes(task._id)}
+                            onChange={(e) => {
+                              e.stopPropagation();
+                              setSelectedFlowInstances((prev) =>
+                                prev.includes(task._id)
+                                  ? prev.filter((id) => id !== task._id)
+                                  : [...prev, task._id]
+                              );
+                            }}
+                            className="checkbox checkbox-sm"
+                          />
+                        </div>
+                        <div className="flex gap-x-3 py-0">
+                          {(() => {
+                            const putOrderInput = (
+                              task.inputsDetail || []
+                            ).find((r) => r.tipe === "putOrder");
+                            if (!putOrderInput) return null;
+
+                            const putOrderInputStr = String(putOrderInput._id);
+                            const putOrderData =
+                              task.requestData?.[putOrderInputStr];
+
+                            // Handle both new structure (with tableData) and legacy (direct array)
+                            const tableData =
+                              putOrderData?.tableData ||
+                              (Array.isArray(putOrderData) ? putOrderData : []);
+
+                            // Filter rows that have valid values[0] (no field is not empty)
+                            const validRows = tableData.filter(
+                              (row) =>
+                                row &&
+                                row.values &&
+                                Array.isArray(row.values) &&
+                                row.values[0] &&
+                                String(row.values[0]).trim() !== ""
+                            );
+
+                            if (validRows.length === 0) return null;
+
+                            return validRows.map((row, i) => (
+                              <div
+                                key={i}
+                                className="badge badge-accent  flex items-center px-2 "
+                              >
+                                <span className="text-xs font-semibold">
+                                  {row.values[0]}
+                                </span>
+                                <span className="text-xs font-medium">:</span>
+                                <span className="text-xs font-medium px-2">
+                                  {row.values[3] || "error"}
+                                </span>
+                              </div>
+                            ));
+                          })()}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Bulk Action Footer */}
+                {selectedFlowInstances.length > 0 && (
+                  <div className="bg-blue-50 rounded-2xl p-4 border border-blue-200">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <CheckCircle className="h-5 w-5 text-blue-600" />
+                        <span className="text-sm font-medium text-blue-800">
+                          {selectedFlowInstances.length} tugas terpilih
+                        </span>
+                      </div>
                       <button
-                        disabled={isPendingBulkApprove}
-                        onClick={() => {
-                          if (selectedFlowInstances.length === 0) return;
+                        onClick={() =>
                           document
                             .getElementById("modal_confirmation")
-                            .showModal();
-                        }}
-                        className="btn bg-blue-700 text-primary-content"
+                            .showModal()
+                        }
+                        className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-xl font-medium transition-colors"
                       >
-                        Approve masal
+                        Approve Massal
                       </button>
                     </div>
                   </div>
@@ -1123,12 +1209,6 @@ const Home = () => {
               <button
                 className="flex items-center justify-between p-4 rounded-lg border border-gray-200 hover:border-blue-500 hover:bg-blue-50 transition-all duration-200 group"
                 onClick={() => {
-                  if (selectedCustomer.lastSevenDays.at(-1) > 0) {
-                    return toast.error(
-                      "Customer Saat ini tidak perlu dikunjungi"
-                    );
-                  }
-
                   navigate(`/kunjungan?customer=${selectedCustomer?.No}`);
                 }}
               >

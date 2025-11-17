@@ -92,11 +92,10 @@ start: 15-sept-2025
 [x] mod: search bisa dengna kata tengah
 [x] mod: stock dan qty dimunculkan saja
 [x] fatal: refresh_token, otp, \_2faSecret, keluar di api so/api/auth/getAllAccount (IT only)
-[] add: tambah filter untuk approve partial
-[] add: buat SO langsung tambah layer approval oleh PROCUREMENT
+[x] add: tambah filter untuk approve partial
+[80%] add: buat SO langsung tambah layer approval oleh PROCUREMENT
 [] fix: filter proses All it only & SMD admin perlu di perbaiki
 [] mod: buat tampilan lebih simple
-
 []-history penjulan 3 bulan
 []-top skus
 []-terakhir order

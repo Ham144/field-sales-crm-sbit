@@ -15,6 +15,8 @@ import safeGet from "../utils/safeGetUtil.js";
 import checkSameCustomerAgain from "../utils/checkSameCustomerAgain.js";
 import Vendor from "../models/Vendor.model.js";
 import CustomerVisitBook from "../models/CustomerVisitBook.model.js";
+import Input from "../models/Input.model.js";
+import axios from "axios";
 
 const router = Router();
 
@@ -420,9 +422,7 @@ router.put("/edit/:instanceId", async (req, res) => {
         customer: flowInstance.customer._id,
       });
       if (!isFound) {
-        return res.status(400).json({
-          message: "Customer visit book not found",
-        });
+        console.log("Customer visit book not found");
       }
       const visitBookEdited = await CustomerVisitBook.updateOne(
         {
@@ -1612,7 +1612,7 @@ router.delete("/delete/:instanceId", async (req, res) => {
 router.get("/my-tasks", async (req, res) => {
   const userId = req.user._id;
   const orgId = req.user.org;
-  const { searchKey } = req.query;
+  const { searchKey, only } = req.query;
 
   if (!userId || !orgId) {
     return res.status(400).json({ message: "User or organization not found" });
@@ -1635,7 +1635,7 @@ router.get("/my-tasks", async (req, res) => {
       ];
     }
 
-    const tasks = await FlowInstance.aggregate([
+    let tasks = await FlowInstance.aggregate([
       // Stage 1: Match initial documents that are in-progress and belong to the user's org
       {
         $match: matchQuery,
@@ -1693,7 +1693,33 @@ router.get("/my-tasks", async (req, res) => {
           createdAt: -1,
         },
       },
-      // Stage 9: Project to shape the final output documents
+      // Stage 9: Lookup inputs from flowTemplate request (using pipeline to handle array)
+      {
+        $lookup: {
+          from: "inputs",
+          let: { requestIds: "$flowTemplateDetails.request" },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $in: [
+                    { $toString: "$_id" },
+                    {
+                      $map: {
+                        input: "$$requestIds",
+                        as: "reqId",
+                        in: { $toString: "$$reqId" },
+                      },
+                    },
+                  ],
+                },
+              },
+            },
+          ],
+          as: "inputsDetail",
+        },
+      },
+      // Stage 10: Project to shape the final output documents
       {
         $project: {
           _id: 1,
@@ -1703,10 +1729,114 @@ router.get("/my-tasks", async (req, res) => {
           currentStatusTitle: "$currentStatusObject.title",
           requestedByUsername: "$requestedBy.username",
           flowTemplateTitle: "$flowTemplateDetails.title",
-          globalIndex: 1, // << langsung ambil dari FlowInstance
+          globalIndex: 1,
+          requestData: 1,
+          inputsDetail: 1,
         },
       },
     ]);
+
+    // tambahkan putOrder tertunda dari buat so langsung
+    if (only === "putOrder" || only === "noPutOrder") {
+      tasks = tasks.filter((task, i) => {
+        // Find putOrder input from inputsDetail
+        const putOrderInput = task.inputsDetail?.find(
+          (input) => input && input.tipe === "putOrder"
+        );
+
+        if (!putOrderInput) {
+          // If no putOrder input found, return true for noPutOrder, false for putOrder
+          return only === "noPutOrder";
+        }
+
+        // Get putOrder data from requestData using input ID
+        // Try both string and ObjectId format
+        const putOrderId = putOrderInput._id;
+        const putOrderIdStr =
+          typeof putOrderId === "string"
+            ? putOrderId
+            : putOrderId?.toString() || String(putOrderId);
+
+        // Check requestData with both possible key formats
+        const putOrderData =
+          task.requestData?.[putOrderIdStr] ||
+          (putOrderId && task.requestData?.[String(putOrderId)]);
+
+        if (!putOrderData) {
+          // No putOrder data found, return based on filter type
+          return only === "noPutOrder";
+        }
+
+        // Use helper function to get rows from tableData
+        const putOrderRows = getPutOrderRows(putOrderData);
+
+        // Check if there's at least one row in tableData with non-empty values[0] (no field)
+        const hasValidPutOrder = putOrderRows.some(
+          (row) =>
+            row &&
+            row.values &&
+            Array.isArray(row.values) &&
+            row.values.length > 0 &&
+            row.values[0] !== undefined &&
+            row.values[0] !== null &&
+            String(row.values[0]).trim() !== ""
+        );
+
+        if (only === "putOrder") {
+          return hasValidPutOrder;
+        } else if (only === "noPutOrder") {
+          return !hasValidPutOrder;
+        }
+
+        return true;
+      });
+    }
+
+    const protocol = req.protocol;
+    const host = req.get("host");
+    const baseURL = `${protocol}://${host}`;
+
+    let soIsPending = await axios.get(
+      `${baseURL}/so/api/v1/salesOrder/list?isPending=true`,
+      {
+        headers: req.headers,
+      }
+    );
+    // Map SO pending data to match frontend task format
+    const mappedSOTasks = (soIsPending.data || []).map((so) => {
+      // Map SalesLine to tableData format
+      const tableData = (so.SalesLine || []).map((line) => ({
+        values: [
+          line.ItemNo || "", // no
+          line.Brand || "", // brand
+          line.Description || "", // description
+          line.Qty || 0, // qty
+        ],
+      }));
+
+      return {
+        _id: so._id,
+        instanceTitle: so.DocumentNo || "SO Langsung",
+        globalIndex: so.return_value || so.DocumentNo || "",
+        createdAt: so.createdAt || new Date(),
+        currentStatusTitle: "SO langsung",
+        requestedByUsername: so.createdBy?.username || "System",
+        flowTemplateTitle: "SO Langsung",
+        inputsDetail: [
+          {
+            _id: "just_for_match",
+            tipe: "putOrder",
+          },
+        ],
+        requestData: {
+          just_for_match: {
+            tableData: tableData,
+          },
+        },
+      };
+    });
+
+    tasks = tasks.concat(mappedSOTasks);
 
     return res.json({
       message: "Successfully retrieved your tasks.",

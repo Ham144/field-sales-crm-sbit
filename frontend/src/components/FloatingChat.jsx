@@ -92,12 +92,12 @@ const FloatingChat = () => {
   });
 
   //section bawah individu target
-  const { data: individuTarget } = useQuery({
+  const { data: individuTarget, refetchIndividuTarget } = useQuery({
     queryKey: ["individu-target"],
     queryFn: individuTargetApi.get,
     enabled: !!userInfo,
   });
-  const { data: myCustomer } = useQuery({
+  const { data: myCustomer, refetch: refecthMyCustomer } = useQuery({
     queryKey: ["my-agenda", activeTab],
     queryFn: myCustomerApi.getMyCustomer,
     enabled: activeTab == "my-customer",
@@ -156,6 +156,8 @@ const FloatingChat = () => {
                         onClick={() => {
                           fetchUnfinishedList();
                           refetchMyAgendaToday();
+                          refetchIndividuTarget();
+                          refecthMyCustomer();
                         }}
                         disabled={isLoading}
                         className="p-1.5 rounded-lg hover:bg-white hover:bg-opacity-10 disabled:opacity-50 transition-colors"

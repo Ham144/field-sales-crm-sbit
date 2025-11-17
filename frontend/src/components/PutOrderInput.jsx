@@ -9,8 +9,7 @@ import Item from "./Item";
 import CustomerApi from "@/api/CustomerApi";
 
 const PutOrderInput = ({ input, inputRefs, baseProps, isRequirementInput }) => {
-  const { requestData, setRequestData, customer, currentStatusIndex } =
-    useResponseCollector();
+  const { requestData, setRequestData, customer } = useResponseCollector();
   const [currentRowIndex, setCurrentRowIndex] = useState(null);
 
   const { data: myAgendaToday } = useQuery({

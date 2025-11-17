@@ -20,6 +20,7 @@ const initialSalesOrder = {
   frontendSession: "",
   keterangan: "",
   locationCode: "", // Initialize locationCode
+  isPending: true,
 };
 
 const SoLangsungPage = () => {
@@ -672,7 +673,7 @@ const SoLangsungPage = () => {
                 {isPendingProcessing && (
                   <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
                 )}
-                <span>Kirim Sales Order</span>
+                <span>Request Approve</span>
               </button>
             </div>
           </div>

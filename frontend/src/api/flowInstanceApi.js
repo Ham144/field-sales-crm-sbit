@@ -195,11 +195,13 @@ const flowInstanceApi = {
 
     return { success: true };
   },
-  getMyTasks: async (searchKey) => {
+  getMyTasks: async (filter) => {
     const params = new URLSearchParams();
-    if (searchKey) params.set("searchKey", searchKey);
+    if (filter?.only) params.set("only", filter.only);
+    if (filter?.searchKey) params.set("searchKey", filter.searchKey);
+
     const res = await axiosInstance.get(`/api/flowInstance/my-tasks`, {
-      params
+      params,
     });
     return res.data;
   },
