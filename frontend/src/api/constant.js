@@ -4,6 +4,8 @@ const hostname = window?.location?.hostname;
 export const NODE_ENV =
   hostname === "s-bit.muara.co.id" ? "production" : "development";
 
+// export const NODE_ENV = "development";
+
 // export const NODE_ENV = "mobile"; //nyimpan token di cookie
 // export const NODE_ENV = "mobile";//nyimpan token dengan localStorage
 // const NODE_ENV = "production";

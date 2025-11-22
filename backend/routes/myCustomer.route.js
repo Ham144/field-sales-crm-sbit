@@ -5,7 +5,6 @@ import Customer from "../models/Customer.model.js";
 import FlowInstance from "../models/FlowInstance.model.js";
 import { toISOStringFlexible } from "../utils/toISOstringFlexible.js";
 import CustomerVisitBook from "../models/CustomerVisitBook.model.js";
-import mongoose from "mongoose";
 
 const router = Router();
 
@@ -289,12 +288,12 @@ router.post("/bulk-mutation", async (req, res) => {
   try {
     for (const item of data) {
       const highlight = item[0];
-      const username = item[1];
-      const interval = item[2];
-      const startDate = item[3];
-      const expiredAt = item[4];
-      const target_customer_no = item[5];
-      const target_customer_number = item[6];
+      const username = item[3];
+      const interval = item[4];
+      const startDate = item[6];
+      const expiredAt = item[7];
+      const target_customer_no = item[1];
+      const target_customer_number = item[5];
 
       const userObj = await userService
         .findByUsername(username)

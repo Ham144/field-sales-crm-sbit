@@ -263,7 +263,7 @@ router.get("/all", async (req, res) => {
 });
 
 router.post("/bulk-mutation", async (req, res) => {
-  const data = req.body;
+  const data = req?.body;
   try {
     for (const item of data) {
       const username = item[0];
@@ -272,6 +272,7 @@ router.post("/bulk-mutation", async (req, res) => {
       const mode = item[3];
       const targetNumber = item[4];
 
+      console.log("first");
       const userObj = await userService
         .findByUsername(username)
         .catch((err) => {
