@@ -94,11 +94,16 @@ start: 15-sept-2025
 [x] fatal: refresh_token, otp, \_2faSecret, keluar di api so/api/auth/getAllAccount (IT only)
 [x] add: tambah filter untuk approve partial
 [80%] add: buat SO langsung tambah layer approval oleh PROCUREMENT
+
+24/11/2025
+[x] fix: filter SO langsung isPending gagal muncul di home dan di request saya
+[x] add: search input di my customer
+[x] add: fitur set Edit lokasi (cust detail)
+[] mod: jika stock 0 tidak bisa put order (FE only)
+[] add: history 3 bulang terakhir minta ambil dari nav (konfirmasi pak jasa)
+[] add: auto save draft kunjungan
 [] fix: filter proses All it only & SMD admin perlu di perbaiki
 [] mod: buat tampilan lebih simple
-[]-history penjulan 3 bulan
-[]-top skus
-[]-terakhir order
 
 //berikut format kolom tiap sheet :
 //- account name (fixed)

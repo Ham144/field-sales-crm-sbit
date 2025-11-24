@@ -916,6 +916,7 @@ router.post("/bulk-approve", async (req, res) => {
     // Process each instance
     for (const instanceId of instanceIds) {
       try {
+        //bagian approval kunjungan (flowInstance)
         const flowInstance = await FlowInstance.findOne({
           _id: instanceId,
           org: req.user.org,
@@ -930,7 +931,8 @@ router.post("/bulk-approve", async (req, res) => {
           .populate("customer", "Name No location");
 
         if (!flowInstance) {
-          errors.push({ instanceId, error: "Instance tidak ditemukan" });
+          //bagian approval SO (midcsi Sales order isPending)
+          await salesOrderService.confirmSalesOrder(instanceId, req.user);
           continue;
         }
 
@@ -942,8 +944,6 @@ router.post("/bulk-approve", async (req, res) => {
         const currentStatusIndex = flowInstance.currentStatusIndex;
         const requirementsTemplate =
           flowInstance.flowTemplate.status[currentStatusIndex];
-
-        console.log("current status indx", currentStatusIndex);
 
         // Check if user is authorized
         const isAuthorizedUser = (requirementsTemplate.authorized || []).some(
@@ -1792,9 +1792,7 @@ router.get("/my-tasks", async (req, res) => {
       });
     }
 
-    const protocol = req.protocol;
-    const host = req.get("host");
-    const baseURL = `${protocol}://${host}`;
+    const baseURL = process.env.MAIN_BACKEND;
 
     let soIsPending = await axios.get(
       `${baseURL}/so/api/v1/salesOrder/list?isPending=true`,

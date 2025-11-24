@@ -32,6 +32,7 @@ import axiosInstance from "@/api/axiosInstance";
 import ModalConfirmation from "@/components/ModalConfirmation";
 import ApplicationSettingsApi from "@/api/applicationSettingApi";
 import { CustomerVisitBookApi } from "@/api/CustomerVisitBook.api";
+import SalesOrderDetailModal from "@/components/SalesOrderDetailModal";
 
 const Home = () => {
   const navigate = useNavigate();
@@ -39,6 +40,8 @@ const Home = () => {
   const queryClient = useQueryClient();
   const [maxDistance, setMaxDistance] = useState(2); // 1km
   const [tab, setTab] = useState("today-to-visit"); //customer-around
+
+  const [selectedSalesOrder, setSelectedSalesOrder] = useState(null);
 
   const [selectedCustomer, setSelectedCustomer] = useState("");
   const [myTaskfilter, setMyTaskfilter] = useState({
@@ -71,27 +74,26 @@ const Home = () => {
   //multi select flowInstance to bulk complete
   const [selectedFlowInstances, setSelectedFlowInstances] = useState([]);
 
-  const { mutateAsync: handleBulkApprove, isPending: isPendingBulkApprove } =
-    useMutation({
-      mutationKey: ["bulk_approve"],
-      mutationFn: async () => {
-        const res = await flowInstanceApi.bulkApprove(selectedFlowInstances);
-        return res;
-      },
-      onSuccess: () => {
-        // Clear selection after successful bulk approval
-        setSelectedFlowInstances([]);
-        // Refresh my tasks data
-        queryClient.invalidateQueries({ queryKey: ["myTasks"] });
-        toast.success("Bulk approval berhasil!");
-      },
-      onError: (error) => {
-        toast.error(
-          error?.response?.data?.message ||
-            "Terjadi kesalahan saat bulk approval"
-        );
-      },
-    });
+  const { mutateAsync: handleBulkApprove } = useMutation({
+    mutationKey: ["bulk_approve"],
+    mutationFn: async () => {
+      const res = await flowInstanceApi.bulkApprove(selectedFlowInstances);
+      return res;
+    },
+    onSuccess: () => {
+      // Clear selection after successful bulk approval
+      setSelectedFlowInstances([]);
+      // Refresh my tasks data
+      queryClient.invalidateQueries({ queryKey: ["myTasks"] });
+      refetchMyTaskQuery();
+      toast.success("Bulk approval berhasil!");
+    },
+    onError: (error) => {
+      toast.error(
+        error?.response?.data?.message || "Terjadi kesalahan saat bulk approval"
+      );
+    },
+  });
 
   const { mutateAsync: handleSwitchOrg, isPending: switching } = useMutation({
     mutationKey: ["userInfo"],
@@ -214,7 +216,11 @@ const Home = () => {
     },
   ];
 
-  const { data: myTasksQuery, isLoading } = useQuery({
+  const {
+    data: myTasksQuery,
+    isLoading,
+    refetch: refetchMyTaskQuery,
+  } = useQuery({
     queryKey: ["myTasks", myTaskfilter],
     queryFn: async () => await flowInstanceApi.getMyTasks(myTaskfilter),
   });
@@ -876,12 +882,19 @@ const Home = () => {
               <div className="space-y-3">
                 {/* Mobile Card View */}
                 <div className="md:hidden space-y-3">
-                  {myTasksQuery.data.map((task) => (
+                  {myTasksQuery?.data?.map((task) => (
                     <div
                       key={task._id}
-                      onClick={() =>
-                        navigate(`/status/fulfillment/${task._id}`)
-                      }
+                      onClick={() => {
+                        if (task.currentStatusTitle === "SO langsung") {
+                          setSelectedSalesOrder(task);
+                          document
+                            .getElementById("SalesOrderDetailModal")
+                            .showModal();
+                        } else {
+                          navigate(`/status/fulfillment/${task._id}`);
+                        }
+                      }}
                       className="bg-white rounded-2xl border border-gray-200 p-4 hover:shadow-md transition-all duration-200 cursor-pointer"
                     >
                       <div className="flex items-start justify-between mb-3">
@@ -994,9 +1007,16 @@ const Home = () => {
                     {myTasksQuery.data.map((task) => (
                       <div
                         key={task._id}
-                        onClick={() =>
-                          navigate(`/status/fulfillment/${task._id}`)
-                        }
+                        onClick={() => {
+                          if (task.currentStatusTitle === "SO langsung") {
+                            setSelectedSalesOrder(task);
+                            document
+                              .getElementById("SalesOrderDetailModal")
+                              .showModal();
+                          } else {
+                            navigate(`/status/fulfillment/${task._id}`);
+                          }
+                        }}
                         className="grid grid-cols-12 gap-4 px-6 py-4 items-center hover:bg-blue-50/30 transition-colors duration-200 cursor-pointer"
                       >
                         <div className="col-span-2">
@@ -1271,6 +1291,10 @@ const Home = () => {
         onConfirm={handleBulkApprove}
         title="Bulk Approve"
         key="modal_confirmation"
+      />
+      <SalesOrderDetailModal
+        key={"salesOrderDetail"}
+        selectedSalesOrder={selectedSalesOrder}
       />
     </div>
   );

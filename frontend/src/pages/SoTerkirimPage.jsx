@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { useUserInfo } from "@/store";
 import { useNavigate } from "react-router";
 import { Delete, Plus, Search } from "lucide-react";
+import SalesOrderDetailModal from "@/components/SalesOrderDetailModal";
 
 function SoTerkirimPage() {
   const [selectedSalesOrder, setSelectedSalesOrder] = useState(null);
@@ -23,13 +24,6 @@ function SoTerkirimPage() {
   } = useQuery({
     queryKey: ["salesOrders", search], // ✅ search dimasukkan agar query auto update
     queryFn: async () => await SalesOrderApi.getAllSalesOrder(search),
-  });
-
-  // detail order
-  const { data: salesOrderDetail, isLoading: isLoadingDetail } = useQuery({
-    queryKey: ["salesOrderDetail", selectedSalesOrder?._id],
-    queryFn: async () => await SalesOrderApi.getById(selectedSalesOrder._id),
-    enabled: !!selectedSalesOrder,
   });
 
   // tombol clear search
@@ -80,113 +74,10 @@ function SoTerkirimPage() {
       </form>
 
       {/* Detail inline (mengganti dialog) */}
-      {selectedSalesOrder && (
-        <div className="absolute z-20 mt-4 bg-white rounded-2xl shadow border md:w-[500px]">
-          <div className="flex justify-between items-center p-4 border-b border-gray-200">
-            <h3 className="font-bold text-xl">Sales Order Detail</h3>
-            <button
-              onClick={() => setSelectedSalesOrder(null)}
-              className="text-gray-500 hover:text-gray-800 transition-colors"
-            >
-              ✕
-            </button>
-          </div>
-          {isLoadingDetail ? (
-            <div className="p-6 text-center text-gray-500">Loading...</div>
-          ) : salesOrderDetail?.data ? (
-            <div className="p-4 space-y-6">
-              <div>
-                <p className="flex items-center gap-2">
-                  <strong className="font-semibold">Return Value:</strong>
-                  <span className="text-lg">
-                    {salesOrderDetail?.data.return_value}
-                  </span>
-                </p>
-                <p className="flex items-center gap-2">
-                  <strong className="font-semibold">Document No:</strong>
-                  <span className="text-lg">
-                    {salesOrderDetail?.data.DocumentNo}
-                  </span>
-                </p>
-                <p className="flex items-center gap-2">
-                  <strong className="font-semibold">Order Date:</strong>
-                  <span className="text-lg">
-                    {new Date(
-                      salesOrderDetail.data.OrderDate
-                    ).toLocaleDateString()}
-                  </span>
-                </p>
-                <p className="flex items-center gap-2">
-                  <strong className="font-semibold">Ext doc (username):</strong>
-                  <span className="text-lg">
-                    {salesOrderDetail?.data?.ExtDoc}
-                  </span>
-                </p>
-                <p className="flex items-center gap-2">
-                  <strong className="font-semibold">
-                    Request Delivery Date:
-                  </strong>
-                  <span className="text-lg">
-                    {new Date(
-                      salesOrderDetail.data.RequestDeliveryDate
-                    ).toLocaleDateString()}
-                  </span>
-                </p>
-                <p className="flex items-center gap-2">
-                  <strong className="font-semibold">Location Code:</strong>
-                  <span className="text-lg">
-                    {salesOrderDetail.data.LocationCode}
-                  </span>
-                </p>
-                <p className="flex items-center gap-2">
-                  <strong className="font-semibold">Sales Person Code:</strong>
-                  <span className="text-lg">
-                    {salesOrderDetail.data.SalespersonCode}
-                  </span>
-                </p>
-                <p className="flex items-center gap-2">
-                  <strong className="font-semibold">Keterangan:</strong>
-                  <span className="text-lg">
-                    {salesOrderDetail.data.Keterangan}
-                  </span>
-                </p>
-                <p className="flex items-center gap-2">
-                  <strong className="font-semibold">Dim1 (Area):</strong>
-                  <span className="text-lg">{salesOrderDetail.data.Dim1}</span>
-                </p>
-              </div>
-
-              <div className="bg-gray-50 rounded-2xl p-4">
-                <h4 className="font-semibold mb-2">Sales Lines</h4>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead className="bg-gray-100">
-                      <tr>
-                        <th className="p-2 text-left">Item No</th>
-                        <th className="p-2 text-right">Qty</th>
-                        <th className="p-2 text-right">Unit Price</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {salesOrderDetail?.data?.SalesLine?.map((line) => (
-                        <tr key={line.LineNo} className="border-t">
-                          <td className="p-2">{line.ItemNo}</td>
-                          <td className="p-2 text-right">{line.Qty}</td>
-                          <td className="p-2 text-right">
-                            {line.UnitPrice.toLocaleString()}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-          ) : (
-            <div className="p-6 text-center text-gray-500">No Data</div>
-          )}
-        </div>
-      )}
+      <SalesOrderDetailModal
+        key={"SalesOrderDetailModal"}
+        selectedSalesOrder={selectedSalesOrder}
+      />
       {/* Sales Order List */}
       <ul className="max-w-2xl  md:h-[70vh]  max-md:h-[80vh]  overflow-y-auto gap-y-4 flex flex-col mx-auto w-full gap-4 mt-6">
         {isLoadingList ? (
@@ -199,6 +90,7 @@ function SoTerkirimPage() {
               key={so._id}
               onClick={() => {
                 setSelectedSalesOrder(so);
+                document.getElementById("SalesOrderDetailModal").showModal();
               }}
               className="bg-white p-3 rounded-sm text-slate-600"
             >

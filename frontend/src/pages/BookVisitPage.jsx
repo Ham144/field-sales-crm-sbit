@@ -1,7 +1,7 @@
 import myCustomerApi from "@/api/myCustomerApi";
 import { CustomerVisitBookApi } from "@/api/CustomerVisitBook.api";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useSearchParams } from "react-router-dom";
 
@@ -9,6 +9,7 @@ export default function Home() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState(null);
+  const [searchTerm, setSearchTerm] = useState("");
 
   const [params] = useSearchParams();
   const [myCustomerId, setMyCustomerId] = useState(params.get("myCustomerId"));
@@ -21,6 +22,19 @@ export default function Home() {
     },
     refetchOnReconnect: true,
   });
+
+  const filteredCustomers = useMemo(() => {
+    if (!customers) return [];
+    const normalizedSearch = searchTerm.trim().toLowerCase();
+    if (!normalizedSearch) return customers;
+    return customers.filter((customer) => {
+      const nameMatch = customer.Name?.toLowerCase().includes(normalizedSearch);
+      const highlightMatch = customer.highlight
+        ?.toLowerCase()
+        .includes(normalizedSearch);
+      return nameMatch || highlightMatch;
+    });
+  }, [customers, searchTerm]);
 
   const { data: bookedVisits, refetch: refetchdata } = useQuery({
     queryKey: [
@@ -243,7 +257,7 @@ export default function Home() {
           </div>
 
           {/* Customer List */}
-          <div className="flex-1 overflow-y-auto p-3 md:p-4">
+          <div className="flex-1 overflow-y-auto p-3 md:p-4 space-y-3 ">
             {loading ? (
               <div className="space-y-2">
                 {[...Array(3)].map((_, i) => (
@@ -255,8 +269,20 @@ export default function Home() {
               </div>
             ) : (
               <div className="space-y-2">
-                {customers?.length > 0 &&
-                  customers?.map((customer) => (
+                <div>
+                  <label className="text-xs font-semibold text-gray-600 block mb-1 uppercase tracking-wide">
+                    Search
+                  </label>
+                  <input
+                    type="text"
+                    value={searchTerm}
+                    onChange={(event) => setSearchTerm(event.target.value)}
+                    placeholder="Search customer name"
+                    className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  />
+                </div>
+                {filteredCustomers?.length > 0 ? (
+                  filteredCustomers?.map((customer) => (
                     <button
                       key={customer._id}
                       onClick={() => {
@@ -316,7 +342,14 @@ export default function Home() {
                         </div>
                       </div>
                     </button>
-                  ))}
+                  ))
+                ) : (
+                  <div className="text-xs md:text-sm text-gray-500 text-center py-8 border border-dashed border-gray-200 rounded-lg">
+                    {searchTerm
+                      ? "No customers match your search"
+                      : "No customers available"}
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -324,8 +357,8 @@ export default function Home() {
           {/* Footer */}
           <div className="p-3 md:p-4 border-t border-gray-200 bg-gray-50">
             <p className="text-xs text-gray-500 text-center">
-              {customers && customers.length ? customers.length : 0} customer
-              {customers && customers.length !== 1 ? "s" : ""} available
+              {filteredCustomers.length} customer
+              {filteredCustomers.length !== 1 ? "s" : ""} shown
             </p>
           </div>
         </aside>
