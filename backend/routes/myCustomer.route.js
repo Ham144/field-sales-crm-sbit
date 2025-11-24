@@ -301,35 +301,52 @@ router.post("/bulk-mutation", async (req, res) => {
           throw new Error(`${username} : ${err.message}`);
         });
 
-      await Customer.findOne({
-        No: target_customer_no,
-      }).catch((err) => {
+      await Customer.findOne({ No: target_customer_no }).catch((err) => {
         throw new Error(`${target_customer_no} : ${err.message}`);
       });
 
-      await MyCustomer.updateOne(
+      // 1️⃣ Update targetNumber jika customer sudah ada
+      const updated = await MyCustomer.updateOne(
         {
           userId: userObj._id,
           "target.customer": target_customer_no,
         },
         {
           $set: {
-            highlight: highlight,
-            interval: interval,
+            "target.$.targetNumber": target_customer_number,
+            highlight,
+            interval,
             startDate: startDate ? toISOStringFlexible(startDate) : null,
             expiredAt: expiredAt ? toISOStringFlexible(expiredAt) : null,
-            target: [
-              {
+            org: req.user.org,
+          },
+        }
+      );
+
+      // 2️⃣ Kalau tidak ada (matchedCount = 0), push target baru
+      if (updated.matchedCount === 0) {
+        await MyCustomer.updateOne(
+          { userId: userObj._id },
+          {
+            $set: {
+              highlight,
+              interval,
+              startDate: startDate ? toISOStringFlexible(startDate) : null,
+              expiredAt: expiredAt ? toISOStringFlexible(expiredAt) : null,
+              org: req.user.org,
+            },
+            $addToSet: {
+              target: {
                 customer: target_customer_no,
                 targetNumber: target_customer_number,
               },
-            ],
+            },
           },
-          org: req.user.org,
-        },
-        { upsert: true, new: true }
-      );
+          { upsert: true }
+        );
+      }
     }
+
     return res.json({
       message: "success",
     });
