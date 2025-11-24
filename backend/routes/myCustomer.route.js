@@ -310,6 +310,7 @@ router.post("/bulk-mutation", async (req, res) => {
       await MyCustomer.updateOne(
         {
           userId: userObj._id,
+          "target.customer": target_customer_no,
         },
         {
           $set: {
