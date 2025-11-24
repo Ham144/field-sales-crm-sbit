@@ -98,11 +98,14 @@ start: 15-sept-2025
 24/11/2025
 [x] fix: filter SO langsung isPending gagal muncul di home dan di request saya
 [x] add: search input di my customer
-[x] add: fitur set Edit lokasi (cust detail)
+[x] fix: approve & reject kunjugan
+[x] fix: approve SO langsung
+[x] add: pagination so langsung agar tidak berat
+[x] fix: filter proses All it only & SMD admin perlu di perbaiki
+[] add: fitur set Edit lokasi (cust detail)
+[] add: auto save draft kunjungan offline
 [] mod: jika stock 0 tidak bisa put order (FE only)
 [] add: history 3 bulang terakhir minta ambil dari nav (konfirmasi pak jasa)
-[] add: auto save draft kunjungan
-[] fix: filter proses All it only & SMD admin perlu di perbaiki
 [] mod: buat tampilan lebih simple
 
 //berikut format kolom tiap sheet :

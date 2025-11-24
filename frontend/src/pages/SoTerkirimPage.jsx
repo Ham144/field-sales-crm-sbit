@@ -16,14 +16,19 @@ function SoTerkirimPage() {
   const navigate = useNavigate();
 
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
 
   const {
     data: salesOrderList,
     isLoading: isLoadingList,
     refetch: refetchSalesOrder,
   } = useQuery({
-    queryKey: ["salesOrders", search], // ✅ search dimasukkan agar query auto update
-    queryFn: async () => await SalesOrderApi.getAllSalesOrder(search),
+    queryKey: ["salesOrders", search, page], // ✅ search dimasukkan agar query auto update
+    queryFn: async () =>
+      await SalesOrderApi.getAllSalesOrder({
+        page: page,
+        searchKey: search,
+      }),
   });
 
   // tombol clear search
@@ -130,6 +135,26 @@ function SoTerkirimPage() {
           ))
         )}
       </ul>
+      <div className="flex items-center justify-center fixed md:translate-x-[300px] bottom-[100px] w-full ">
+        <nav className="relative z-0 inline-flex rounded-md shadow-sm md:flex ">
+          <button
+            onClick={() => setPage(page - 1)}
+            disabled={page === 1}
+            className="relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm leading-5 font-medium rounded-l-md text-gray-700 bg-white hover:text-gray-500 focus:z-auto focus:outline-none focus:ring focus:ring-gray-200 disabled:opacity-25 disabled:cursor-not-allowed"
+          >
+            Previous
+          </button>
+          <span className="relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm leading-5 font-medium rounded-r-md text-gray-700 bg-white hover:text-gray-500 focus:z-auto focus:outline-none focus:ring focus:ring-gray-200">
+            {page}
+          </span>
+          <button
+            onClick={() => setPage(page + 1)}
+            className="relative ml-1 inline-flex items-center px-4 py-2 border border-gray-300 text-sm leading-5 font-medium rounded-r-md text-gray-700 bg-white hover:text-gray-500 focus:z-auto focus:outline-none focus:ring focus:ring-gray-200 disabled:opacity-25 disabled:cursor-not-allowed"
+          >
+            Next
+          </button>
+        </nav>
+      </div>
       <button
         onClick={() => navigate("/so-langsung")}
         className="

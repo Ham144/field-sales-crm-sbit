@@ -8,10 +8,13 @@ const SalesOrderApi = {
     );
     return response;
   },
-  getAllSalesOrder: async (searchKey) => {
-    const response = await axiosInstance.get(
-      `/so/api/v1/salesOrder/list?searchKey=${searchKey}`
-    );
+  getAllSalesOrder: async ({ searchKey, page }) => {
+    const params = new URLSearchParams();
+    if (searchKey) params.append("searchKey", searchKey);
+    if (page) params.append("page", page);
+    const response = await axiosInstance.get(`/so/api/v1/salesOrder/list`, {
+      params,
+    });
     return response;
   },
   createTempSO: async (body) => {

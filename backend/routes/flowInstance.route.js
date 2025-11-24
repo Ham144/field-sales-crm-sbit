@@ -655,14 +655,17 @@ router.get("/getFlowInstanceList/:instanceId?", async (req, res) => {
     let finalQuery = { org: req.user.org, isRequestFinished: true };
 
     if (instanceId) {
+      console.log(instanceId);
       finalQuery._id = new mongoose.Types.ObjectId(instanceId);
-    } else if (isMyRequest) {
+    } else if (isMyRequest == true) {
+      console.log("isMyRequest", isMyRequest);
       // Tab "My Request" — forced requestedBy = me (override requestedBy param)
       finalQuery = {
         ...finalQuery,
         "requestedBy._id": req.user._id,
       };
-    } else if (isMyVendorOnly) {
+    } else if (isMyVendorOnly == true) {
+      console.log("isMyVendorOnly", isMyVendorOnly);
       // Tab "My vendor" — hanya templates yg diijinkan dept
       finalQuery = {
         ...finalQuery,
@@ -672,8 +675,8 @@ router.get("/getFlowInstanceList/:instanceId?", async (req, res) => {
         ],
       };
     } else {
-      // Tab "All" — mulai dengan org saja (tampil semua dalam org)
-      // If you want "all" to be restricted to authorizedTemplateIds, change this behaviour.
+      // IT only (no filter)
+      console.log("IT only");
     }
 
     // Setelah tab, apply filters yang lebih sempit
@@ -1060,21 +1063,6 @@ router.post("/submitStatusFulfillment/:instanceId", async (req, res) => {
 
   const instanceId = req.params.instanceId;
 
-  if (!selectedAuthorized?.length) {
-    return res
-      .status(400)
-      .json({ message: "Gagal, selectedAuthorized kosong" });
-  }
-
-  if (
-    !selectedAuthorized?.length &&
-    currentIndexStatusResponse.verdict === "approved"
-  ) {
-    return res.status(400).json({
-      message: "selectedAuthorized setidaknya satu diisi.",
-    });
-  }
-
   if (!currentIndexStatusResponse) {
     return res.status(400).json({ message: "Gagal, status data tidak ada" });
   }
@@ -1435,6 +1423,7 @@ router.post("/submitStatusFulfillment/:instanceId", async (req, res) => {
       }
     }
     // --- End Email Notification Logic ---
+    await flowInstance.save();
 
     return res.json({
       message:
