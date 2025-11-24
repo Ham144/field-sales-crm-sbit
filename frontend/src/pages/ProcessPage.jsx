@@ -302,7 +302,10 @@ export default function ProcessPage() {
         <div className="flex flex-wrap justify-between gap-2">
           <div className="flex flex-wrap gap-y-3 gap-x-4 items-center">
             <button
-              disabled={userInfo?.description != "IT"}
+              disabled={
+                userInfo?.description != "IT" &&
+                userInfo?.description != "PROCUREMENT"
+              }
               onClick={() =>
                 setFilter((prev) => ({
                   ...prev,

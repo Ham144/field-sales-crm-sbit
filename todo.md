@@ -102,11 +102,12 @@ start: 15-sept-2025
 [x] fix: approve SO langsung
 [x] add: pagination so langsung agar tidak berat
 [x] fix: filter proses All it only & SMD admin perlu di perbaiki
+
+25/11/2025
 [] add: fitur set Edit lokasi (cust detail)
 [] add: auto save draft kunjungan offline
 [] mod: jika stock 0 tidak bisa put order (FE only)
 [] add: history 3 bulang terakhir minta ambil dari nav (konfirmasi pak jasa)
-[] mod: buat tampilan lebih simple
 
 //berikut format kolom tiap sheet :
 //- account name (fixed)
