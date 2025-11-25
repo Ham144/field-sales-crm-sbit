@@ -3018,12 +3018,22 @@ router.post("/create-absensi", async (req, res) => {
       });
     }
 
-    // if (!vendorDoc) {
-    //   return res.status(400).json({
-    //     message: "Vendor anda tidak terdaftar untuk melakukan request ini",
-    //   });
-    // }
-
+    if (!vendorDoc) {
+      //daftar kan vendor baru
+      vendorDoc = await Vendor.create({
+        name: vendorNameHint,
+        org: req.user.org,
+        members: [
+          {
+            _id: String(req.user._id),
+            username: req.user.username,
+            email: req.user.email,
+            org: String(req.user.org),
+            description: req.user.description,
+          },
+        ],
+      });
+    }
     const userId = req.user._id;
 
     //cek apakah ada yang belum selesai
