@@ -97,10 +97,18 @@ router.get("/list", async (req, res) => {
     const skip = pageNum * limit;
 
     const myCustomers = await MyCustomer.find(query)
-      .populate("userId", "username email")
       .sort({ createdAt: -1 })
       .limit(limit)
-      .skip(skip);
+      .skip(skip)
+      .lean();
+    await Promise.all(
+      myCustomers.map(async (myCustomer) => {
+        const userIdObj = await userService
+          .findById(myCustomer.userId)
+          .catch(() => null);
+        myCustomer.userIdObj = userIdObj;
+      })
+    );
 
     const total = await MyCustomer.countDocuments(query);
 

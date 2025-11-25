@@ -13,7 +13,7 @@ const SalesOrderDetailModal = ({ selectedSalesOrder }) => {
 
   return (
     <dialog id="SalesOrderDetailModal" className="modal">
-      <div className="modal-box w-full max-w-3xl p-0 overflow-hidden bg-white">
+      <div className="modal-box w-full max-w-3xl p-0 overflow-hidden bg-white overflow-y-auto">
         {/* Header */}
         <div className="bg-leaf-green-50 border-b border-leaf-green-100 px-6 py-4">
           <div className="flex items-center justify-between">

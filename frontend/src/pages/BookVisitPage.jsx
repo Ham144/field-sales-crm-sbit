@@ -138,7 +138,7 @@ export default function Home() {
 
   // Handle day click
   const handleDayClick = (day) => {
-    if (isPast(day)) {
+    if (isPast(day) && !isBookedByCustomer(day)) {
       toast.info("Cannot book a past date");
       return;
     }
@@ -365,7 +365,7 @@ export default function Home() {
       </div>
 
       {/* Main Content */}
-      <main className="flex-1 overflow-auto flex flex-col">
+      <main className="flex-1 overflow-auto flex flex-col ">
         <div className="md:hidden bg-white border-b border-gray-200 p-4 flex items-center justify-between">
           <h1 className="text-lg font-bold text-gray-900">Book Visit</h1>
           <button
@@ -388,7 +388,7 @@ export default function Home() {
           </button>
         </div>
         {myCustomerId && (
-          <div className="flex-1 overflow-auto p-4 md:p-8">
+          <div className="flex-1 overflow-auto p-4 md:p-8 pb-20">
             <div className="max-w-4xl mx-auto">
               {/* Header */}
               <div className="mb-6 md:mb-8">
@@ -496,7 +496,7 @@ export default function Home() {
                         <button
                           key={day}
                           onClick={() => handleDayClick(day)}
-                          disabled={dayIsPast || dayIsBooked}
+                          disabled={dayIsBooked}
                           className={dayClasses}
                         >
                           <span>{day}</span>

@@ -8,10 +8,11 @@ const SalesOrderApi = {
     );
     return response;
   },
-  getAllSalesOrder: async ({ searchKey, page }) => {
+  getAllSalesOrder: async ({ searchKey, page, isPending }) => {
     const params = new URLSearchParams();
     if (searchKey) params.append("searchKey", searchKey);
     if (page) params.append("page", page);
+    if (isPending) params.append("isPending", isPending);
     const response = await axiosInstance.get(`/so/api/v1/salesOrder/list`, {
       params,
     });

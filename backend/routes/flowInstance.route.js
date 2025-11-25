@@ -997,7 +997,6 @@ router.post("/bulk-approve", async (req, res) => {
             const putOrderTable = getPutOrderRows(
               flowInstance.requestData?.[putOrderIdStr]
             );
-
             if (putOrderTable.length > 0) {
               const safeGet = (row, idx) =>
                 row && row.values && Array.isArray(row.values)
@@ -1014,14 +1013,20 @@ router.post("/bulk-approve", async (req, res) => {
                     description: safeGet(row, 2),
                   }))
                   .filter((p) => p.No);
-                console.log(products);
 
+                const realRequestor = await userService.findByUsername(
+                  flowInstance.requestedBy.username
+                );
+                realRequestor.org = req.user.org;
+                const putOrderInputInstance =
+                  flowInstance.requestData?.[putOrderIdStr];
                 const isSuccess = await salesOrderService.sendSalesOrder({
                   customerNo,
-                  keterangan: putOrderInput.Keterangan,
+                  keterangan: putOrderInputInstance.Keterangan,
                   products,
-                  requestDeliveryDate: putOrderInput.requestDeliveryDate,
-                  userInfo: req.user,
+                  requestDeliveryDate:
+                    putOrderInputInstance.requestDeliveryDate,
+                  userInfo: realRequestor,
                 });
 
                 console.log("is success maka overallStatus completed");
@@ -1051,7 +1056,6 @@ router.post("/bulk-approve", async (req, res) => {
       errors,
     });
   } catch (error) {
-    console.error("Bulk approval error:", error);
     return res
       .status(500)
       .json({ message: "Internal Server Error", error: error.message });
@@ -1226,13 +1230,18 @@ router.post("/submitStatusFulfillment/:instanceId", async (req, res) => {
             }
           }
 
+          const realRequestor = await userService.findByUsername(
+            flowInstance.requestedBy.username
+          );
+          realRequestor.org = req.user.org;
+
           const isSuccess = await salesOrderService.sendSalesOrder({
             customerNo,
             keterangan:
               putOrderMetadata?.Keterangan || flowInstance.globalIndex,
             products,
             requestDeliveryDate: formattedDeliveryDate,
-            userInfo: req.user,
+            userInfo: realRequestor,
           });
           if (isSuccess) {
             flowInstance.overallStatus = "completed";

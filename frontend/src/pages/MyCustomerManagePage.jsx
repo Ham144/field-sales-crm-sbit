@@ -580,7 +580,7 @@ const MyCustomerManagePage = () => {
                                     "My Customer Assignment"}
                                 </h3>
                                 <p className="text-xs text-gray-500">
-                                  User ID: {myCustomer.userId?.slice(-8)}
+                                  User ID: {myCustomer?.userIdObj?.username}
                                 </p>
                               </div>
                             </div>

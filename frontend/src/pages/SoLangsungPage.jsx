@@ -210,7 +210,7 @@ const SoLangsungPage = () => {
     mutationFn: async () => await SalesOrderApi.requestSalesOrder(salesOrder),
     onSuccess: () => {
       toast.success("SO berhasil dibuat");
-      navigate("/so-terkirim");
+      navigate("/so-terkirim?isPending=true");
     },
     onError: (err) =>
       toast.error(err?.response?.data?.message || "SO gagal dibuat"),

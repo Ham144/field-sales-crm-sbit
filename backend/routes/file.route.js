@@ -33,11 +33,7 @@ router.post("/upload/img", upload.single("file"), async (req, res) => {
     fs.unlinkSync(inputPath);
 
     // const url = `${req.protocol}://${req.get("host")}/${outputPath}`;
-    const url = `${
-      process.env.BASE_URL == "production"
-        ? process.env.FRONTEND_BASE_URL_PROD
-        : process.env.FRONTEND_BASE_URL_DEV
-    }/${outputPath}`;
+    const url = `${process.env.FRONTEND_BASE_URL}/${outputPath}`;
 
     res.json({ url });
   } catch (err) {

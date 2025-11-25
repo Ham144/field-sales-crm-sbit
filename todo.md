@@ -104,6 +104,17 @@ start: 15-sept-2025
 [x] fix: filter proses All it only & SMD admin perlu di perbaiki
 
 25/11/2025
+[x] fix: modal scroll
+[x] fix: SO langsung return value harusnya SMD
+[x] fix: SO kunjungan return value harusnya SMD
+[x] fix: Ext doc seharusnya nama requestor bukan approval
+[x] fix: SO kunjungan keterangan dan RDD tidak sampai
+[x] fix: image clock in/out tidak terlihat di production
+[x] fix: SO langsung exc doc
+[x] fix: So langsung yang pending preview nya di /so-terkirim tab pending SO
+[x] mod: userId di my customer sudah username
+[x] fix: bisa edit book jika masih belum dikunjungi
+[x] fix: jam < 7 my visit today tidak keliatan
 [] add: fitur set Edit lokasi (cust detail)
 [] add: auto save draft kunjungan offline
 [] mod: jika stock 0 tidak bisa put order (FE only)

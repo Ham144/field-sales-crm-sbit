@@ -3,17 +3,19 @@
 import React, { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import SalesOrderApi from "@/api/SalesOrderApi";
-import { toast } from "sonner";
 import { useUserInfo } from "@/store";
 import { useNavigate } from "react-router";
-import { Delete, Plus, Search } from "lucide-react";
+import { CheckCircle, Clock, X, Plus, Search } from "lucide-react";
 import SalesOrderDetailModal from "@/components/SalesOrderDetailModal";
+import { useSearchParams } from "react-router-dom";
 
 function SoTerkirimPage() {
   const [selectedSalesOrder, setSelectedSalesOrder] = useState(null);
 
   const { userInfo } = useUserInfo();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const [isPending, setIsPending] = useState(params.get("isPending"));
 
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -23,11 +25,12 @@ function SoTerkirimPage() {
     isLoading: isLoadingList,
     refetch: refetchSalesOrder,
   } = useQuery({
-    queryKey: ["salesOrders", search, page], // ✅ search dimasukkan agar query auto update
+    queryKey: ["salesOrders", search, page, isPending], // ✅ search dimasukkan agar query auto update
     queryFn: async () =>
       await SalesOrderApi.getAllSalesOrder({
         page: page,
         searchKey: search,
+        isPending: isPending,
       }),
   });
 
@@ -45,38 +48,85 @@ function SoTerkirimPage() {
 
   return (
     <div className="flex items-center flex-col mx-auto container min-h-screen justify-center">
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (search.trim().length === 0) {
-            toast.error("Kolom pencarian tidak boleh kosong");
-            return;
-          }
-          refetchSalesOrder();
-        }}
-        className="flex items-center  gap-2 relative w-full max-w-md"
-      >
-        {/* Input dengan tombol clear di dalamnya */}
-        <div className="relative flex-1">
-          <input
-            type="text"
-            placeholder="Cari SO"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-10 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2" />
-          {search.length > 0 && (
+      <div className="bg-gradient-to-r from-blue-900 to-blue-800 rounded-2xl p-6 mb-6 shadow-2xl border border-blue-700/50">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          {/* Search and Tabs Container */}
+          <div className="flex-1 max-w-4xl">
+            {/* Search Bar */}
+            <div className="relative mb-4">
+              <div className="relative">
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-blue-300 z-20" />
+                <input
+                  type="text"
+                  placeholder="Cari sales order..."
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  className="w-full pl-12 pr-10 py-3 bg-white/10 backdrop-blur-sm border border-white/20 rounded-xl text-white placeholder-blue-200 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-transparent transition-all duration-300"
+                />
+                {search.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleClearSearch}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-blue-200 hover:text-white transition-colors duration-200"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Tabs */}
+            <div className="bg-white/10 backdrop-blur-sm rounded-xl p-1 border border-white/20">
+              <div className="flex space-x-1">
+                {/* Complete SO Tab */}
+                <button
+                  onClick={() => setIsPending(false)}
+                  className={`flex items-center justify-center gap-3 px-6 py-3 rounded-lg font-semibold transition-all duration-300 flex-1 group ${
+                    !isPending
+                      ? "bg-white text-blue-900 shadow-lg shadow-blue-500/25"
+                      : "text-blue-100 hover:text-white hover:bg-white/10"
+                  }`}
+                >
+                  <CheckCircle
+                    className={`w-5 h-5 transition-transform duration-300 ${
+                      !isPending ? "scale-110" : "group-hover:scale-110"
+                    }`}
+                  />
+                  Complete SO
+                </button>
+
+                {/* Pending SO Tab */}
+                <button
+                  onClick={() => setIsPending(true)}
+                  className={`flex items-center justify-center gap-3 px-6 py-3 rounded-lg font-semibold transition-all duration-300 flex-1 group ${
+                    isPending
+                      ? "bg-amber-400 text-amber-900 shadow-lg shadow-amber-500/25"
+                      : "text-blue-100 hover:text-white hover:bg-white/10"
+                  }`}
+                >
+                  <Clock
+                    className={`w-5 h-5 transition-transform duration-300 ${
+                      isPending ? "scale-110" : "group-hover:scale-110"
+                    }`}
+                  />
+                  Pending SO
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Action Button */}
+          <div className="flex justify-center lg:justify-end">
             <button
-              type="button"
-              onClick={handleClearSearch}
-              className="absolute right-1 top-1/2 -translate-y-1/2 py-1 text-sm  rounded-lg hover:bg-gray-300 transition-colors duration-200"
+              onClick={() => navigate("/so-langsung")}
+              className="flex items-center gap-2 px-6 py-3 bg-white text-blue-900 hover:bg-blue-50 font-semibold rounded-xl shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300"
             >
-              <Delete />
+              <Plus className="w-5 h-5" />
+              New Order
             </button>
-          )}
+          </div>
         </div>
-      </form>
+      </div>
 
       {/* Detail inline (mengganti dialog) */}
       <SalesOrderDetailModal
@@ -155,17 +205,6 @@ function SoTerkirimPage() {
           </button>
         </nav>
       </div>
-      <button
-        onClick={() => navigate("/so-langsung")}
-        className="
-    p-3 flex items-center space-x-2 rounded-full fixed bottom-24
-    left-5 md:left-1/2 md:-translate-x-1/2
-    bg-blue-600 text-white btn-secondary
-  "
-      >
-        <Plus />
-        <span className="max-md:hidden">Buat SO Langsung</span>
-      </button>
     </div>
   );
 }

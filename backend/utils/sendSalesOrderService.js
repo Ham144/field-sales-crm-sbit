@@ -14,19 +14,6 @@ const salesOrderService = {
           ? process.env.MIDCSI_BASE_URL_PROD
           : process.env.MIDCSI_BASE_URL_DEV
       }/api/v1/salesOrder/new`;
-      // console.log({
-      //   customer: customerNo,
-      //   products,
-      //   keterangan,
-      //   requestDeliveryDate,
-      // });
-      // console.log({
-      //   headers: {
-      //     "x-api-key": process.env.MIDCSI_API_KEY,
-      //     "Content-Type": "application/json",
-      //     "user-info": JSON.stringify(userInfo || {}),
-      //   },
-      // });
       const response = await axios.post(
         url,
         {
