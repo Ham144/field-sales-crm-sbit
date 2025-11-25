@@ -115,6 +115,13 @@ start: 15-sept-2025
 [x] mod: userId di my customer sudah username
 [x] fix: bisa edit book jika masih belum dikunjungi
 [x] fix: jam < 7 my visit today tidak keliatan
+
+//fast fix
+[x] fix: so langsung pending tidak muncul dihome akun procurement
+[x] fix: approve jika tidak ada putOrder nya gagal
+[x] add: filter by username my-task
+[x] mod: PROCUREMENT juga bisa melihat semua SO
+
 [] add: fitur set Edit lokasi (cust detail)
 [] add: auto save draft kunjungan offline
 [] mod: jika stock 0 tidak bisa put order (FE only)

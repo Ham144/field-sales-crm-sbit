@@ -32,6 +32,61 @@ function getPutOrderRows(raw) {
   return [];
 }
 
+function parseSelectedUsersParam(rawParam) {
+  if (!rawParam) {
+    return [];
+  }
+
+  const valuesArray = Array.isArray(rawParam) ? rawParam : [rawParam];
+  const normalized = [];
+
+  valuesArray.forEach((value) => {
+    if (value === undefined || value === null) {
+      return;
+    }
+
+    if (typeof value === "object") {
+      normalized.push(value);
+      return;
+    }
+
+    if (typeof value === "string") {
+      const trimmed = value.trim();
+      if (!trimmed) {
+        return;
+      }
+
+      try {
+        const parsed = JSON.parse(trimmed);
+        if (Array.isArray(parsed)) {
+          normalized.push(...parsed);
+        } else {
+          normalized.push(parsed);
+        }
+        return;
+      } catch {
+        // ignore parse error, fallback to manual split
+      }
+
+      if (trimmed.includes(",")) {
+        trimmed
+          .split(",")
+          .map((item) => item.trim())
+          .filter(Boolean)
+          .forEach((item) => normalized.push(item));
+      } else {
+        normalized.push(trimmed);
+      }
+
+      return;
+    }
+
+    normalized.push(value);
+  });
+
+  return normalized;
+}
+
 export async function checkDuplidateGlobalIndex(globalIndex) {
   const duplicatedGlobalIndex = await FlowInstance.findOne({
     globalIndex: globalIndex,
@@ -70,6 +125,9 @@ router.post("/request/new", async (req, res) => {
 
   try {
     const userId = req.user._id;
+    const vendorNameHint = req?.user?.description
+      ? req.user.description.split("_")[1]
+      : null;
     // build requestedBy snapshot from token or service
     const requestedBySnapshot = req?.user?.username
       ? {
@@ -83,10 +141,23 @@ router.post("/request/new", async (req, res) => {
     const globalIndex = await generateGlobalIndex(req, "globalIndex");
 
     //cari vendor saya
-    const myvendor = await Vendor.findOne({
+    let myvendor = await Vendor.findOne({
       org: req.user.org,
       "members._id": String(userId),
     });
+
+    if (!myvendor && vendorNameHint) {
+      myvendor = await Vendor.findOne({
+        org: req.user.org,
+        name: vendorNameHint,
+      });
+    }
+
+    if (!myvendor) {
+      return res.status(400).json({
+        message: "Vendor tidak ditemukan untuk akun ini",
+      });
+    }
 
     const isVendorInclude = await FlowAndPoint.findOne({
       _id: flowTemplateId,
@@ -178,6 +249,7 @@ router.post("/request/new", async (req, res) => {
       statuses: statusesFromTemplate, // Tambahkan status yang sudah diinisialisasi
       currentStatusIndex: 0, // Mulai dari index 0
       org: req.user.org,
+      vendor: myvendor._id,
       globalIndex: globalIndex,
     });
 
@@ -1036,6 +1108,7 @@ router.post("/bulk-approve", async (req, res) => {
               }
             }
           } else {
+            console.log("sini kan");
             flowInstance.overallStatus = "completed";
           }
         } else {
@@ -1610,7 +1683,7 @@ router.delete("/delete/:instanceId", async (req, res) => {
 router.get("/my-tasks", async (req, res) => {
   const userId = req.user._id;
   const orgId = req.user.org;
-  const { searchKey, only } = req.query;
+  const { searchKey, only, selectedVendor, selectedUsers } = req.query;
 
   if (!userId || !orgId) {
     return res.status(400).json({ message: "User or organization not found" });
@@ -1631,6 +1704,72 @@ router.get("/my-tasks", async (req, res) => {
         { globalIndex: { $regex: searchRegex } },
         { instanceTitle: { $regex: searchRegex } },
       ];
+    }
+
+    const normalizedSelectedUsers = parseSelectedUsersParam(selectedUsers);
+    const selectedUserIds = [];
+    const selectedUsernames = [];
+
+    normalizedSelectedUsers.forEach((entry) => {
+      if (!entry) {
+        return;
+      }
+
+      if (typeof entry === "string") {
+        if (mongoose.isValidObjectId(entry)) {
+          selectedUserIds.push(String(entry));
+        } else {
+          selectedUsernames.push(entry);
+        }
+        return;
+      }
+
+      if (typeof entry === "object") {
+        if (entry._id || entry.id) {
+          selectedUserIds.push(String(entry._id || entry.id));
+        }
+        if (entry.username) {
+          selectedUsernames.push(entry.username);
+        }
+      }
+    });
+
+    const selectedUserConditions = [];
+    if (selectedUserIds.length) {
+      selectedUserConditions.push({
+        "requestedBy._id": { $in: selectedUserIds },
+      });
+    }
+    if (selectedUsernames.length) {
+      selectedUserConditions.push({
+        "requestedBy.username": { $in: selectedUsernames },
+      });
+    }
+
+    if (selectedUserConditions.length === 1) {
+      Object.assign(matchQuery, selectedUserConditions[0]);
+    } else if (selectedUserConditions.length > 1) {
+      matchQuery.$and = [
+        ...(matchQuery.$and || []),
+        { $or: selectedUserConditions },
+      ];
+    }
+
+    if (selectedVendor) {
+      const vendorFilterValueRaw = Array.isArray(selectedVendor)
+        ? selectedVendor[0]
+        : selectedVendor;
+      const vendorFilterValue =
+        typeof vendorFilterValueRaw === "string"
+          ? vendorFilterValueRaw.trim()
+          : vendorFilterValueRaw;
+
+      if (
+        typeof vendorFilterValue === "string" &&
+        mongoose.isValidObjectId(vendorFilterValue)
+      ) {
+        matchQuery.vendor = new mongoose.Types.ObjectId(vendorFilterValue);
+      }
     }
 
     let tasks = await FlowInstance.aggregate([
@@ -1790,49 +1929,77 @@ router.get("/my-tasks", async (req, res) => {
       });
     }
 
-    const baseURL = process.env.MAIN_BACKEND;
+    // Fetch SO pending data and merge with FlowInstance tasks
+    let mappedSOTasks = [];
+    try {
+      const baseURL = process.env.MAIN_BACKEND;
+      const soIsPendingResponse = await axios.get(
+        `${baseURL}/so/api/v1/salesOrder/list?isPending=true`,
+        {
+          headers: req.headers,
+        }
+      );
 
-    let soIsPending = await axios.get(
-      `${baseURL}/so/api/v1/salesOrder/list?isPending=true`,
-      {
-        headers: req.headers,
+      // Handle different response structures
+      let soPendingData = [];
+      if (soIsPendingResponse?.data) {
+        // Check if data is directly an array
+        if (Array.isArray(soIsPendingResponse.data)) {
+          soPendingData = soIsPendingResponse.data;
+        }
+        // Check if data has a nested data property
+        else if (Array.isArray(soIsPendingResponse.data.data)) {
+          soPendingData = soIsPendingResponse.data.data;
+        }
+        // Check if data has a nested data property with another data
+        else if (
+          soIsPendingResponse.data.data &&
+          Array.isArray(soIsPendingResponse.data.data.data)
+        ) {
+          soPendingData = soIsPendingResponse.data.data.data;
+        }
       }
-    );
-    // Map SO pending data to match frontend task format
-    const mappedSOTasks = (soIsPending.data || []).map((so) => {
-      // Map SalesLine to tableData format
-      const tableData = (so.SalesLine || []).map((line) => ({
-        values: [
-          line.ItemNo || "", // no
-          line.Brand || "", // brand
-          line.Description || "", // description
-          line.Qty || 0, // qty
-        ],
-      }));
 
-      return {
-        _id: so._id,
-        instanceTitle: so.DocumentNo || "SO Langsung",
-        globalIndex: so.return_value || so.DocumentNo || "",
-        createdAt: so.createdAt || new Date(),
-        currentStatusTitle: "SO langsung",
-        requestedByUsername: so.createdBy?.username || "System",
-        flowTemplateTitle: "SO Langsung",
-        inputsDetail: [
-          {
-            _id: "just_for_match",
-            tipe: "putOrder",
-          },
-        ],
-        requestData: {
-          just_for_match: {
-            tableData: tableData,
-          },
-        },
-      };
-    });
+      // Map SO pending data to match frontend task format
+      mappedSOTasks = soPendingData.map((so) => {
+        // Map SalesLine to tableData format
+        const tableData = (so.SalesLine || []).map((line) => ({
+          values: [
+            line.ItemNo || "", // no
+            line.Brand || "", // brand
+            line.Description || "", // description
+            line.Qty || 0, // qty
+          ],
+        }));
 
-    tasks = tasks.concat(mappedSOTasks);
+        return {
+          _id: so._id,
+          instanceTitle: so.DocumentNo || "SO Langsung",
+          globalIndex: so.return_value || so.DocumentNo || "",
+          createdAt: so.createdAt || new Date(),
+          currentStatusTitle: "SO langsung",
+          requestedByUsername: so.createdBy?.username || "System",
+          flowTemplateTitle: "SO Langsung",
+          inputsDetail: [
+            {
+              _id: "just_for_match",
+              tipe: "putOrder",
+            },
+          ],
+          requestData: {
+            just_for_match: {
+              tableData: tableData,
+            },
+          },
+        };
+      });
+    } catch (soError) {
+      // Log error but don't fail the entire request
+      // SO data is optional, FlowInstance tasks should still be returned
+    }
+
+    // Merge FlowInstance tasks with SO pending tasks
+    tasks = [...tasks, ...mappedSOTasks];
 
     return res.json({
       message: "Successfully retrieved your tasks.",
@@ -2835,6 +3002,29 @@ router.post("/create-absensi", async (req, res) => {
       });
     }
 
+    const vendorNameHint =
+      typeof req?.user?.description === "string"
+        ? req.user.description.split("_")[1] || req.user.description
+        : null;
+
+    let vendorDoc = await Vendor.findOne({
+      org: req.user.org,
+      "members._id": String(req.user._id),
+    });
+
+    if (!vendorDoc && vendorNameHint) {
+      vendorDoc = await Vendor.findOne({
+        org: req.user.org,
+        name: vendorNameHint,
+      });
+    }
+
+    if (!vendorDoc) {
+      return res.status(400).json({
+        message: "Vendor anda tidak terdaftar untuk melakukan request ini",
+      });
+    }
+
     const userId = req.user._id;
 
     //cek apakah ada yang belum selesai
@@ -2874,7 +3064,7 @@ router.post("/create-absensi", async (req, res) => {
       });
     }
 
-    const myVendor = req.user.description.split("_")[1];
+    const myVendor = vendorNameHint;
     const isVendorInclude = await FlowAndPoint.findOne({
       _id: flowTemplateId,
       org: req.user.org,
@@ -2929,6 +3119,7 @@ router.post("/create-absensi", async (req, res) => {
       statusClockIn: isInside ? "in-range" : "out-of-range",
       org: req.user.org,
       globalIndex: globalIndex,
+      vendor: vendorDoc._id,
       statuses: [], // Kosong karena ini hanya untuk absensi
     });
 

@@ -4,6 +4,7 @@ export const userSchema = {
   username: String,
   _id: String,
   email: String,
+  description: String,
 };
 
 const flowInstanceSchema = new mongoose.Schema(
@@ -126,7 +127,10 @@ const flowInstanceSchema = new mongoose.Schema(
       type: String,
       required: true,
     },
-    vendor: mongoose.Schema.Types.ObjectId,
+    vendor: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Vendor",
+    },
     globalIndex: {
       type: String,
       required: true,

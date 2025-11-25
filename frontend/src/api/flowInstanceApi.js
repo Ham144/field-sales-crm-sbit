@@ -199,6 +199,11 @@ const flowInstanceApi = {
     const params = new URLSearchParams();
     if (filter?.only) params.set("only", filter.only);
     if (filter?.searchKey) params.set("searchKey", filter.searchKey);
+    if (filter?.selectedUsers?.length)
+      params.set("selectedUsers", filter.selectedUsers);
+    if (filter.selectedVendor)
+      params.set("selectedVendor", filter.selectedVendor);
+    console.log(filter.selectedUsers);
 
     const res = await axiosInstance.get(`/api/flowInstance/my-tasks`, {
       params,

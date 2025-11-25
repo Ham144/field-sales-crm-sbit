@@ -20,6 +20,9 @@ import {
   Clock,
   User,
   AlertCircle,
+  Building2,
+  ChevronDown,
+  X,
 } from "lucide-react";
 import { APP_DESC } from "@/api/constant";
 import { useNavigate } from "react-router-dom";
@@ -27,13 +30,14 @@ import { useUserInfo } from "@/store";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import flowInstanceApi from "@/api/flowInstanceApi";
 import OrgApi from "@/api/orgApi";
-import { switchOrg } from "@/api/authApi";
+import { searchAccount, switchOrg } from "@/api/authApi";
 import { toast } from "sonner";
 import axiosInstance from "@/api/axiosInstance";
 import ModalConfirmation from "@/components/ModalConfirmation";
 import ApplicationSettingsApi from "@/api/applicationSettingApi";
 import { CustomerVisitBookApi } from "@/api/CustomerVisitBook.api";
 import SalesOrderDetailModal from "@/components/SalesOrderDetailModal";
+import vendorApi from "@/api/vendorApi";
 
 const Home = () => {
   const navigate = useNavigate();
@@ -41,6 +45,20 @@ const Home = () => {
   const queryClient = useQueryClient();
   const [maxDistance, setMaxDistance] = useState(2); // 1km
   const [tab, setTab] = useState("today-to-visit"); //customer-around
+  const [searchKeyAccount, setSearchKeyAccount] = useState("");
+
+  const { data: accounts } = useQuery({
+    queryKey: ["accounts", searchKeyAccount],
+    queryFn: async () =>
+      await searchAccount({
+        username: searchKeyAccount,
+      }),
+    enabled: searchKeyAccount.length > 1,
+  });
+  const { data: vendors } = useQuery({
+    queryKey: ["vendors"],
+    queryFn: async () => await vendorApi.getAllvendor(),
+  });
 
   const [selectedSalesOrder, setSelectedSalesOrder] = useState(null);
 
@@ -48,6 +66,8 @@ const Home = () => {
   const [myTaskfilter, setMyTaskfilter] = useState({
     only: "",
     searchKey: "",
+    selectedUsers: [],
+    selectedVendor: null,
   });
 
   const { data: orgList } = useQuery({
@@ -258,9 +278,6 @@ const Home = () => {
                 </div>
               </div>
             </div>
-
-            {/* App Name & Badge - compact di mobile */}
-            <div className="flex flex-col items-center justify-center gap-2 mb-4 max-md:mb-0 max-md:items-start max-md:gap-1"></div>
           </div>
 
           {/* App Description - text lebih kecil di mobile */}
@@ -270,8 +287,31 @@ const Home = () => {
             </p>
           </div>
 
-          {/* Divider - lebih kecil di mobile */}
-          <div className="mt-6 mx-auto w-16 h-0.5 bg-gradient-to-r from-blue-400/50 to-purple-400/50 rounded-full animate-pulse max-md:mt-4 max-md:w-12"></div>
+          <div className="relative group">
+            <div className="absolute left-3 top-1/2 -translate-y-1/2 z-10">
+              <Building2 className="w-5 h-5 text-gray-500 group-hover:text-blue-500 transition-colors duration-300" />
+            </div>
+
+            <select
+              onChange={(e) => handleSwitchOrg(e.target.value)}
+              className="w-full pl-11 pr-12 py-3 bg-white/95 backdrop-blur-sm border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm hover:shadow-lg transition-all duration-300 appearance-none cursor-pointer group-hover:border-blue-400"
+            >
+              {orgList?.data?.map((org) => (
+                <option
+                  key={org._id}
+                  value={org._id}
+                  selected={org._id === userInfo?.org}
+                >
+                  {org?.organizationName}
+                </option>
+              ))}
+            </select>
+
+            {/* Custom Chevron */}
+            <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+              <ChevronDown className="w-4 h-4 text-gray-500 group-hover:text-blue-500 transition-all duration-300 group-hover:scale-110" />
+            </div>
+          </div>
         </div>
 
         <div className="space-y-6">
@@ -808,27 +848,89 @@ const Home = () => {
               </div>
 
               {/* Search Bar - Mobile First */}
-              <div className="relative">
-                <Search
-                  size={20}
-                  className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
-                />
-                <input
-                  type="text"
-                  placeholder="Cari tugas..."
-                  className="w-full pl-10 pr-4 py-3 bg-white border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  onChange={(e) =>
-                    setMyTaskfilter({
-                      ...myTaskfilter,
-                      searchKey: e.target.value,
-                    })
-                  }
-                  value={myTaskfilter.searchKey}
-                />
+              <div className="relative grid gap-2  w-full  md:grid-cols-2 max-md:grid-cols-1 ">
+                <div className="flex relative">
+                  <Search
+                    size={20}
+                    className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
+                  />
+                  <input
+                    type="text"
+                    placeholder="Cari tugas..."
+                    className="w-full pl-10 pr-4 py-3 bg-white border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    onChange={(e) =>
+                      setMyTaskfilter({
+                        ...myTaskfilter,
+                        searchKey: e.target.value,
+                      })
+                    }
+                    value={myTaskfilter.searchKey}
+                  />
+                </div>
+                <div className="flex relative max-md:flex-col">
+                  <Search
+                    size={20}
+                    className="absolute left-3 md:top-1/2 md:transform md:-translate-y-1/2 text-gray-400 translate-y-4"
+                  />
+                  <input
+                    type="text"
+                    placeholder="Select multi account..."
+                    className="w-full pl-10 pr-4 py-3 bg-white border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    onChange={(e) => setSearchKeyAccount(e.target.value)}
+                    value={searchKeyAccount}
+                  />
+                  {myTaskfilter.selectedUsers.length > 0 && (
+                    <div className="flex  md:absolute md:right-2  md:top-1/2 md:transform  md:-translate-y-1/2 text-gray-400 gap-x-2 max-md:flex-wrap max-md:mt-2 max-md:gap-y-2">
+                      {myTaskfilter?.selectedUsers?.map((user) => (
+                        <div
+                          key={user.id}
+                          className="flex items-center gap-1 px-2 py-1 rounded-lg bg-gray-100 "
+                        >
+                          <span
+                            onClick={() => {
+                              setMyTaskfilter((prev) => ({
+                                ...prev,
+                                selectedUsers: prev.selectedUsers.filter(
+                                  (u) => u.username !== user.username
+                                ),
+                              }));
+                            }}
+                            className="text-primary  font-serif flex items-center p-1 border border-gray-200 rounded-lg"
+                          >
+                            {user.username}
+                            <X size={13} />
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {accounts?.length > 0 && (
+                    <div className="absolute top-12 left-0 w-full bg-white border border-gray-200 rounded-xl max-h-[200px] overflow-y-auto">
+                      {accounts?.map((account) => (
+                        <div
+                          key={account.id}
+                          className="px-4 py-2 hover:bg-gray-100 cursor-pointer"
+                          onClick={() => {
+                            setMyTaskfilter({
+                              ...myTaskfilter,
+                              selectedUsers: [
+                                ...myTaskfilter.selectedUsers,
+                                account,
+                              ],
+                            });
+                            setSearchKeyAccount("");
+                          }}
+                        >
+                          {account.username + " - " + account.description}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
 
               {/* Filter & Organization Row */}
-              <div className="flex flex-col sm:flex-row gap-3">
+              <div className="grid grid-cols-1 md:grid-cols-2 max-md:grid-cols-1 gap-2">
                 <select
                   className="flex-1 px-4 py-3 bg-white border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                   onChange={(e) =>
@@ -840,18 +942,20 @@ const Home = () => {
                   <option value="noPutOrder">Kunjungan Saja</option>
                   <option value="putOrder">Put Order</option>
                 </select>
-
                 <select
-                  onChange={(e) => handleSwitchOrg(e.target.value)}
                   className="flex-1 px-4 py-3 bg-white border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  onChange={(e) =>
+                    setMyTaskfilter((prev) => ({
+                      ...prev,
+                      selectedVendor: e.target.value,
+                    }))
+                  }
+                  value={myTaskfilter?.selectedVendor?.name}
                 >
-                  {orgList?.data?.map((org) => (
-                    <option
-                      key={org._id}
-                      value={org._id}
-                      selected={org._id === userInfo?.org}
-                    >
-                      {org?.organizationName}
+                  <option value="">Semua Vendor</option>
+                  {vendors?.map((vendor) => (
+                    <option key={vendor._id} value={vendor?._id}>
+                      {vendor?.name}
                     </option>
                   ))}
                 </select>
