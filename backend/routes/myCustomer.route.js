@@ -206,6 +206,10 @@ router.get("/my", async (req, res) => {
     const visitBookDocs = await CustomerVisitBook.find({
       username: req.user.username,
       customer: { $in: customerIds },
+      visitDate: {
+        $gte: myCustomer.startDate,
+        $lte: myCustomer.expiredAt,
+      },
     }).select("customer");
 
     const visitBookSet = new Set(
