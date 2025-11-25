@@ -3014,16 +3014,15 @@ router.post("/create-absensi", async (req, res) => {
 
     if (!vendorDoc && vendorNameHint) {
       vendorDoc = await Vendor.findOne({
-        org: req.user.org,
         name: vendorNameHint,
       });
     }
 
-    if (!vendorDoc) {
-      return res.status(400).json({
-        message: "Vendor anda tidak terdaftar untuk melakukan request ini",
-      });
-    }
+    // if (!vendorDoc) {
+    //   return res.status(400).json({
+    //     message: "Vendor anda tidak terdaftar untuk melakukan request ini",
+    //   });
+    // }
 
     const userId = req.user._id;
 
@@ -3119,7 +3118,7 @@ router.post("/create-absensi", async (req, res) => {
       statusClockIn: isInside ? "in-range" : "out-of-range",
       org: req.user.org,
       globalIndex: globalIndex,
-      vendor: vendorDoc._id,
+      vendor: vendorDoc?._id,
       statuses: [], // Kosong karena ini hanya untuk absensi
     });
 
