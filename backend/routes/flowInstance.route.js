@@ -1466,11 +1466,15 @@ router.post("/submitStatusFulfillment/:instanceId", async (req, res) => {
             }
           } else {
             flowInstance.currentStatusIndex += 1;
+            if (
+              flowInstance.currentStatusIndex >=
+              flowInstance.flowTemplate.status.length
+            ) {
+              flowInstance.overallStatus = "completed";
+            }
           }
         }
       }
-
-      await flowInstance.save();
 
       // --- Start Email Notification Logic ---
       if (verdictOfRequirement === "approved") {
