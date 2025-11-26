@@ -7,8 +7,8 @@ const router = Router();
 
 router.post("/toggle", async (req, res) => {
   try {
-    const { customer, customerId, visitDate } = req.body;
-    const customerRef = customerId || customer;
+    const { customer, visitDate } = req.body;
+    const customerRef = customer;
 
     if (!customerRef || !visitDate) {
       return res
@@ -41,7 +41,12 @@ router.post("/toggle", async (req, res) => {
 
     // 2. Cek kapasitas hari tersebut (maksimal 3 booking total)
     const totalForDay = await CustomerVisitBook.countDocuments({
-      visitDate: { $gte: dayStart, $lte: dayEnd },
+      customer: customerRef,
+      username: user,
+      visitDate: {
+        $gte: dayStart,
+        $lte: dayEnd,
+      },
     });
 
     if (totalForDay >= 3) {
@@ -105,21 +110,36 @@ router.get("/show-customer-booked", async (req, res) => {
     const monthStart = new Date(Date.UTC(y, m - 1, 1));
     const nextMonthStart = new Date(Date.UTC(y, m, 1));
 
-    // global per-day counts across all customers (capacity guard)
+    // Build match query for visit counts
+    const matchQuery = {
+      visitDate: { $gte: monthStart, $lt: nextMonthStart },
+    };
+
+    // Only filter by customer if customerId is provided
+    if (customerId) {
+      matchQuery.customer = customerId;
+    }
+
+    // Count bookings per day for this customer (all users)
     const counts = await CustomerVisitBook.aggregate([
       {
-        $match: {
-          visitDate: { $gte: monthStart, $lt: nextMonthStart },
-          customer: customerId,
-        },
+        $match: matchQuery,
       },
       {
         $group: {
-          _id: { $dateToString: { format: "%Y-%m-%d", date: "$visitDate" } },
+          _id: {
+            $dateToString: {
+              format: "%Y-%m-%d",
+              date: "$visitDate",
+              timezone: "UTC",
+            },
+          },
           count: { $sum: 1 },
         },
       },
     ]);
+
+    // Convert to object with date as key and count as value
     const visitCounts = Object.fromEntries(counts.map((x) => [x._id, x.count]));
 
     // user's booked dates for this customer in the month
@@ -131,19 +151,23 @@ router.get("/show-customer-booked", async (req, res) => {
       userQuery.customer = customerId;
     }
     const userBookings = await CustomerVisitBook.find(userQuery)
-      .select("visitDate -_id ")
+      .select("visitDate -_id")
       .populate("customer", "Name No location");
 
-    const bookedDates = userBookings.map((b) =>
-      new Date(b.visitDate).toISOString().slice(0, 10)
-    );
+    // Format dates consistently as YYYY-MM-DD
+    const bookedDates = userBookings.map((b) => {
+      const date = new Date(b.visitDate);
+      const year = date.getUTCFullYear();
+      const month = String(date.getUTCMonth() + 1).padStart(2, "0");
+      const day = String(date.getUTCDate()).padStart(2, "0");
+      return `${year}-${month}-${day}`;
+    });
 
     return res.json({
       message: "Customer visit book sum berhasil dihitung",
       data: { visitCounts, bookedDates },
     });
   } catch (error) {
-    console.log("Book error:", error);
     return res
       .status(500)
       .json({ message: error?.message || "Internal server error" });
