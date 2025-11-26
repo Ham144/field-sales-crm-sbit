@@ -1063,48 +1063,44 @@ router.post("/bulk-approve", async (req, res) => {
           const putOrderInput = (flowInstance.flowTemplate.request || []).find(
             (r) => r.tipe === "putOrder"
           );
+          const putOrderIdStr = putOrderInput._id.toString();
+          const putOrderTable = getPutOrderRows(
+            flowInstance.requestData?.[putOrderIdStr]
+          );
+          if (putOrderInput && putOrderTable?.length > 0) {
+            const safeGet = (row, idx) =>
+              row && row.values && Array.isArray(row.values)
+                ? row.values[idx]
+                : undefined;
 
-          if (putOrderInput) {
-            const putOrderIdStr = putOrderInput._id.toString();
-            const putOrderTable = getPutOrderRows(
-              flowInstance.requestData?.[putOrderIdStr]
-            );
-            if (putOrderTable.length > 0) {
-              const safeGet = (row, idx) =>
-                row && row.values && Array.isArray(row.values)
-                  ? row.values[idx]
-                  : undefined;
+            const customerNo = flowInstance?.customer?.No;
+            if (customerNo) {
+              const products = putOrderTable
+                .map((row) => ({
+                  No: safeGet(row, 0),
+                  qty: safeGet(row, 3),
+                  brand: safeGet(row, 1),
+                  description: safeGet(row, 2),
+                }))
+                .filter((p) => p.No);
 
-              const customerNo = flowInstance?.customer?.No;
-              if (customerNo) {
-                const products = putOrderTable
-                  .map((row) => ({
-                    No: safeGet(row, 0),
-                    qty: safeGet(row, 3),
-                    brand: safeGet(row, 1),
-                    description: safeGet(row, 2),
-                  }))
-                  .filter((p) => p.No);
+              const realRequestor = await userService.findByUsername(
+                flowInstance.requestedBy.username
+              );
+              realRequestor.org = req.user.org;
+              const putOrderInputInstance =
+                flowInstance.requestData?.[putOrderIdStr];
+              const isSuccess = await salesOrderService.sendSalesOrder({
+                customerNo,
+                keterangan: putOrderInputInstance.Keterangan,
+                products,
+                requestDeliveryDate: putOrderInputInstance.requestDeliveryDate,
+                userInfo: realRequestor,
+              });
 
-                const realRequestor = await userService.findByUsername(
-                  flowInstance.requestedBy.username
-                );
-                realRequestor.org = req.user.org;
-                const putOrderInputInstance =
-                  flowInstance.requestData?.[putOrderIdStr];
-                const isSuccess = await salesOrderService.sendSalesOrder({
-                  customerNo,
-                  keterangan: putOrderInputInstance.Keterangan,
-                  products,
-                  requestDeliveryDate:
-                    putOrderInputInstance.requestDeliveryDate,
-                  userInfo: realRequestor,
-                });
-
-                console.log("is success maka overallStatus completed");
-                if (isSuccess) {
-                  flowInstance.overallStatus = "completed";
-                }
+              console.log("is success maka overallStatus completed");
+              if (isSuccess) {
+                flowInstance.overallStatus = "completed";
               }
             }
           } else {
@@ -1256,20 +1252,15 @@ router.post("/submitStatusFulfillment/:instanceId", async (req, res) => {
         const putOrderInput = (flowInstance.flowTemplate.request || []).find(
           (r) => r.tipe === "putOrder"
         );
-        if (putOrderInput) {
-          const putOrderIdStr = putOrderInput._id.toString();
-          const putOrderTable = getPutOrderRows(
-            flowInstance.requestData?.[putOrderIdStr]
-          );
 
-          const putOrderMetadata = flowInstance.requestData?.[putOrderIdStr];
+        const putOrderIdStr = putOrderInput._id.toString();
+        const putOrderTable = getPutOrderRows(
+          flowInstance.requestData?.[putOrderIdStr]
+        );
 
-          if (putOrderTable.length === 0) {
-            return res.status(400).json({
-              message: "Gagal mengirim SO: data putOrder kosong",
-            });
-          }
+        const putOrderMetadata = flowInstance.requestData?.[putOrderIdStr];
 
+        if (putOrderInput && putOrderTable?.length > 0) {
           const customerNo = flowInstance?.customer?.No;
           if (!customerNo) {
             return res.status(400).json({
