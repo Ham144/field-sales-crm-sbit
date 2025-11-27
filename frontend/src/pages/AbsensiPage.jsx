@@ -134,7 +134,9 @@ const AbsensiPage = () => {
           // Ignore cancel error, tidak perlu menampilkan error tambahan
         }
       }
-      toast.error(error?.response?.data?.message || "Gagal melakukan clock-in");
+      toast.error(
+        error?.response?.data?.message || "Izinkan GPS dan Kamera untuk web ini"
+      );
     }
   };
 

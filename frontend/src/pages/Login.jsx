@@ -7,6 +7,8 @@ import OrgApi from "@/api/orgApi";
 import { useUserInfo } from "@/store";
 import { useNavigate } from "react-router";
 import TurnstileCaptcha from "@/components/TurnstileCaptcha";
+import { UserIcon } from "lucide-react";
+import { IconPassword } from "@tabler/icons-react";
 
 export default function SignupFormDemo() {
   const [body, setBody] = useState({
@@ -176,7 +178,7 @@ export default function SignupFormDemo() {
       </div>
 
       {/* Login Form */}
-      <div className="space-y-6">
+      <form className="space-y-6">
         {/* Username Field */}
         <div className="group">
           <label
@@ -184,19 +186,7 @@ export default function SignupFormDemo() {
             className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
           >
             <div className="flex items-center gap-2">
-              <svg
-                className="w-4 h-4 text-blue-600"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
-                />
-              </svg>
+              <UserIcon className="w-4 h-4 text-blue-600" />
               Username
             </div>
           </label>
@@ -205,6 +195,7 @@ export default function SignupFormDemo() {
             id="username"
             placeholder="ham"
             type="text"
+            autoComplete="username"
             value={body.username}
             className="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm outline-none transition-all duration-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:border-gray-600 dark:bg-gray-800 dark:text-white dark:focus:ring-blue-400"
           />
@@ -217,19 +208,7 @@ export default function SignupFormDemo() {
             className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
           >
             <div className="flex items-center gap-2">
-              <svg
-                className="w-4 h-4 text-blue-600"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
-                />
-              </svg>
+              <IconPassword className="w-4 h-4 text-blue-600" />
               Password
             </div>
           </label>
@@ -237,6 +216,7 @@ export default function SignupFormDemo() {
             onChange={(e) => setBody({ ...body, password: e.target.value })}
             id="password"
             placeholder="••••••••"
+            autoComplete="password"
             type="password"
             value={body.password}
             className="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm outline-none transition-all duration-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:border-gray-600 dark:bg-gray-800 dark:text-white dark:focus:ring-blue-400"
@@ -356,7 +336,7 @@ export default function SignupFormDemo() {
           Masuk menggunakan akun Active Directory anda atau credential app yang
           diberikan dari organisasi anda
         </p>
-      </div>
+      </form>
     </div>
   );
 }

@@ -659,192 +659,149 @@ router.put("/edit/:instanceId", async (req, res) => {
 
 //light mode list
 router.get("/getFlowInstanceList/:instanceId?", async (req, res) => {
-  const { instanceId } = req.params;
-  const {
-    flowTemplateCategory,
-    overallStatus,
-    requestedBy,
-    requestDate,
-    isMyRequestOnly,
-    isMyVendorOnly,
-    limit = "10",
-    page = "1",
-    search,
-  } = req.query;
-
-  const isMyRequest = isMyRequestOnly === "true";
-  const isMyVendorFilterOn = isMyVendorOnly === "true";
-  const limitNum = Math.max(1, parseInt(limit) || 10);
-  const pageNum = Math.max(1, parseInt(page) || 1);
-
   try {
-    // Ambil authorized templates (dipakai bila perlu)
-    const authorizedTemplateIds = await FlowAndPoint.find({
+    const { instanceId } = req.params;
+    const {
+      flowTemplateCategory,
+      overallStatus,
+      requestedBy,
+      requestDate,
+      isMyRequestOnly,
+      isMyVendorOnly,
+      limit = "10",
+      page = "1",
+      search,
+    } = req.query;
+
+    const isMyRequest = isMyRequestOnly === "true";
+    const isMyVendor = isMyVendorOnly === "true";
+
+    const limitNum = Math.max(1, parseInt(limit) || 10);
+    const pageNum = Math.max(1, parseInt(page) || 1);
+
+    // Base query
+    const finalQuery = {
       org: req.user.org,
-      "status.authorized._id": String(req.user._id),
-    }).distinct("_id");
+      isRequestFinished: true,
+    };
 
-    // Ambil dept templates hanya jika tab dept dipilih
-    let deptTemplateIds = [];
-    if (isMyVendorFilterOn) {
-      //periksa dulu apakah ia admin/IT
-      const vendor = req.user.description.split("_")[1];
-      const isAdminOrITOrProcurement =
-        req.user.description.includes("AMDIN") ||
-        req.user.description.startsWith("IT") ||
-        req.user.description.startsWith("PROCUREMENT");
-
-      const myVendor = await Vendor.findOne({
-        org: req.user.org,
-        "members._id": String(req.user._id),
-      });
-      if (myVendor) {
-        deptTemplateIds = await FlowAndPoint.find({
-          org: req.user.org,
-          allowedVendorToRequest: myVendor._id,
-        }).distinct("_id");
-      }
-      // jika myDept tidak ada -> deptTemplateIds tetap []
-      if (!deptTemplateIds.length) {
-        // no templates for this vendor => result pasti kosong
-        return res.status(200).json({ data: [], totalPage: 0, totalData: 0 });
-      }
-    }
-
-    // Jika user kirim requestedBy sebagai username atau id -> resolve ke ObjectId
-    let requestedById = null;
-    if (requestedBy) {
-      if (mongoose.isValidObjectId(requestedBy)) {
-        requestedById = new mongoose.Types.ObjectId(requestedBy);
-      } else {
-        const userRef = await userService.findByUsername(requestedBy);
-        if (userRef) requestedById = userRef._id;
-      }
-    }
-
-    // Build initial query berdasarkan tab
-    // Tab precedence: isMyRequest -> isMyDept -> all
-    let finalQuery = { org: req.user.org, isRequestFinished: true };
-
+    // -------------------------------------------
+    // 1. Override by instanceId (highest priority)
+    // -------------------------------------------
     if (instanceId) {
-      console.log(instanceId);
       finalQuery._id = new mongoose.Types.ObjectId(instanceId);
-    } else if (isMyRequest == true) {
-      console.log("isMyRequest", isMyRequest);
-      // Tab "My Request" — forced requestedBy = me (override requestedBy param)
-      finalQuery = {
-        ...finalQuery,
-        "requestedBy._id": req.user._id,
-      };
-    } else if (isMyVendorOnly == true) {
-      console.log("isMyVendorOnly", isMyVendorOnly);
-      // Tab "My vendor" — hanya templates yg diijinkan dept
-      finalQuery = {
-        ...finalQuery,
-        $or: [
-          { flowTemplate: { $in: deptTemplateIds } },
-          { flowTemplate: { $in: authorizedTemplateIds } },
-        ],
-      };
-    } else {
-      // IT only (no filter)
-      console.log("IT only");
     }
 
-    // Setelah tab, apply filters yang lebih sempit
-    // 1) flowTemplateCategory (intersect dengan existing flowTemplate if exists)
+    // -------------------------------------------
+    // 2. Tab Mode Filter
+    // -------------------------------------------
+    if (!instanceId) {
+      if (isMyRequest) {
+        // My Request mode
+        finalQuery["requestedBy._id"] = req.user._id;
+      } else if (isMyVendor) {
+        // My Vendor mode
+        const vendor = await Vendor.findOne({
+          org: req.user.org,
+          "members._id": req.user._id,
+        });
+
+        const authorizedTemplateIds = await FlowAndPoint.find({
+          org: req.user.org,
+          "status.authorized._id": req.user._id,
+        }).distinct("_id");
+
+        let vendorTemplates = [];
+
+        if (vendor) {
+          vendorTemplates = await FlowAndPoint.find({
+            org: req.user.org,
+            allowedVendorToRequest: vendor._id,
+          }).distinct("_id");
+        }
+
+        const allowedTemplates = [...vendorTemplates, ...authorizedTemplateIds];
+
+        if (allowedTemplates.length === 0) {
+          return res.json({ data: [], totalPage: 0, totalData: 0 });
+        }
+
+        finalQuery.flowTemplate = { $in: allowedTemplates };
+      }
+      // else => freedom mode (no tab filter)
+    }
+
+    // -------------------------------------------
+    // 3. Filter : flowTemplateCategory
+    // -------------------------------------------
     if (
       flowTemplateCategory &&
       mongoose.isValidObjectId(flowTemplateCategory)
     ) {
-      const tplId = new mongoose.Types.ObjectId(flowTemplateCategory);
+      const tpl = new mongoose.Types.ObjectId(flowTemplateCategory);
+
       if (finalQuery.flowTemplate) {
-        // sudah ada flowTemplate (misal dari dept) -> jadi intersection
-        // convert to $and to combine properly
-        finalQuery = {
-          $and: [finalQuery, { flowTemplate: tplId }],
-          org: req.user.org,
+        // Intersect
+        finalQuery.flowTemplate = {
+          $in: Array.isArray(finalQuery.flowTemplate?.$in)
+            ? finalQuery.flowTemplate.$in.filter((id) => id.equals(tpl))
+            : [tpl],
         };
       } else {
-        finalQuery.flowTemplate = tplId;
+        finalQuery.flowTemplate = tpl;
       }
     }
 
-    // 2) overallStatus
+    // -------------------------------------------
+    // 4. Filter : overallStatus
+    // -------------------------------------------
     if (overallStatus) {
-      if (finalQuery.$and) {
-        finalQuery = {
-          $and: [...finalQuery.$and, { overallStatus }],
-          org: req.user.org,
-        };
-      } else {
-        finalQuery.overallStatus = overallStatus;
-      }
+      finalQuery.overallStatus = overallStatus;
     }
 
-    // 3) requestedBy (hanya apply kalau bukan tab "My Request", karena tab My Request sudah override)
-    if (!isMyRequest && requestedById) {
-      if (finalQuery.$and) {
-        finalQuery = {
-          $and: [...finalQuery.$and, { requestedBy: requestedById }],
-          org: req.user.org,
-        };
+    // -------------------------------------------
+    // 5. Filter : requestedBy (ignored if tab My Request)
+    // -------------------------------------------
+    if (!isMyRequest && requestedBy) {
+      if (mongoose.isValidObjectId(requestedBy)) {
+        finalQuery["requestedBy._id"] = requestedBy;
       } else {
-        finalQuery.requestedBy = requestedById;
-      }
-    }
-
-    // 4) requestDate -> filter createdAt range
-    if (requestDate) {
-      const start = new Date(requestDate);
-      start.setHours(0, 0, 0, 0);
-      const end = new Date(requestDate);
-      end.setHours(23, 59, 59, 999);
-      const dateCond = { createdAt: { $gte: start, $lte: end } };
-
-      if (finalQuery.$and) {
-        finalQuery = {
-          $and: [...finalQuery.$and, dateCond],
-          org: req.user.org,
-        };
-      } else {
-        finalQuery = { ...finalQuery, ...dateCond };
-      }
-    }
-
-    // 5) search — terakhir. (simple search: instanceTitle & globalIndex)
-    if (search && String(search).trim() !== "") {
-      const regex = new RegExp(String(search).trim(), "i");
-      const searchCond = {
-        $or: [
-          { instanceTitle: { $regex: regex } },
-          { globalIndex: { $regex: regex } },
-        ],
-      };
-
-      if (finalQuery.$and) {
-        finalQuery = {
-          $and: [...finalQuery.$and, searchCond],
-          org: req.user.org,
-        };
-      } else {
-        // jika finalQuery punya beberapa key, combine dengan $and
-        const keys = Object.keys(finalQuery).filter((k) => k !== "org");
-        if (keys.length > 0) {
-          const existing = { ...finalQuery };
-          delete existing.org;
-          finalQuery = { org: req.user.org, $and: [existing, searchCond] };
-        } else {
-          finalQuery = { ...finalQuery, ...searchCond };
+        const userDoc = await userService.findByUsername(requestedBy);
+        if (userDoc) {
+          finalQuery["requestedBy._id"] = userDoc._id;
         }
       }
     }
 
-    // lakukan count dan fetch (tanpa populate di count)
+    // -------------------------------------------
+    // 6. Filter : requestDate (createdAt range)
+    // -------------------------------------------
+    if (requestDate) {
+      const start = new Date(requestDate);
+      start.setHours(0, 0, 0, 0);
+
+      const end = new Date(requestDate);
+      end.setHours(23, 59, 59, 999);
+
+      finalQuery.createdAt = { $gte: start, $lte: end };
+    }
+
+    // -------------------------------------------
+    // 7. Search
+    // -------------------------------------------
+    if (search && String(search).trim()) {
+      const regex = new RegExp(String(search).trim(), "i");
+
+      finalQuery.$or = [{ instanceTitle: regex }, { globalIndex: regex }];
+    }
+
+    // -------------------------------------------
+    // EXECUTE QUERY
+    // -------------------------------------------
     const totalData = await FlowInstance.countDocuments(finalQuery);
     const totalPage = Math.ceil(totalData / limitNum);
 
-    const flowInstanceList = await FlowInstance.find(finalQuery)
+    const data = await FlowInstance.find(finalQuery)
       .select("-requestData")
       .populate({
         path: "flowTemplate",
@@ -856,17 +813,13 @@ router.get("/getFlowInstanceList/:instanceId?", async (req, res) => {
         },
       })
       .sort({ createdAt: -1 })
-      .limit(limitNum)
-      .skip((pageNum - 1) * limitNum);
+      .skip((pageNum - 1) * limitNum)
+      .limit(limitNum);
 
-    return res
-      .status(200)
-      .json({ data: flowInstanceList, totalPage, totalData });
-  } catch (error) {
-    console.error(error);
-    return res
-      .status(400)
-      .json({ message: "Terjadi kesalahan server", error: error.message });
+    return res.json({ data, totalPage, totalData });
+  } catch (err) {
+    console.error(err);
+    return res.status(400).json({ message: err.message });
   }
 });
 
@@ -909,7 +862,7 @@ router.get("/flowInstanceById/:id", async (req, res) => {
       .populate("customer", "Name No location");
 
     //jika currentStatusIndex saat ini memliki logic jumpTo maka merge authorized dengan status.authorized dengan target status jumpTo
-    const currentLogicIdx = flowInstance.flowTemplate.logics.findIndex(
+    const currentLogicIdx = flowInstance?.flowTemplate.logics.findIndex(
       (logic) =>
         flowInstance.flowTemplate.status[
           flowInstance.currentStatusIndex
@@ -1678,7 +1631,7 @@ router.delete("/delete/:instanceId", async (req, res) => {
 router.get("/my-tasks", async (req, res) => {
   const userId = req.user._id;
   const orgId = req.user.org;
-  const { searchKey, only, selectedVendor, selectedUsers } = req.query;
+  const { searchKey, only, selectedVendor, selectedUsersString } = req.query;
 
   if (!userId || !orgId) {
     return res.status(400).json({ message: "User or organization not found" });
@@ -1701,53 +1654,10 @@ router.get("/my-tasks", async (req, res) => {
       ];
     }
 
-    const normalizedSelectedUsers = parseSelectedUsersParam(selectedUsers);
-    const selectedUserIds = [];
-    const selectedUsernames = [];
-
-    normalizedSelectedUsers.forEach((entry) => {
-      if (!entry) {
-        return;
-      }
-
-      if (typeof entry === "string") {
-        if (mongoose.isValidObjectId(entry)) {
-          selectedUserIds.push(String(entry));
-        } else {
-          selectedUsernames.push(entry);
-        }
-        return;
-      }
-
-      if (typeof entry === "object") {
-        if (entry._id || entry.id) {
-          selectedUserIds.push(String(entry._id || entry.id));
-        }
-        if (entry.username) {
-          selectedUsernames.push(entry.username);
-        }
-      }
-    });
-
-    const selectedUserConditions = [];
-    if (selectedUserIds.length) {
-      selectedUserConditions.push({
-        "requestedBy._id": { $in: selectedUserIds },
-      });
-    }
-    if (selectedUsernames.length) {
-      selectedUserConditions.push({
-        "requestedBy.username": { $in: selectedUsernames },
-      });
-    }
-
-    if (selectedUserConditions.length === 1) {
-      Object.assign(matchQuery, selectedUserConditions[0]);
-    } else if (selectedUserConditions.length > 1) {
-      matchQuery.$and = [
-        ...(matchQuery.$and || []),
-        { $or: selectedUserConditions },
-      ];
+    let selectedUserIds = [];
+    if (selectedUsersString?.length) {
+      selectedUserIds = selectedUsersString.split(",");
+      matchQuery["requestedBy._id"] = { $in: selectedUserIds };
     }
 
     if (selectedVendor) {
@@ -1929,32 +1839,13 @@ router.get("/my-tasks", async (req, res) => {
     try {
       const baseURL = process.env.MAIN_BACKEND;
       const soIsPendingResponse = await axios.get(
-        `${baseURL}/so/api/v1/salesOrder/list?isPending=true`,
+        `${baseURL}/so/api/v1/salesOrder/list?isPending=true&searchKey=${searchKey}`,
         {
           headers: req.headers,
         }
       );
 
-      // Handle different response structures
-      let soPendingData = [];
-      if (soIsPendingResponse?.data) {
-        // Check if data is directly an array
-        if (Array.isArray(soIsPendingResponse.data)) {
-          soPendingData = soIsPendingResponse.data;
-        }
-        // Check if data has a nested data property
-        else if (Array.isArray(soIsPendingResponse.data.data)) {
-          soPendingData = soIsPendingResponse.data.data;
-        }
-        // Check if data has a nested data property with another data
-        else if (
-          soIsPendingResponse.data.data &&
-          Array.isArray(soIsPendingResponse.data.data.data)
-        ) {
-          soPendingData = soIsPendingResponse.data.data.data;
-        }
-      }
-
+      const soPendingData = soIsPendingResponse?.data;
       // Map SO pending data to match frontend task format
       mappedSOTasks = soPendingData.map((so) => {
         // Map SalesLine to tableData format
@@ -1973,7 +1864,7 @@ router.get("/my-tasks", async (req, res) => {
           globalIndex: so.return_value || so.DocumentNo || "",
           createdAt: so.createdAt || new Date(),
           currentStatusTitle: "SO langsung",
-          requestedByUsername: so.createdBy?.username || "System",
+          requestedByUsername: so.ExtDoc,
           flowTemplateTitle: "SO Langsung",
           inputsDetail: [
             {
@@ -3128,6 +3019,15 @@ router.post("/create-absensi", async (req, res) => {
     });
 
     await absensiInstance.save();
+
+    try {
+      if (!customerDB.location) {
+        customerDB.location = coordsClockInFormated;
+        await customerDB.save();
+      }
+    } catch (error) {
+      console.log("error initialize koordinat customer ", error?.message);
+    }
 
     return res.json({
       success: true,

@@ -23,6 +23,7 @@ import {
   Building2,
   ChevronDown,
   X,
+  Touchpad,
 } from "lucide-react";
 import { APP_DESC } from "@/api/constant";
 import { useNavigate } from "react-router-dom";
@@ -38,6 +39,7 @@ import ApplicationSettingsApi from "@/api/applicationSettingApi";
 import { CustomerVisitBookApi } from "@/api/CustomerVisitBook.api";
 import SalesOrderDetailModal from "@/components/SalesOrderDetailModal";
 import vendorApi from "@/api/vendorApi";
+import { IconStack } from "@tabler/icons-react";
 
 const Home = () => {
   const navigate = useNavigate();
@@ -243,8 +245,38 @@ const Home = () => {
     refetch: refetchMyTaskQuery,
   } = useQuery({
     queryKey: ["myTasks", myTaskfilter],
-    queryFn: async () => await flowInstanceApi.getMyTasks(myTaskfilter),
+    queryFn: async () => {
+      const { selectedUsers, ...rest } = myTaskfilter;
+
+      const selectedUsersString = selectedUsers
+        .map((user) => user._id)
+        .join(",");
+      console.log(selectedUsersString);
+      return await flowInstanceApi.getMyTasks({
+        selectedUsersString: selectedUsersString,
+        ...rest,
+      });
+    },
   });
+
+  const onSelect = (task) => {
+    setSelectedFlowInstances((prev) =>
+      prev.includes(task._id)
+        ? prev.filter((id) => id !== task._id)
+        : [...prev, task._id]
+    );
+  };
+
+  const onGotoTask = (task) => {
+    const myTaskGetKunjunganIdSaja = myTasksQuery?.data
+      ?.filter((task) => task.currentStatusTitle !== "SO langsung")
+      .map((task) => task._id)
+      .join(",");
+
+    navigate(
+      `/status/fulfillment/${task._id}?toReview=${myTaskGetKunjunganIdSaja}`
+    );
+  };
 
   if (switching) {
     return (
@@ -891,13 +923,13 @@ const Home = () => {
                               setMyTaskfilter((prev) => ({
                                 ...prev,
                                 selectedUsers: prev.selectedUsers.filter(
-                                  (u) => u.username !== user.username
+                                  (u) => u?.username !== user?.username
                                 ),
                               }));
                             }}
                             className="text-primary  font-serif flex items-center p-1 border border-gray-200 rounded-lg"
                           >
-                            {user.username}
+                            {user?.username}
                             <X size={13} />
                           </span>
                         </div>
@@ -940,7 +972,7 @@ const Home = () => {
                 >
                   <option value="">Semua Tugas</option>
                   <option value="noPutOrder">Kunjungan Saja</option>
-                  <option value="putOrder">Put Order</option>
+                  <option value="putOrder">Ada Put Order</option>
                 </select>
                 <select
                   className="flex-1 px-4 py-3 bg-white border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
@@ -997,7 +1029,7 @@ const Home = () => {
                             .getElementById("SalesOrderDetailModal")
                             .showModal();
                         } else {
-                          navigate(`/status/fulfillment/${task._id}`);
+                          onGotoTask(task);
                         }
                       }}
                       className="bg-white rounded-2xl border border-gray-200 p-4 hover:shadow-md transition-all duration-200 cursor-pointer"
@@ -1042,11 +1074,7 @@ const Home = () => {
                             checked={selectedFlowInstances.includes(task._id)}
                             onChange={(e) => {
                               e.stopPropagation();
-                              setSelectedFlowInstances((prev) =>
-                                prev.includes(task._id)
-                                  ? prev.filter((id) => id !== task._id)
-                                  : [...prev, task._id]
-                              );
+                              onSelect(task);
                             }}
                             className="checkbox checkbox-sm"
                           />
@@ -1119,7 +1147,7 @@ const Home = () => {
                               .getElementById("SalesOrderDetailModal")
                               .showModal();
                           } else {
-                            navigate(`/status/fulfillment/${task._id}`);
+                            onGotoTask(task);
                           }
                         }}
                         className="grid grid-cols-12 gap-4 px-6 py-4 items-center hover:bg-blue-50/30 transition-colors duration-200 cursor-pointer"
@@ -1169,11 +1197,7 @@ const Home = () => {
                             checked={selectedFlowInstances.includes(task._id)}
                             onChange={(e) => {
                               e.stopPropagation();
-                              setSelectedFlowInstances((prev) =>
-                                prev.includes(task._id)
-                                  ? prev.filter((id) => id !== task._id)
-                                  : [...prev, task._id]
-                              );
+                              onSelect(task);
                             }}
                             className="checkbox checkbox-sm"
                           />
@@ -1237,16 +1261,38 @@ const Home = () => {
                           {selectedFlowInstances.length} tugas terpilih
                         </span>
                       </div>
-                      <button
-                        onClick={() =>
-                          document
-                            .getElementById("modal_confirmation")
-                            .showModal()
-                        }
-                        className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-xl font-medium transition-colors"
-                      >
-                        Approve Massal
-                      </button>
+                      <div className="flex gap-x-2 items-center">
+                        <button
+                          onClick={() => {
+                            const myTaskGetKunjunganIdSaja = myTasksQuery?.data
+                              ?.filter(
+                                (task) =>
+                                  task.currentStatusTitle !== "SO langsung"
+                              )
+                              .map((task) => task._id)
+                              .join(",");
+
+                            navigate(
+                              `/status/fulfillment/${selectedFlowInstances[0]}?toReview=${myTaskGetKunjunganIdSaja}`
+                            );
+                          }}
+                          className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-xl font-medium transition-colors flex items-center gap-x-3"
+                        >
+                          <Touchpad />
+                          Preview Kunjungan
+                        </button>
+                        <button
+                          onClick={() =>
+                            document
+                              .getElementById("modal_confirmation")
+                              .showModal()
+                          }
+                          className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-xl font-medium transition-colors flex items-center gap-x-3"
+                        >
+                          <IconStack />
+                          Approve Massal
+                        </button>
+                      </div>
                     </div>
                   </div>
                 )}

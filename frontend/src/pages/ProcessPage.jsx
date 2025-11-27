@@ -137,7 +137,7 @@ export default function ProcessPage() {
 
     if (
       userInfo?.description.includes("IT") ||
-      userInfo?.role == "SUPERTENANT"
+      userInfo?.description == "PROCUREMENT"
     ) {
       //IT dan supertenang
       setFilter((prev) => ({

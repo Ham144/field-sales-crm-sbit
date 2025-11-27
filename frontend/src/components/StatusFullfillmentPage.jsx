@@ -1,18 +1,33 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useNavigate, useParams } from "react-router-dom";
-import { Trash, History } from "lucide-react";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import {
+  Trash,
+  History,
+  ChevronLeft,
+  ChevronRight,
+  ArrowRight,
+  ArrowLeft,
+} from "lucide-react";
 import PreviewFlow from "./PreviewFlow";
 import { useResponseCollector, useUserInfo } from "@/store";
 import flowInstanceApi from "@/api/flowInstanceApi";
 import { toast } from "sonner";
 import ApprovalButton from "./ApprovalButton";
 import InformasiSistem from "./InformasiSistem";
+import LoadingLebay from "./LoadingLebay";
 
 export default function StatusFullfillmentPage() {
   const navigate = useNavigate();
 
   const { instanceId } = useParams();
+
+  const prevButtonRef = useRef();
+  const nextButtonRef = useRef();
+  const [params] = useSearchParams();
+  const [selectedFlowInstances, setSelectedFlowInstances] = useState(
+    params.get("toReview")?.split(",")
+  );
 
   const {
     setRequestData,
@@ -24,8 +39,8 @@ export default function StatusFullfillmentPage() {
     statuses,
     currentStatusIndex,
     selectedAuthorized,
-    setSelectedAuthorized,
   } = useResponseCollector();
+  const { userInfo } = useUserInfo();
 
   const queryClient = useQueryClient();
   const {
@@ -41,13 +56,8 @@ export default function StatusFullfillmentPage() {
       ),
     onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ["instance", instanceId] });
-      toast.success(res?.message);
-      toast.loading("memeriksa status untuk anda...");
-      setTimeout(() => {
-        navigate(`/`);
-        toast.dismiss();
-      }, 1000);
-      setSelectedAuthorized([]);
+      toast.success("Status berhasil disimpan");
+      queryClient.invalidateQueries(["instance", instanceId]);
     },
     onError: (er) => {
       toast.error(er?.response?.data?.message);
@@ -71,7 +81,47 @@ export default function StatusFullfillmentPage() {
     enabled: !!instanceId,
   });
 
-  const { userInfo } = useUserInfo();
+  const onPrevReview = () => {
+    if (selectedFlowInstances?.length < 1) {
+      toast("tidak ada sebelumnya");
+    }
+    const getCurrentInstanceIdIdx = selectedFlowInstances.findIndex(
+      (id) => id === instanceId
+    );
+
+    console.log(getCurrentInstanceIdIdx);
+    if (getCurrentInstanceIdIdx == 0) {
+      return toast("ini adalah index pertama");
+    }
+    if (getCurrentInstanceIdIdx > 0) {
+      const prevInstanceId = selectedFlowInstances[getCurrentInstanceIdIdx - 1];
+      navigate(
+        `/status/fulfillment/${prevInstanceId}?toReview=${selectedFlowInstances}`
+      );
+    }
+  };
+
+  const onNextReview = () => {
+    if (selectedFlowInstances?.length < 1) {
+      toast("tidak ada selanjutnya");
+    }
+    const getCurrentInstanceIdIdx = selectedFlowInstances.findIndex(
+      (id) => id === instanceId
+    );
+    console.log(getCurrentInstanceIdIdx);
+
+    if (getCurrentInstanceIdIdx > selectedFlowInstances.length - 2) {
+      toast("ini adalah index terakhir");
+    }
+
+    if (getCurrentInstanceIdIdx < selectedFlowInstances.length - 1) {
+      const nextInstanceId = selectedFlowInstances[getCurrentInstanceIdIdx + 1];
+      navigate(
+        `/status/fulfillment/${nextInstanceId}?toReview=${selectedFlowInstances}`
+      );
+    }
+  };
+
   useEffect(() => {
     if (flowInstanceData?.data?.requestData) {
       setFullRequestData(flowInstanceData.data.requestData);
@@ -113,12 +163,27 @@ export default function StatusFullfillmentPage() {
 
   let flowTemplate = flowInstanceData?.data.flowTemplate;
 
+  useEffect(() => {
+    function handleKeyDown(e) {
+      if (e.key === "ArrowRight" && nextButtonRef.current) {
+        nextButtonRef.current.click();
+      }
+      if (e.key === "ArrowLeft" && prevButtonRef.current) {
+        prevButtonRef.current.click();
+      }
+    }
+
+    if (selectedFlowInstances?.length > 1) {
+      window.addEventListener("keydown", handleKeyDown);
+    }
+
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [selectedFlowInstances]); // <-- penting!
+
   if (isIsntanceAndTempalteLoading) {
-    return (
-      <div className="min-h-screen mx-auto flex justify-center items-center ">
-        <span className="loading loading-ring loading-lg"></span>
-      </div>
-    );
+    return <LoadingLebay />;
   }
 
   if (isFlowError) {
@@ -131,27 +196,69 @@ export default function StatusFullfillmentPage() {
 
   return (
     <div className="flex flex-col h-screen backdrop ">
-      {/* HEADER KONTROL (Selalu Tampak) */}
-      <div className="sticky top-0 z-20 bg-gray-100 dark:bg-gray-900 p-2 sm:p-3 shadow-md border-b border-gray-200 dark:border-gray-700 ">
-        <div className="flex gap-x-3">
-          <button
-            onClick={() => {
-              navigate(-1);
-            }}
-            className=" btn  btn-outline text-primary-focus dark:text-primary-content border-primary-focus dark:border-primary-content hover:bg-primary-focus hover:text-white dark:hover:bg-primary-content dark:hover:text-gray-900 rounded py-2 px-4 flex items-center justify-center font-semibold text-sm"
-          >
-            <Trash size={18} className="mr-1" /> Bersihkan Input
-          </button>
-          <button
-            onClick={() => {
-              toast("Belum tersedia");
-            }}
-            className=" btn  btn-outline text-primary-focus dark:text-primary-content border-primary-focus dark:border-primary-content hover:bg-primary-focus hover:text-white dark:hover:bg-primary-content dark:hover:text-gray-900 rounded py-2 px-4 flex items-center justify-center font-semibold text-sm"
-          >
-            <History size={18} className="mr-1" /> Meminta Rollback
-          </button>
-        </div>
-      </div>
+      {/* Navigasi kanan kiri */}
+
+      {selectedFlowInstances?.length > 1 && (
+        <>
+          {/* Previous Button */}
+          <div className="group inline-block fixed left-0 bottom-96 z-10">
+            {/* BUTTON */}
+            <button
+              ref={prevButtonRef}
+              onClick={onPrevReview}
+              className="flex items-center gap-3 md:w-44 p-3 rounded-xl
+                 bg-blue-600 text-white shadow-md
+                 hover:bg-blue-700 active:scale-95 transition-all
+                 max-md:right-[-20px]  justify-end"
+              title="Next"
+            >
+              <span className="max-md:hidden flex-wrap">Sebelumnya</span>
+              <ArrowLeft className="inline ml-1" />
+            </button>
+
+            {/* TOOLTIP */}
+            <div
+              className="absolute right-0 top-full mt-2 w-max
+                 opacity-0 group-hover:opacity-100
+                 pointer-events-none
+                 bg-gray-800 text-white text-xs
+                 py-2 px-3 rounded-lg shadow-xl
+                 transition-opacity duration-300"
+            >
+              Anda bisa menggunakan tombol panah kiri juga ←
+            </div>
+          </div>
+
+          {/* Next Button */}
+          <div className="group inline-block fixed right-0 bottom-96 z-10">
+            {/* BUTTON */}
+            <button
+              ref={nextButtonRef}
+              onClick={onNextReview}
+              className="flex items-center gap-3 md:w-44 p-3 rounded-xl
+                 bg-blue-600 text-white shadow-md
+                 hover:bg-blue-700 active:scale-95 transition-all
+                 max-md:right-[-20px]"
+              title="Next"
+            >
+              <ArrowRight className="inline ml-1" />
+              <span className="max-md:hidden flex-wrap">Selanjutnya</span>
+            </button>
+
+            {/* TOOLTIP */}
+            <div
+              className="absolute right-0 top-full mt-2 w-max
+                 opacity-0 group-hover:opacity-100
+                 pointer-events-none
+                 bg-gray-800 text-white text-xs
+                 py-2 px-3 rounded-lg shadow-xl
+                 transition-opacity duration-300"
+            >
+              Anda bisa menggunakan tombol panah kanan juga →
+            </div>
+          </div>
+        </>
+      )}
 
       {/* Konten Utama yang Bisa di-Scroll */}
       <div className="flex-1  overflow-y-auto px-2 pb-44 pt-2 custom-scrollbar">
@@ -177,15 +284,18 @@ export default function StatusFullfillmentPage() {
         </div>
       </div>
 
-      {/* FOOTER KONTROL (ApprovalButton - Selalu Tampak) */}
-      <div className="w-full">
-        <ApprovalButton
-          handleSubmitStatus={handleSubmitStatus}
-          isOnlyPreview={false}
-          isLoadinghandleSubmitStatus={isLoadinghandleSubmitStatus}
-          key={"approval-button"}
-        />
-      </div>
+      {/* Footer */}
+      {flowInstanceData?.data.overallStatus !== "completed" && (
+        <div className="w-full">
+          <ApprovalButton
+            isLoading
+            handleSubmitStatus={handleSubmitStatus}
+            isOnlyPreview={false}
+            isLoadinghandleSubmitStatus={isLoadinghandleSubmitStatus}
+            key={"approval-button"}
+          />
+        </div>
+      )}
     </div>
   );
 }

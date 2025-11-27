@@ -121,6 +121,7 @@ start: 15-sept-2025
 [x] fix: approve jika tidak ada putOrder nya gagal
 [x] add: filter by username my-task
 [x] mod: PROCUREMENT juga bisa melihat semua SO
+[x] add: jika tidak ada koordinasi toko, akun pertama absen sebagai setter-nya
 
 [] add: fitur set Edit lokasi (cust detail)
 [] add: auto save draft kunjungan offline
