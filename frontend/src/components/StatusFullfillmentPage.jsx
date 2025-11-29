@@ -44,6 +44,24 @@ export default function StatusFullfillmentPage() {
 
   const queryClient = useQueryClient();
   const {
+    data: flowInstanceData,
+    isLoading: isIsntanceAndTempalteLoading,
+    isError: isFlowError,
+    refetch: refetchFlowInstance,
+  } = useQuery({
+    queryKey: ["instance", instanceId],
+    queryFn: async () => {
+      const res = await flowInstanceApi.getFlowInstanceById(instanceId);
+
+      if (res.status == 200) {
+        toast.success(res?.response?.data?.message);
+      }
+      return res;
+    },
+    enabled: !!instanceId,
+  });
+
+  const {
     mutateAsync: handleSubmitStatus,
     isPending: isLoadinghandleSubmitStatus,
   } = useMutation({
@@ -58,27 +76,11 @@ export default function StatusFullfillmentPage() {
       queryClient.invalidateQueries({ queryKey: ["instance", instanceId] });
       toast.success("Status berhasil disimpan");
       queryClient.invalidateQueries(["instance", instanceId]);
+      refetchFlowInstance();
     },
     onError: (er) => {
       toast.error(er?.response?.data?.message);
     },
-  });
-
-  const {
-    data: flowInstanceData,
-    isLoading: isIsntanceAndTempalteLoading,
-    isError: isFlowError,
-  } = useQuery({
-    queryKey: ["instance", instanceId],
-    queryFn: async () => {
-      const res = await flowInstanceApi.getFlowInstanceById(instanceId);
-
-      if (res.status == 200) {
-        toast.success(res?.response?.data?.message);
-      }
-      return res;
-    },
-    enabled: !!instanceId,
   });
 
   const onPrevReview = () => {

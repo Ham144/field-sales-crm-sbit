@@ -1116,7 +1116,7 @@ router.post("/submitStatusFulfillment/:instanceId", async (req, res) => {
     }
 
     if (flowInstance.overallStatus != "in-progress") {
-      if (flowInstance.overallStatus != "draft") {
+      if (flowInstance.overallStatus == "draft") {
         return res.status(400).json({
           message:
             "Gagal, overall status tidak public, ubah daft menjadi in-progress pada request nya",
