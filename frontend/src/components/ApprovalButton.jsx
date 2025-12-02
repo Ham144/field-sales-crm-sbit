@@ -7,6 +7,7 @@ export default function ApprovalButton({
   isOnlyPreview,
   handleSubmitStatus,
   isLoadinghandleSubmitStatus,
+  baseProps,
 }) {
   const {
     statuses,
@@ -45,6 +46,10 @@ export default function ApprovalButton({
   }, [statuses, action]);
 
   const [isVisible, setIsVisible] = useState(false);
+
+  if (!baseProps?.disabled) {
+    return null;
+  }
 
   return (
     <div

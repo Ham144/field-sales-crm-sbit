@@ -42,6 +42,10 @@ export default function StatusFullfillmentPage() {
   } = useResponseCollector();
   const { userInfo } = useUserInfo();
 
+  const [baseProps, setBaseProps] = useState({
+    disabled: true,
+  });
+
   const queryClient = useQueryClient();
   const {
     data: flowInstanceData,
@@ -280,6 +284,9 @@ export default function StatusFullfillmentPage() {
               isForRequest={false}
               isOnlyPreview={false}
               jsonFlow={flowTemplate}
+              refetchFlowInstance={refetchFlowInstance}
+              baseProps={baseProps}
+              setBaseProps={setBaseProps}
               key={"approval"}
             />
           </div>
@@ -294,6 +301,7 @@ export default function StatusFullfillmentPage() {
             handleSubmitStatus={handleSubmitStatus}
             isOnlyPreview={false}
             isLoadinghandleSubmitStatus={isLoadinghandleSubmitStatus}
+            baseProps={baseProps}
             key={"approval-button"}
           />
         </div>

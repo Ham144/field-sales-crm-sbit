@@ -34,6 +34,9 @@ export default function PreviewFlow({
   isForRequest,
   isForApproval,
   forEditing = false,
+  refetchFlowInstance = () => {},
+  baseProps,
+  setBaseProps,
 }) {
   const [tableData, setTableData] = useState({});
   const [isJsonMode, setIsJsonMode] = useState(false);
@@ -87,10 +90,6 @@ export default function PreviewFlow({
 
   //isDisabled untuk membedakan request dan status
   const renderInput = (input, isDisabled, isRequirementInput, statusIndex) => {
-    const baseProps = {
-      disabled: isOnlyPreview || (isDisabled && !forEditing),
-    };
-
     switch (input.tipe) {
       // TEXT
       case "text":
@@ -495,6 +494,8 @@ export default function PreviewFlow({
             baseProps={baseProps}
             isRequirementInput={isRequirementInput}
             statusIndex={statusIndex}
+            setBaseProps={setBaseProps}
+            refetchFlowInstance={refetchFlowInstance}
           />
         );
 

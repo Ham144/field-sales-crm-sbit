@@ -17,7 +17,6 @@ const Item = ({
   removeProduct,
   selectedLocationCode,
 }) => {
-  console.log(prod);
   //pengambilan stock berdasarkan
   const { data: stockData, isLoading: isStockLoading } = useQuery({
     queryKey: ["product", prod.No, selectedLocationCode || "no-location"],

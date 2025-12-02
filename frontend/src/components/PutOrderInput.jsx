@@ -1,16 +1,38 @@
 import axiosInstance from "@/api/axiosInstance";
-import { useResponseCollector } from "@/store";
-import { useQuery } from "@tanstack/react-query";
+import { useResponseCollector, useUserInfo } from "@/store";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import React, { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import SearchProductModal from "./SearchProductModal";
-import { Search } from "lucide-react";
+import { Pencil, Search, Table } from "lucide-react";
 import Item from "./Item";
 import CustomerApi from "@/api/CustomerApi";
+import flowInstanceApi from "@/api/flowInstanceApi";
+import { useParams, useSearchParams } from "react-router-dom";
 
-const PutOrderInput = ({ input, inputRefs, baseProps, isRequirementInput }) => {
-  const { requestData, setRequestData, customer } = useResponseCollector();
+const PutOrderInput = ({
+  input,
+  inputRefs,
+  baseProps,
+  setBaseProps,
+  refetchFlowInstance,
+}) => {
+  const { requestData, setRequestData, customer, instanceTitle } =
+    useResponseCollector();
   const [currentRowIndex, setCurrentRowIndex] = useState(null);
+  const { userInfo } = useUserInfo();
+  const { instanceId } = useParams();
+  const { mutateAsync: handleEditByProcurement } = useMutation({
+    mutationKey: ["edit-flow-instance"],
+    mutationFn: async () => {
+      await flowInstanceApi.editRequestFlowInstance({
+        instanceTitle,
+        forceFinished: false,
+        instanceId: instanceId,
+        requestData,
+      });
+    },
+  });
 
   const { data: myAgendaToday } = useQuery({
     queryKey: ["my-agenda-today"],
@@ -204,12 +226,77 @@ const PutOrderInput = ({ input, inputRefs, baseProps, isRequirementInput }) => {
   return (
     <div className="relative  py-12 backdrop-blur-sm w-full mx-auto space-y-6">
       {/* help */}
+      <div
+        className={`grid ${
+          baseProps?.disabled ? "grid-cols-1" : "grid-cols-2 gap-x-3"
+        }`}
+      >
+        {baseProps?.disabled ? (
+          <>
+            <button
+              disabled={
+                userInfo?.description != "IT" &&
+                userInfo?.description != "PROCUREMENT"
+              }
+              className="btn w-full bg-primary"
+              onClick={() =>
+                setBaseProps({
+                  disabled: false,
+                })
+              }
+            >
+              Edit
+              <Pencil size={15} />
+            </button>
+          </>
+        ) : (
+          <div className="grid w-full col-span-6 grid-cols-2 gap-x-2">
+            <div className=" md:grid grid-cols-2">
+              <button
+                className="btn w-full bg-red-400 text-white"
+                onClick={() => {
+                  window.location.reload();
+                }}
+              >
+                Batal Edit
+              </button>
+              <button
+                className="btn w-full bg-primary"
+                onClick={() => {
+                  setRequestData(input._id, {
+                    tableData: [
+                      {
+                        values: ["", "", "", "", ""],
+                      },
+                    ],
+                  });
+                }}
+              >
+                <span>Kosongkan Order</span>
+                <Table className="max-md:hidden" />
+              </button>
+            </div>
+
+            <button
+              className="btn w-full bg-primary"
+              onClick={() => {
+                handleEditByProcurement();
+                setBaseProps({
+                  disabled: true,
+                });
+              }}
+            >
+              Konfirmasi Edit
+            </button>
+          </div>
+        )}
+      </div>
+
       <div className="text-center mb-8">
         <h3 className="text-xl font-light text-indigo-900 mb-2">
           {input.help}
         </h3>
       </div>
-
       <div
         ref={(el) => (inputRefs.current[input._id] = el)}
         id={input._id}

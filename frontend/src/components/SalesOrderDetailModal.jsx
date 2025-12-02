@@ -18,7 +18,7 @@ const SalesOrderDetailModal = ({ selectedSalesOrder }) => {
   const { mutateAsync: handleCancelSO } = useMutation({
     mutationKey: [selectedSalesOrder],
     mutationFn: () => SalesOrderApi.cancelSO(salesOrderDetail?.data?._id),
-    onSuccess: (res) => {
+    onSuccess: () => {
       toast.success("cancel success");
       document.getElementById("SalesOrderDetailModal")?.close();
       qq.invalidateQueries(["myTasks"]);
