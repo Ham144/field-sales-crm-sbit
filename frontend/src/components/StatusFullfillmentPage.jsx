@@ -74,7 +74,7 @@ export default function StatusFullfillmentPage() {
       ),
     onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ["instance", instanceId] });
-      toast.success("Status berhasil disimpan");
+      toast.success(res?.response?.data?.message || "Status berhasil disimpan");
       queryClient.invalidateQueries(["instance", instanceId]);
       refetchFlowInstance();
     },

@@ -1,15 +1,52 @@
 import SalesOrderApi from "@/api/SalesOrderApi";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileText, X, Calendar, CheckCircle, List, Clock } from "lucide-react";
 import React from "react";
+import { toast, Toaster } from "sonner";
 
 const SalesOrderDetailModal = ({ selectedSalesOrder }) => {
   // detail order
+
+  const qq = useQueryClient();
+
   const { data: salesOrderDetail, isLoading: isLoadingDetail } = useQuery({
     queryKey: ["salesOrderDetail", selectedSalesOrder],
     queryFn: async () => await SalesOrderApi.getById(selectedSalesOrder._id),
     enabled: !!selectedSalesOrder,
   });
+
+  const { mutateAsync: handleCancelSO } = useMutation({
+    mutationKey: [selectedSalesOrder],
+    mutationFn: () => SalesOrderApi.cancelSO(salesOrderDetail?.data?._id),
+    onSuccess: (res) => {
+      toast.success("cancel success");
+      document.getElementById("SalesOrderDetailModal")?.close();
+      qq.invalidateQueries(["myTasks"]);
+    },
+    onError: (err) => {
+      toast.error(err?.response?.data?.message);
+    },
+  });
+
+  // const { mutateAsync: handleApproveSO, isPending: isApprovePending } =
+  //   useMutation({
+  //     mutationKey: [],
+  //     mutationFn: async () =>
+  //       await SalesOrderApi.(salesOrderDetail?.data?._id),
+  //     onSuccess: (res) => {
+  //       toast.success(res?.response?.data?.message || "approve success");
+  //       document.getElementById("SalesOrderDetailModal").close();
+  //       qq.invalidateQueries(["myTasks"]);
+  //     },
+  //     onError: (err) => {
+  //       toast.error(err?.response?.data?.message);
+  //     },
+  //   });
+
+  const isApprovePending = false;
+  const handleApproveSO = () => {
+    toast.success("sedang dalam pengerjaan,gunakan approve masal dulu");
+  };
 
   return (
     <dialog id="SalesOrderDetailModal" className="modal">
@@ -208,7 +245,23 @@ const SalesOrderDetailModal = ({ selectedSalesOrder }) => {
         )}
 
         {/* Footer */}
-        <div className="modal-action pt-4 border-t border-gray-200 px-6 py-4">
+        <div className="modal-action pt-4 border-t border-gray-200 px-6 py-4 flex justify-between">
+          {salesOrderDetail?.data?.isPending && (
+            <div className="grid grid-cols-2 flex-1 gap-x-2">
+              <button onClick={handleCancelSO} className="btn bg-red-300">
+                Decline
+              </button>
+
+              <button
+                disabled={isApprovePending}
+                onClick={handleApproveSO}
+                className="btn bg-primary"
+              >
+                Approve
+              </button>
+            </div>
+          )}
+
           <button
             onClick={() => {
               document.getElementById("SalesOrderDetailModal").close();
@@ -219,6 +272,7 @@ const SalesOrderDetailModal = ({ selectedSalesOrder }) => {
           </button>
         </div>
       </div>
+      <Toaster position="top-center" />
     </dialog>
   );
 };

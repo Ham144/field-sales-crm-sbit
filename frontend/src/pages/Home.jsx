@@ -34,12 +34,12 @@ import OrgApi from "@/api/orgApi";
 import { searchAccount, switchOrg } from "@/api/authApi";
 import { toast } from "sonner";
 import axiosInstance from "@/api/axiosInstance";
-import ModalConfirmation from "@/components/ModalConfirmation";
 import ApplicationSettingsApi from "@/api/applicationSettingApi";
 import { CustomerVisitBookApi } from "@/api/CustomerVisitBook.api";
 import SalesOrderDetailModal from "@/components/SalesOrderDetailModal";
 import vendorApi from "@/api/vendorApi";
 import { IconStack } from "@tabler/icons-react";
+import ModalConfirmation from "@/components/ModalConfirmation";
 
 const Home = () => {
   const navigate = useNavigate();
@@ -249,9 +249,8 @@ const Home = () => {
       const { selectedUsers, ...rest } = myTaskfilter;
 
       const selectedUsersString = selectedUsers
-        .map((user) => user._id)
+        .map((user) => user.username)
         .join(",");
-      console.log(selectedUsersString);
       return await flowInstanceApi.getMyTasks({
         selectedUsersString: selectedUsersString,
         ...rest,
@@ -912,7 +911,7 @@ const Home = () => {
                     value={searchKeyAccount}
                   />
                   {myTaskfilter.selectedUsers.length > 0 && (
-                    <div className="flex  md:absolute md:right-2  md:top-1/2 md:transform  md:-translate-y-1/2 text-gray-400 gap-x-2 max-md:flex-wrap max-md:mt-2 max-md:gap-y-2">
+                    <div className="flex  md:absolute md:right-2  md:top-1/2 md:transform  md:-translate-y-1/2 text-gray-400 gap-x-2 max-md:flex-wrap max-md:mt-2 max-md:gap-y-2 ">
                       {myTaskfilter?.selectedUsers?.map((user) => (
                         <div
                           key={user.id}
@@ -1185,7 +1184,7 @@ const Home = () => {
                         </div>
                         <div className="col-span-1">
                           <p className="text-sm font-mono text-gray-600">
-                            #{task.globalIndex}
+                            {task.globalIndex}
                           </p>
                         </div>
                         <div
@@ -1202,7 +1201,7 @@ const Home = () => {
                             className="checkbox checkbox-sm"
                           />
                         </div>
-                        <div className="flex gap-x-3 py-0">
+                        <div className="col-span-10 grid grid-cols-9 gap-1 gap-x-4 ">
                           {(() => {
                             const putOrderInput = (
                               task.inputsDetail || []
@@ -1231,10 +1230,7 @@ const Home = () => {
                             if (validRows.length === 0) return null;
 
                             return validRows.map((row, i) => (
-                              <div
-                                key={i}
-                                className="badge badge-accent  flex items-center px-2 "
-                              >
+                              <div key={i} className="border-b ">
                                 <span className="text-xs font-semibold">
                                   {row.values[0]}
                                 </span>
@@ -1276,11 +1272,12 @@ const Home = () => {
                               `/status/fulfillment/${selectedFlowInstances[0]}?toReview=${myTaskGetKunjunganIdSaja}`
                             );
                           }}
-                          className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-xl font-medium transition-colors flex items-center gap-x-3"
+                          className="bg-green-600 hover:bg-green-700 text-white px-6 py-2 rounded-xl font-medium transition-colors flex items-center gap-x-3"
                         >
                           <Touchpad />
                           Preview Kunjungan
                         </button>
+
                         <button
                           onClick={() =>
                             document

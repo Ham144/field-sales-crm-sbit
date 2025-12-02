@@ -144,6 +144,7 @@ export default function ProcessPage() {
         ...prev,
         isMyRequestOnly: false,
         isMyVendorOnly: false,
+        overallStatus: "completed",
       }));
     } else if (
       isVendorAdmin ||
@@ -356,19 +357,28 @@ export default function ProcessPage() {
             >
               Request Saya
             </button>
-            <button
-              onClick={handleSummarize}
-              disabled={isPendingSummary}
-              className="btn "
-            >
-              Summarize Today (fitur sementara)
-            </button>
-            <a
-              className="text-primary-content hover:link flex items-center gap-1"
-              href="/process/download"
-            >
-              Ingin Mendownload data menjadi csv? <ArrowBigRight />
-            </a>
+            {(userInfo?.description == "PROCUREMENT" ||
+              userInfo?.description == "IT") && (
+              <>
+                <button
+                  onClick={handleSummarize}
+                  disabled={
+                    isPendingSummary ||
+                    (userInfo?.description != "PROCUREMENT" &&
+                      userInfo?.description != "IT")
+                  }
+                  className="btn "
+                >
+                  Summarize Today (fitur sementara)
+                </button>
+                <a
+                  className="text-primary-content hover:link flex items-center gap-1"
+                  href="/process/download"
+                >
+                  Ingin Mendownload data menjadi csv? <ArrowBigRight />
+                </a>
+              </>
+            )}
           </div>
 
           <div className="flex items-center gap-4 p-4 w-full bg-primary-content rounded-sm shadow-sm border border-gray-200">

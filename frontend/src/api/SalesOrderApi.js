@@ -8,11 +8,18 @@ const SalesOrderApi = {
     );
     return response;
   },
-  getAllSalesOrder: async ({ searchKey, page, isPending }) => {
+  getAllSalesOrder: async ({
+    searchKey,
+    page,
+    isPending,
+    return_valueType,
+  }) => {
     const params = new URLSearchParams();
     if (searchKey) params.append("searchKey", searchKey);
     if (page) params.append("page", page);
     if (isPending) params.append("isPending", isPending);
+    if (return_valueType) params.append("return_valueType", return_valueType);
+
     const response = await axiosInstance.get(`/so/api/v1/salesOrder/list`, {
       params,
     });
@@ -60,6 +67,12 @@ const SalesOrderApi = {
     if (response.status === 204 || response.data === "") {
       return { success: true, status: response.status };
     }
+    return response.data;
+  },
+  cancelSO: async (id) => {
+    const response = await axiosInstance.delete(
+      `/so/api/v1/salesOrder/delete/${id}`
+    );
     return response.data;
   },
 };

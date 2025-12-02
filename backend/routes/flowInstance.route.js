@@ -1654,10 +1654,10 @@ router.get("/my-tasks", async (req, res) => {
       ];
     }
 
-    let selectedUserIds = [];
+    let selectedUserNames = [];
     if (selectedUsersString?.length) {
-      selectedUserIds = selectedUsersString.split(",");
-      matchQuery["requestedBy._id"] = { $in: selectedUserIds };
+      selectedUserNames = selectedUsersString.split(",");
+      matchQuery["requestedBy.username"] = { $in: selectedUserNames };
     }
 
     if (selectedVendor) {
@@ -1836,52 +1836,62 @@ router.get("/my-tasks", async (req, res) => {
 
     // Fetch SO pending data and merge with FlowInstance tasks
     let mappedSOTasks = [];
-    try {
-      const baseURL = process.env.MAIN_BACKEND;
-      const soIsPendingResponse = await axios.get(
-        `${baseURL}/so/api/v1/salesOrder/list?isPending=true&searchKey=${searchKey}`,
-        {
-          headers: req.headers,
-        }
-      );
+    if (only !== "noPutOrder") {
+      try {
+        const baseURL = process.env.MAIN_BACKEND;
+        const searchparams = new URLSearchParams();
+        searchparams.append("extDoc", selectedUsersString);
 
-      const soPendingData = soIsPendingResponse?.data;
-      // Map SO pending data to match frontend task format
-      mappedSOTasks = soPendingData.map((so) => {
-        // Map SalesLine to tableData format
-        const tableData = (so.SalesLine || []).map((line) => ({
-          values: [
-            line.ItemNo || "", // no
-            line.Brand || "", // brand
-            line.Description || "", // description
-            line.Qty || 0, // qty
-          ],
-        }));
+        const soIsPendingResponse = await axios.get(
+          `${baseURL}/so/api/v1/salesOrder/list`,
+          {
+            headers: req.headers,
+            params: {
+              isPending: true,
+              searchKey: searchKey,
+              extDoc: selectedUsersString,
+            },
+          }
+        );
 
-        return {
-          _id: so._id,
-          instanceTitle: so.DocumentNo || "SO Langsung",
-          globalIndex: so.return_value || so.DocumentNo || "",
-          createdAt: so.createdAt || new Date(),
-          currentStatusTitle: "SO langsung",
-          requestedByUsername: so.ExtDoc,
-          flowTemplateTitle: "SO Langsung",
-          inputsDetail: [
-            {
-              _id: "just_for_match",
-              tipe: "putOrder",
+        const soPendingData = soIsPendingResponse?.data;
+        // Map SO pending data to match frontend task format
+        mappedSOTasks = soPendingData.map((so) => {
+          // Map SalesLine to tableData format
+          const tableData = (so.SalesLine || []).map((line) => ({
+            values: [
+              line.ItemNo || "", // no
+              line.Brand || "", // brand
+              line.Description || "", // description
+              line.Qty || 0, // qty
+            ],
+          }));
+
+          return {
+            _id: so._id,
+            instanceTitle: so.DocumentNo || "SO Langsung",
+            globalIndex: so.return_value || so.DocumentNo || "",
+            createdAt: so.createdAt || new Date(),
+            currentStatusTitle: "SO langsung",
+            requestedByUsername: so.ExtDoc,
+            flowTemplateTitle: "SO Langsung",
+            inputsDetail: [
+              {
+                _id: "just_for_match",
+                tipe: "putOrder",
+              },
+            ],
+            requestData: {
+              just_for_match: {
+                tableData: tableData,
+              },
             },
-          ],
-          requestData: {
-            just_for_match: {
-              tableData: tableData,
-            },
-          },
-        };
-      });
-    } catch (soError) {
-      // Log error but don't fail the entire request
-      // SO data is optional, FlowInstance tasks should still be returned
+          };
+        });
+      } catch (soError) {
+        // Log error but don't fail the entire request
+        // SO data is optional, FlowInstance tasks should still be returned
+      }
     }
 
     // Merge FlowInstance tasks with SO pending tasks

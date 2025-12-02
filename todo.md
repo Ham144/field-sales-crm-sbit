@@ -123,10 +123,16 @@ start: 15-sept-2025
 [x] mod: PROCUREMENT juga bisa melihat semua SO
 [x] add: jika tidak ada koordinasi toko, akun pertama absen sebagai setter-nya
 
+//02-12-2025
+[x] fix: filter kunjungan saja / semua tugas
+[x] mod: page process defaultnya completed untuk procuremnt
+[x] mod: page SO terkirim munculin hanya SMD untuk procurement
+[x] fix: filter select multi account gagal untuk SO langsung
+[x] add: SO langsung sekarang bisa di tolak procurement
+[x] add: procurement bisa edit/hapus extraorder saat memeriksa kunjungan
 [] add: fitur set Edit lokasi (cust detail)
 [] add: auto save draft kunjungan offline
-[] mod: jika stock 0 tidak bisa put order (FE only)
-[] add: history 3 bulang terakhir minta ambil dari nav (konfirmasi pak jasa)
+[] add: history 3 bulan terakhir minta ambil dari nav (konfirmasi pak jasa)
 
 //berikut format kolom tiap sheet :
 //- account name (fixed)

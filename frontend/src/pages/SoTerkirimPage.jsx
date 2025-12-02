@@ -16,6 +16,7 @@ function SoTerkirimPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const [isPending, setIsPending] = useState(params.get("isPending"));
+  const [return_valueType, setReturn_valueType] = useState("SMD"); //SMA | SMD
 
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -25,12 +26,13 @@ function SoTerkirimPage() {
     isLoading: isLoadingList,
     refetch: refetchSalesOrder,
   } = useQuery({
-    queryKey: ["salesOrders", search, page, isPending], // ✅ search dimasukkan agar query auto update
+    queryKey: ["salesOrders", search, page, isPending, return_valueType], // ✅ search dimasukkan agar query auto update
     queryFn: async () =>
       await SalesOrderApi.getAllSalesOrder({
         page: page,
         searchKey: search,
         isPending: isPending,
+        return_valueType,
       }),
   });
 
@@ -61,7 +63,7 @@ function SoTerkirimPage() {
                   placeholder="Cari sales order..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className="w-full pl-12 pr-10 py-3 bg-white/10 backdrop-blur-sm border border-white/20 rounded-xl text-white placeholder-blue-200 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-transparent transition-all duration-300"
+                  className="w-full pl-12 pr-10 py-3 bg-white/10 backdrop-blur-sm border border-white/20 rounded-xl text-white placeholder-blue-200 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-transparent transition-all duration-300 "
                 />
                 {search.length > 0 && (
                   <button
@@ -81,34 +83,26 @@ function SoTerkirimPage() {
                 {/* Complete SO Tab */}
                 <button
                   onClick={() => setIsPending(false)}
-                  className={`flex items-center justify-center gap-3 px-6 py-3 rounded-lg font-semibold transition-all duration-300 flex-1 group ${
+                  className={`flex items-center justify-center gap-1 px-3 py-4 rounded-lg font-semibold transition-all duration-300 group ${
                     !isPending
                       ? "bg-white text-blue-900 shadow-lg shadow-blue-500/25"
                       : "text-blue-100 hover:text-white hover:bg-white/10"
                   }`}
                 >
-                  <CheckCircle
-                    className={`w-5 h-5 transition-transform duration-300 ${
-                      !isPending ? "scale-110" : "group-hover:scale-110"
-                    }`}
-                  />
-                  Complete SO
+                  <CheckCircle className="w-4 h-4 transition-transform duration-300 group-hover:scale-110" />
+                  Complete
                 </button>
 
                 {/* Pending SO Tab */}
                 <button
                   onClick={() => setIsPending(true)}
-                  className={`flex items-center justify-center gap-3 px-6 py-3 rounded-lg font-semibold transition-all duration-300 flex-1 group ${
+                  className={`flex items-center justify-center gap-1 px-3 py-4 rounded-lg font-semibold transition-all duration-300 flex-1 group ${
                     isPending
                       ? "bg-amber-400 text-amber-900 shadow-lg shadow-amber-500/25"
                       : "text-blue-100 hover:text-white hover:bg-white/10"
                   }`}
                 >
-                  <Clock
-                    className={`w-5 h-5 transition-transform duration-300 ${
-                      isPending ? "scale-110" : "group-hover:scale-110"
-                    }`}
-                  />
+                  <Clock className="w-4 h-4 transition-transform duration-300 group-hover:scale-110" />
                   Pending SO
                 </button>
               </div>
@@ -116,7 +110,7 @@ function SoTerkirimPage() {
           </div>
 
           {/* Action Button */}
-          <div className="flex justify-center lg:justify-end">
+          <div className="flex justify-center lg:justify-end flex-col gap-y-2">
             <button
               onClick={() => navigate("/so-langsung")}
               className="flex items-center gap-2 px-6 py-3 bg-white text-blue-900 hover:bg-blue-50 font-semibold rounded-xl shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300"
@@ -124,6 +118,33 @@ function SoTerkirimPage() {
               <Plus className="w-5 h-5" />
               New Order
             </button>
+            <div className="form-control space-y-2">
+              <label className="flex items-center justify-between p-3 bg-white border border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50 transition-colors duration-200">
+                <span className="font-medium text-gray-800">SMA</span>
+                <input
+                  type="radio"
+                  name="SMA-SMD"
+                  className="radio radio-error"
+                  onChange={() => {
+                    setReturn_valueType("SMA");
+                  }}
+                  checked={return_valueType == "SMA"}
+                />
+              </label>
+
+              <label className="flex items-center justify-between p-3 bg-white border border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50 transition-colors duration-200">
+                <span className="font-medium text-gray-800">SMD</span>
+                <input
+                  type="radio"
+                  name="SMA-SMD"
+                  className="radio radio-error"
+                  onChange={() => {
+                    setReturn_valueType("SMD");
+                  }}
+                  checked={return_valueType == "SMD"}
+                />
+              </label>
+            </div>
           </div>
         </div>
       </div>
