@@ -640,7 +640,7 @@ const PutOrderInput = ({
                     key={index}
                     className="bg-green-50 p-3 rounded-lg cursor-pointer hover:bg-green-100 transition-colors"
                     onClick={() => {
-                      if (baseProps.disabled) {
+                      if (baseProps?.disabled) {
                         return;
                       }
                       addRecommendedProduct(product);
@@ -685,7 +685,7 @@ const PutOrderInput = ({
                     key={index}
                     className="bg-green-50 p-3 rounded-lg cursor-pointer hover:bg-green-100 transition-colors"
                     onClick={() => {
-                      if (baseProps.disabled) {
+                      if (baseProps?.disabled) {
                         return;
                       }
                       addAgendaProduct(product);
@@ -734,7 +734,7 @@ const PutOrderInput = ({
                     key={index}
                     className="bg-blue-50 p-3 rounded-lg cursor-pointer hover:bg-blue-100 transition-colors"
                     onClick={() => {
-                      if (baseProps.disabled) {
+                      if (baseProps?.disabled) {
                         return;
                       }
                       addAgendaProduct(product);

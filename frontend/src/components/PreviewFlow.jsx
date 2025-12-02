@@ -118,7 +118,7 @@ export default function PreviewFlow({
               {...baseProps}
               placeholder={input.help}
               className={`p-4 rounded-md  w-full ${
-                baseProps.disabled
+                baseProps?.disabled
                   ? "bg-white font-bold text-black"
                   : "input input-bordered"
               }`}

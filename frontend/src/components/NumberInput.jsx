@@ -69,7 +69,7 @@ const NumberInput = ({
               : setRequestData(input._id, cleaned);
           }}
           className={`p-4 rounded-md text-center  w-full ${
-            baseProps.disabled
+            baseProps?.disabled
               ? "bg-white font-bold text-black"
               : "input input-bordered"
           }`}

@@ -90,6 +90,7 @@ export default function OnlyPreview() {
               isForRequest={false}
               isOnlyPreview={true}
               jsonFlow={flowTemplate}
+              baseProps={{ disabled: true }}
               key={"only-preview"}
             />
           </div>
