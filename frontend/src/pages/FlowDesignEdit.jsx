@@ -106,7 +106,7 @@ export default function FlowDesignEdit() {
           </div>
 
           <div className="max-md:hidden h-[80vh] overflow-y-scroll">
-            <PreviewFlow jsonFlow={flow} forEditing={true} />
+            <PreviewFlow jsonFlow={flow} />
           </div>
         </div>
       </div>

@@ -33,9 +33,8 @@ export default function PreviewFlow({
   isOnlyPreview,
   isForRequest,
   isForApproval,
-  forEditing = false,
   refetchFlowInstance = () => {},
-  baseProps,
+  baseProps = { disabled: false },
   setBaseProps,
 }) {
   const [tableData, setTableData] = useState({});
@@ -52,11 +51,6 @@ export default function PreviewFlow({
     currentStatusIndex,
     setRequirement,
   } = useResponseCollector();
-
-  //mendapatkan preview putOrder jika ada di requestData
-  const putOrderFoundIndex = jsonFlow?.request?.findIndex(
-    (r) => r.tipe === "putOrder"
-  );
 
   const flatInputs = jsonFlow
     ? [
@@ -495,7 +489,7 @@ export default function PreviewFlow({
             isRequirementInput={isRequirementInput}
             statusIndex={statusIndex}
             setBaseProps={setBaseProps}
-            refetchFlowInstance={refetchFlowInstance}
+            isForRequest={isForRequest}
           />
         );
 

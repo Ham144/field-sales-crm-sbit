@@ -15,7 +15,7 @@ const PutOrderInput = ({
   inputRefs,
   baseProps,
   setBaseProps,
-  refetchFlowInstance,
+  isForRequest,
 }) => {
   const { requestData, setRequestData, customer, instanceTitle } =
     useResponseCollector();
@@ -226,71 +226,73 @@ const PutOrderInput = ({
   return (
     <div className="relative  py-12 backdrop-blur-sm w-full mx-auto space-y-6">
       {/* help */}
-      <div
-        className={`grid ${
-          baseProps?.disabled ? "grid-cols-1" : "grid-cols-2 gap-x-3"
-        }`}
-      >
-        {baseProps?.disabled ? (
-          <>
-            <button
-              disabled={
-                userInfo?.description != "IT" &&
-                userInfo?.description != "PROCUREMENT"
-              }
-              className="btn w-full bg-primary"
-              onClick={() =>
-                setBaseProps({
-                  disabled: false,
-                })
-              }
-            >
-              Edit
-              <Pencil size={15} />
-            </button>
-          </>
-        ) : (
-          <div className="grid w-full col-span-6 grid-cols-2 gap-x-2">
-            <div className=" md:grid grid-cols-2">
+      {!isForRequest && (
+        <div
+          className={`grid ${
+            baseProps?.disabled ? "grid-cols-1" : "grid-cols-2 gap-x-3"
+          }`}
+        >
+          {baseProps?.disabled ? (
+            <>
               <button
-                className="btn w-full bg-red-400 text-white"
-                onClick={() => {
-                  window.location.reload();
-                }}
+                disabled={
+                  userInfo?.description != "IT" &&
+                  userInfo?.description != "PROCUREMENT"
+                }
+                className="btn w-full bg-primary"
+                onClick={() =>
+                  setBaseProps({
+                    disabled: false,
+                  })
+                }
               >
-                Batal Edit
+                Edit
+                <Pencil size={15} />
               </button>
+            </>
+          ) : (
+            <div className="grid w-full col-span-6 grid-cols-2 gap-x-2">
+              <div className=" md:grid grid-cols-2">
+                <button
+                  className="btn w-full bg-red-400 text-white"
+                  onClick={() => {
+                    window.location.reload();
+                  }}
+                >
+                  Batal Edit
+                </button>
+                <button
+                  className="btn w-full bg-primary"
+                  onClick={() => {
+                    setRequestData(input._id, {
+                      tableData: [
+                        {
+                          values: ["", "", "", "", ""],
+                        },
+                      ],
+                    });
+                  }}
+                >
+                  <span>Kosongkan Order</span>
+                  <Table className="max-md:hidden" />
+                </button>
+              </div>
+
               <button
                 className="btn w-full bg-primary"
                 onClick={() => {
-                  setRequestData(input._id, {
-                    tableData: [
-                      {
-                        values: ["", "", "", "", ""],
-                      },
-                    ],
+                  handleEditByProcurement();
+                  setBaseProps({
+                    disabled: true,
                   });
                 }}
               >
-                <span>Kosongkan Order</span>
-                <Table className="max-md:hidden" />
+                Konfirmasi Edit
               </button>
             </div>
-
-            <button
-              className="btn w-full bg-primary"
-              onClick={() => {
-                handleEditByProcurement();
-                setBaseProps({
-                  disabled: true,
-                });
-              }}
-            >
-              Konfirmasi Edit
-            </button>
-          </div>
-        )}
-      </div>
+          )}
+        </div>
+      )}
 
       <div className="text-center mb-8">
         <h3 className="text-xl font-light text-indigo-900 mb-2">
