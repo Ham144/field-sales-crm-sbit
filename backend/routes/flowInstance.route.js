@@ -2849,23 +2849,28 @@ router.post("/create-absensi", async (req, res) => {
     } = req.body;
 
     //cegah mendatangi toko dihari yang sama
-    const isSameDay = await FlowInstance.findOne({
-      org: req.user.org,
-      customer: customer,
-      createdAt: {
-        $gte: new Date().setHours(0, 0, 0, 0),
-        $lt: new Date().setHours(23, 59, 59, 999),
-      },
-    }).lean();
-    if (isSameDay) {
-      return res.status(400).json({
-        success: false,
-        message: "Customer tidak bisa dikunjungi hari ini",
-      });
-    }
+    // const isSameDay = await FlowInstance.findOne({
+    //   org: req.user.org,
+    //   customer: customer,
+    //   createdAt: {
+    //     $gte: new Date().setHours(0, 0, 0, 0),
+    //     $lt: new Date().setHours(23, 59, 59, 999),
+    //   },
+    //   "requestedBy._id": String(req.user._id),
+    // }).lean();
+    // if (isSameDay) {
+    //   return res.status(400).json({
+    //     success: false,
+    //     message: "Customer telah dikunjungi hari ini",
+    //   });
+    // }
 
     if (
-      await checkSameCustomerAgain({ customerNo: customer, org: req.user.org })
+      await checkSameCustomerAgain({
+        customerNo: customer,
+        org: req.user.org,
+        req,
+      })
     ) {
       return res.status(400).json({
         message: "Anda mengunjungi customer ini lagi dalam waktu terlalu dekat",

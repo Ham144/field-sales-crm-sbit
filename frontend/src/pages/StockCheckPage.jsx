@@ -434,7 +434,7 @@ const StockCheckPage = () => {
                         </p>
                         <p className="text-sm text-indigo-700">
                           Dealer: Rp{" "}
-                          {selectedProduct.Dealer?.toLocaleString("id-ID")}
+                          {formatCurrency(Number(selectedProduct.Dealer))}
                         </p>
                       </div>
                     </div>

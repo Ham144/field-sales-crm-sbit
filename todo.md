@@ -130,6 +130,12 @@ start: 15-sept-2025
 [x] fix: filter select multi account gagal untuk SO langsung
 [x] add: SO langsung sekarang bisa di tolak procurement
 [x] add: procurement bisa edit/hapus extraorder saat memeriksa kunjungan
+
+fast fix :
+[x] kunjungan bisa bentrok dalem waktu yg deket
+[x] nominal desimal di harga, di detail check stock
+[x] SO pending filternya masih belum muncul
+
 [] add: fitur set Edit lokasi (cust detail)
 [] add: auto save draft kunjungan offline
 [] add: history 3 bulan terakhir minta ambil dari nav (konfirmasi pak jasa)
