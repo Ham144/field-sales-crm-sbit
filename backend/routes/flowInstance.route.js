@@ -15,7 +15,6 @@ import safeGet from "../utils/safeGetUtil.js";
 import checkSameCustomerAgain from "../utils/checkSameCustomerAgain.js";
 import Vendor from "../models/Vendor.model.js";
 import CustomerVisitBook from "../models/CustomerVisitBook.model.js";
-import Input from "../models/Input.model.js";
 import axios from "axios";
 
 const router = Router();
@@ -1842,6 +1841,10 @@ router.get("/my-tasks", async (req, res) => {
         const searchparams = new URLSearchParams();
         searchparams.append("extDoc", selectedUsersString);
 
+        const excDocSelectedUsersComma = selectedUsersString;
+        if (selectedVendor) {
+          excDocSelectedUsersComma = selectedUsersString + "," + selectedVendor;
+        }
         const soIsPendingResponse = await axios.get(
           `${baseURL}/so/api/v1/salesOrder/list`,
           {
@@ -1849,7 +1852,7 @@ router.get("/my-tasks", async (req, res) => {
             params: {
               isPending: true,
               searchKey: searchKey,
-              extDoc: selectedUsersString,
+              extDoc: excDocSelectedUsersComma,
             },
           }
         );

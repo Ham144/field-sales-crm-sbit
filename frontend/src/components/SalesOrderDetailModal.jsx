@@ -1,6 +1,15 @@
+import CustomerApi from "@/api/CustomerApi";
 import SalesOrderApi from "@/api/SalesOrderApi";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FileText, X, Calendar, CheckCircle, List, Clock } from "lucide-react";
+import {
+  FileText,
+  X,
+  Calendar,
+  CheckCircle,
+  List,
+  Clock,
+  User,
+} from "lucide-react";
 import React from "react";
 import { toast, Toaster } from "sonner";
 
@@ -50,9 +59,9 @@ const SalesOrderDetailModal = ({ selectedSalesOrder }) => {
 
   return (
     <dialog id="SalesOrderDetailModal" className="modal">
-      <div className="modal-box w-full max-w-3xl p-0 overflow-hidden bg-white overflow-y-auto">
+      <div className="modal-box w-full h-screen max-w-3xl p-0 overflow-hidden bg-white overflow-y-auto">
         {/* Header */}
-        <div className="bg-leaf-green-50 border-b border-leaf-green-100 px-6 py-4">
+        <div className="bg-leaf-green-50 border-b border-leaf-green-100 px-6 py-4 ">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-3">
               <div className="p-2 bg-leaf-green-100 rounded-lg">
@@ -131,7 +140,7 @@ const SalesOrderDetailModal = ({ selectedSalesOrder }) => {
               <div className="space-y-3">
                 <div className="flex justify-between items-center p-3 bg-white border border-gray-200 rounded-lg">
                   <span className="font-medium text-gray-700">
-                    Request Delivery:
+                    Request Delivery Date:
                   </span>
                   <span className="text-gray-900">
                     {new Date(
@@ -139,20 +148,30 @@ const SalesOrderDetailModal = ({ selectedSalesOrder }) => {
                     ).toLocaleDateString("id-ID")}
                   </span>
                 </div>
+                <div className="grid grid-cols-2 items-center p-4 bg-white border border-gray-200 rounded-xl">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 bg-gray-100 rounded-lg">
+                      <User className="w-4 h-4 text-gray-600" />
+                    </div>
+                    <span className="font-medium text-gray-700">Customer</span>
+                  </div>
+
+                  <div className="space-y-1">
+                    <p className="font-semibold text-gray-900">
+                      {salesOrderDetail.data?.customer?.Name ||
+                        "Tidak tersedia"}
+                    </p>
+                    <p className="text-sm text-gray-500">
+                      {salesOrderDetail.data?.customer?.No || ""}
+                    </p>
+                  </div>
+                </div>
                 <div className="flex justify-between items-center p-3 bg-white border border-gray-200 rounded-lg">
                   <span className="font-medium text-gray-700">
                     Location Code:
                   </span>
                   <span className="text-gray-900">
                     {salesOrderDetail.data.LocationCode}
-                  </span>
-                </div>
-                <div className="flex justify-between items-center p-3 bg-white border border-gray-200 rounded-lg">
-                  <span className="font-medium text-gray-700">
-                    Sales Person:
-                  </span>
-                  <span className="text-gray-900">
-                    {salesOrderDetail.data.SalespersonCode}
                   </span>
                 </div>
               </div>
@@ -178,6 +197,14 @@ const SalesOrderDetailModal = ({ selectedSalesOrder }) => {
                   </span>
                   <span className="text-gray-900 text-sm">
                     {salesOrderDetail.data.Keterangan || "-"}
+                  </span>
+                </div>
+                <div className="flex justify-between items-center p-3 bg-white border border-gray-200 rounded-lg">
+                  <span className="font-medium text-gray-700">
+                    Sales Person:
+                  </span>
+                  <span className="text-gray-900">
+                    {salesOrderDetail.data.SalespersonCode}
                   </span>
                 </div>
               </div>

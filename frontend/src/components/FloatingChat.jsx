@@ -417,7 +417,10 @@ const FloatingChat = () => {
                         </span>
 
                         <button
-                          onClick={() => navigate("/book-visit")}
+                          onClick={() => {
+                            navigate("/book-visit");
+                            setIsOpen(false);
+                          }}
                           className="text-xs fobont-medium text-blue-700 hover:text-blue-900 transition-colors border-2"
                         >
                           Lihat semua
