@@ -68,59 +68,60 @@ export default function RequestStartCreatePage() {
   const [authorizedOptionBlinking, setAuthorizedOptionBlinking] =
     useState(false);
 
+  const [sendingEmail, setSendingEmail] = useState(false);
+
   //main
-  const { mutateAsync: handleSubmitContinueRequest, isPending: sendingEmail } =
-    useMutation({
-      mutationKey: ["flowInstance", id],
-      mutationFn: async ({ forceFinished }) => {
-        let uploadRes;
-        if (clockOutData?.faceClockOut) {
-          try {
-            // Upload foto wajah clock out
-            const formData = new FormData();
-            formData.append("file", clockOutData.faceClockOut);
-            formData.append("tipe", "faceClockOut");
+  const { mutateAsync: handleSubmitContinueRequest, isPending } = useMutation({
+    mutationKey: ["flowInstance", id],
+    mutationFn: async ({ forceFinished }) => {
+      setSendingEmail(true);
+      let uploadRes;
+      if (clockOutData?.faceClockOut) {
+        try {
+          // Upload foto wajah clock out
+          const formData = new FormData();
+          formData.append("file", clockOutData.faceClockOut);
+          formData.append("tipe", "faceClockOut");
 
-            uploadRes = await FileApi.uploadImage(formData);
-          } catch (error) {
-            console.log("upload failed");
-          }
+          uploadRes = await FileApi.uploadImage(formData);
+        } catch (error) {
+          console.log("upload failed");
         }
+      }
 
-        //masukkan data clockout terbaru ke clouckout
-        clockOutData.coordsClockOut = {
-          type: "Point",
-          coordinates: [userPos[1], userPos[0]], // [lat, lng] -> [lng, lat] untuk GeoJSON
-        };
-        clockOutData.faceClockOut = uploadRes?.url || clockOutData.faceClockOut;
-        clockOutData.isInside = isInside;
-        clockOutData.timeClockOut = new Date().toISOString();
+      //masukkan data clockout terbaru ke clouckout
+      clockOutData.coordsClockOut = {
+        type: "Point",
+        coordinates: [userPos[1], userPos[0]], // [lat, lng] -> [lng, lat] untuk GeoJSON
+      };
+      clockOutData.faceClockOut = uploadRes?.url || clockOutData.faceClockOut;
+      clockOutData.isInside = isInside;
+      clockOutData.timeClockOut = new Date().toISOString();
 
-        const res = await flowInstanceApi.editRequestFlowInstance({
-          instanceId,
-          instanceTitle,
-          overallStatus,
-          requestData,
-          clockOutData,
-          forceFinished,
-        });
-        return res;
-      },
-      onSuccess: (res) => {
-        //kembali instance Id
-        setTimeout(() => {
-          window.location.href =
-            "/process?isMyRequestOnly=true&overallStatus=all";
-          resetRequestData();
-        }, 500);
-        setSelectedAuthorized([]);
-      },
-      onError: (err) => {
-        console.log(err);
-        console.log(err);
-        toast.error(err?.response?.data?.message);
-      },
-    });
+      const res = await flowInstanceApi.editRequestFlowInstance({
+        instanceId,
+        instanceTitle,
+        overallStatus,
+        requestData,
+        clockOutData,
+        forceFinished,
+      });
+      return res;
+    },
+    onSuccess: (res) => {
+      //kembali instance Id
+      setTimeout(() => {
+        window.location.href =
+          "/process?isMyRequestOnly=true&overallStatus=all";
+        resetRequestData();
+      }, 500);
+      setSelectedAuthorized([]);
+    },
+    onError: (err) => {
+      setSendingEmail(false);
+      toast.error(err?.response?.data?.message);
+    },
+  });
 
   useEffect(() => {
     const d = flowInstanceData;
@@ -167,46 +168,54 @@ export default function RequestStartCreatePage() {
     <div className="flex flex-col relative mx-auto max-w-4xl max-h-screen ">
       <div className="flex z-50 sticky top-3  flex-wrap items-center justify-center gap-4 p-4 bg-gray-50 dark:bg-gray-800 rounded-b-xl shadow-md border-t border-gray-200 dark:border-gray-700">
         {/* Save/Update Button */}
-        <button
-          disabled={sendingEmail}
-          onClick={async () => {
-            await handleSubmitContinueRequest({ forceFinished: false });
-          }}
-          className="rounded-sm flex-1 min-w-[150px] sm:min-w-[180px] px-6 py-3
+        {!sendingEmail && (
+          <>
+            <button
+              disabled={sendingEmail || isPending}
+              onClick={async () => {
+                if (isPending || sendingEmail) return;
+                await handleSubmitContinueRequest({ forceFinished: false });
+              }}
+              className="rounded-sm flex-1 min-w-[150px] sm:min-w-[180px] px-6 py-3
           bg-indigo-500 hover:bg-indigo-600 text-white font-semibold 
           shadow-md transition-all duration-300 ease-in-out
           flex items-center justify-center gap-2
           focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:ring-offset-2 dark:focus:ring-offset-gray-800
         "
-          aria-label="Save or Update Request"
-        >
-          {sendingEmail ? (
-            <span className="loading loading-ring loading-lg"></span>
-          ) : (
-            <Save className="w-5 h-5" />
-          )}
-          {sendingEmail ? "Sedang Memeriksa.." : "Simpan"}
-        </button>
-        {/* Clear Input Button */}
-        <button
-          disabled={sendingEmail}
-          onClick={async () => {
-            await handleSubmitContinueRequest({ forceFinished: true });
-          }}
-          className="rounded-sm flex-1 min-w-[150px] sm:min-w-[180px] px-6 py-3
-          bg-indigo-500 hover:bg-indigo-600 text-white font-semibold 
-          shadow-md transition-all duration-300 ease-in-out
-          flex items-center justify-center gap-2
-          focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:ring-offset-2 dark:focus:ring-offset-gray-800"
-          aria-label="Clear all input fields"
-        >
-          {sendingEmail ? (
-            <span className="loading loading-ring loading-lg"></span>
-          ) : (
-            <CheckCheck className="w-5 h-5" />
-          )}
-          {sendingEmail ? "Sedang Memeriksa.." : "Simpan Dan Selesai"}
-        </button>
+              aria-label="Save or Update Request"
+            >
+              {sendingEmail ? (
+                <span className="loading loading-ring loading-lg"></span>
+              ) : (
+                <Save className="w-5 h-5" />
+              )}
+              {sendingEmail ? "Sedang Memeriksa.." : "Simpan"}
+            </button>
+            {/* simpan dan selesai */}
+            <button
+              disabled={sendingEmail}
+              onClick={async () => {
+                await handleSubmitContinueRequest({ forceFinished: true });
+              }}
+              className="rounded-sm flex-1 min-w-[150px] sm:min-w-[180px] px-6 py-3
+        bg-indigo-500 hover:bg-indigo-600 text-white font-semibold 
+        shadow-md transition-all duration-300 ease-in-out
+        flex items-center justify-center gap-2
+        focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:ring-offset-2 dark:focus:ring-offset-gray-800"
+              aria-label="Clear all input fields"
+            >
+              {sendingEmail ? (
+                <span className="loading loading-ring loading-lg"></span>
+              ) : (
+                <CheckCheck className="w-5 h-5" />
+              )}
+              {sendingEmail || isPending
+                ? "Sedang Memeriksa.."
+                : "Simpan Dan Selesai"}
+            </button>
+          </>
+        )}
+
         {/* Status Dropdown */}
         <div className="relative flex-1 min-w-[150px] sm:min-w-[180px]">
           <select
