@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { useLocation, useNavigate } from "react-router";
 import {
   HomeIcon,
@@ -8,12 +8,15 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import Background from "./Backround";
-import { useUserInfo } from "@/store";
+import { useCoordinate, useUserInfo } from "@/store";
+import WarningLocationPermission from "./WarningLocationPermission";
+import { toast } from "sonner";
 
 const SideDrawer = ({ children }) => {
   const navigate = useNavigate();
   const path = useLocation();
   const { userInfo } = useUserInfo();
+  const { setUserPos } = useCoordinate();
 
   const menuItem = [
     {
@@ -49,6 +52,26 @@ const SideDrawer = ({ children }) => {
   ];
 
   const location = useLocation();
+  useEffect(() => {
+    const getLocation = () => {
+      if ("geolocation" in navigator) {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            const { latitude, longitude } = pos.coords;
+            setUserPos([latitude, longitude]);
+          },
+          (err) => {
+            if (userInfo.description != "PROCUREMENT") {
+              document.getElementById("WarningLocationPermission").showModal();
+            }
+          }
+        );
+      } else {
+        toast.error("Browser tidak mendukung geolocation");
+      }
+    };
+    getLocation();
+  }, [path]);
 
   return (
     <div className="flex flex-col ">
@@ -95,6 +118,7 @@ const SideDrawer = ({ children }) => {
             </div>
           </div>
         )}
+      <WarningLocationPermission key={"WarningLocationPermission"} />
     </div>
   );
 };

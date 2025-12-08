@@ -549,8 +549,12 @@ const AbsensiPage = () => {
                   <Koordinat
                     key={`koordinat-${selectedCustomer._id}-${refreshLocation}`}
                     refresh={refreshLocation}
-                    officeLat={selectedCustomer.location.coordinates[1]}
-                    officeLng={selectedCustomer.location.coordinates[0]}
+                    officeLat={
+                      selectedCustomer.location.coordinates[1] || userPos[0]
+                    }
+                    officeLng={
+                      selectedCustomer.location.coordinates[0] || userPos[1]
+                    }
                     radius={50}
                   />
 

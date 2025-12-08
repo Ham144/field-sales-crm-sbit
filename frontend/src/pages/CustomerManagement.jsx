@@ -268,8 +268,8 @@ const CustomerManagement = () => {
                   >
                     <th>{item.No}</th>
                     <td>{item.Name}</td>
-                    <td>{item.location.coordinates[0]}</td>
-                    <td>{item.location.coordinates[1]}</td>
+                    <td>{item.location?.coordinates[0]}</td>
+                    <td>{item.location?.coordinates[1]}</td>
                     <td className="w-8 hover:bg-red-200">
                       <input
                         type="checkbox"

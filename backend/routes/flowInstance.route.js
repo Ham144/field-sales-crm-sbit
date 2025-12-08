@@ -31,61 +31,6 @@ function getPutOrderRows(raw) {
   return [];
 }
 
-function parseSelectedUsersParam(rawParam) {
-  if (!rawParam) {
-    return [];
-  }
-
-  const valuesArray = Array.isArray(rawParam) ? rawParam : [rawParam];
-  const normalized = [];
-
-  valuesArray.forEach((value) => {
-    if (value === undefined || value === null) {
-      return;
-    }
-
-    if (typeof value === "object") {
-      normalized.push(value);
-      return;
-    }
-
-    if (typeof value === "string") {
-      const trimmed = value.trim();
-      if (!trimmed) {
-        return;
-      }
-
-      try {
-        const parsed = JSON.parse(trimmed);
-        if (Array.isArray(parsed)) {
-          normalized.push(...parsed);
-        } else {
-          normalized.push(parsed);
-        }
-        return;
-      } catch {
-        // ignore parse error, fallback to manual split
-      }
-
-      if (trimmed.includes(",")) {
-        trimmed
-          .split(",")
-          .map((item) => item.trim())
-          .filter(Boolean)
-          .forEach((item) => normalized.push(item));
-      } else {
-        normalized.push(trimmed);
-      }
-
-      return;
-    }
-
-    normalized.push(value);
-  });
-
-  return normalized;
-}
-
 export async function checkDuplidateGlobalIndex(globalIndex) {
   const duplicatedGlobalIndex = await FlowInstance.findOne({
     globalIndex: globalIndex,
@@ -2970,6 +2915,32 @@ router.post("/create-absensi", async (req, res) => {
       };
     }
 
+    // Validasi koordinat yang valid untuk MongoDB
+    if (
+      typeof coordsClockInFormated.coordinates[0] === "number" &&
+      typeof coordsClockInFormated.coordinates[1] === "number" &&
+      coordsClockInFormated.coordinates[0] >= -180 &&
+      coordsClockInFormated.coordinates[0] <= 180 &&
+      coordsClockInFormated.coordinates[1] >= -90 &&
+      coordsClockInFormated.coordinates[1] <= 90
+    ) {
+      // Format GeoJSON sudah benar, langsung gunakan
+      if (
+        customerDB.location.coordinates[0] !==
+          coordsClockInFormated.coordinates[0] ||
+        customerDB.location.coordinates[1] !==
+          coordsClockInFormated.coordinates[1]
+      ) {
+        customerDB.location = coordsClockInFormated;
+        await customerDB.save();
+      }
+    } else {
+      console.error("Invalid coordinates:", coordsClockInFormated.coordinates);
+      return res.status(400).json({
+        message: "Koordinat tidak valid",
+      });
+    }
+
     //cek note
     if (!isInside && !noteClockIn) {
       return res.status(400).json({
@@ -3037,15 +3008,6 @@ router.post("/create-absensi", async (req, res) => {
     });
 
     await absensiInstance.save();
-
-    try {
-      if (!customerDB.location) {
-        customerDB.location = coordsClockInFormated;
-        await customerDB.save();
-      }
-    } catch (error) {
-      console.log("error initialize koordinat customer ", error?.message);
-    }
 
     return res.json({
       success: true,

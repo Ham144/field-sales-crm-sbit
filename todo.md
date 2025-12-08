@@ -136,6 +136,12 @@ fast fix :
 [x] nominal desimal di harga, di detail check stock
 [x] SO pending filternya masih belum muncul
 
+fix 08/12/2025
+[x] fix: user clock in pertama sebagai setter belum berhasil
+[x] mod: benar benar cegah dari awal jika gps masih tidak izin
+[x] fix: today visit tidak terlihat jam 5 pagi
+[x] fix: frontend customer.location == user.location jika tidak pertama kali visit
+
 [] add: fitur set Edit lokasi (cust detail)
 [] add: auto save draft kunjungan offline
 [] add: history 3 bulan terakhir minta ambil dari nav (konfirmasi pak jasa)

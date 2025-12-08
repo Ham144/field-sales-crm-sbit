@@ -12,8 +12,8 @@ import {
 
 export default function Koordinat({
   refresh = false, //refresh lokasi
-  officeLat = -6.1385033,
-  officeLng = 106.8264749,
+  officeLat,
+  officeLng,
   radius = 50,
 }) {
   // Lokasi Customer
@@ -94,8 +94,13 @@ export default function Koordinat({
     ) {
       getResultHaversine();
     } else {
-      setIsInside(false);
-      setStatus("Menunggu lokasi Anda atau koordinat refrensi...");
+      if (!userPos) {
+        setStatus(
+          "Menunggu lokasi Anda atau koordinat refrensi..., izinkan gps"
+        );
+        setIsInside(false);
+      }
+      setStatus("");
     }
   }, [officeLat, officeLng, userPos, radius, setStatus, setIsInside]);
 

@@ -2,6 +2,8 @@ import { Router } from "express";
 import CustomerVisitBook from "../models/CustomerVisitBook.model.js";
 import MyCustomer from "../models/MyCustomer.model.js";
 import Customer from "../models/Customer.model.js";
+import { toZonedTime, fromZonedTime } from "date-fns-tz";
+import { addDays, set } from "date-fns";
 
 const router = Router();
 
@@ -237,23 +239,36 @@ router.get("/bookings-by-date", async (req, res) => {
 });
 
 router.get("/today-to-visit", async (req, res) => {
-  const date = new Date();
-  const today = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  const now = new Date();
+
+  // 1. Convert current UTC → waktu Jakarta
+  const nowJakarta = toZonedTime(now, "Asia/Jakarta");
+
+  // 2. Ambil start-of-day Jakarta
+  const todayStartJakarta = set(nowJakarta, {
+    hours: 0,
+    minutes: 0,
+    seconds: 0,
+    milliseconds: 0,
+  });
+
+  // 3. Konversi kembali ke UTC untuk query MongoDB
+  const startUtc = fromZonedTime(todayStartJakarta, "Asia/Jakarta");
+  const endUtc = fromZonedTime(addDays(todayStartJakarta, 1), "Asia/Jakarta");
 
   const customerVisitsBooks = await CustomerVisitBook.find({
     visitDate: {
-      $gte: today,
-      $lt: new Date(today.getTime() + 24 * 60 * 60 * 1000),
+      $gte: startUtc,
+      $lt: endUtc,
     },
     isVisited: false,
     username: req.user.username,
   });
 
   const customersIds = customerVisitsBooks.map((d) => d.customer);
+
   const visit = await Customer.find({
-    _id: {
-      $in: customersIds, // ✅ BENAR: $in adalah operator yang diterapkan ke field _id
-    },
+    _id: { $in: customersIds },
   }).select("-recomendations -__v -kondisiToko");
 
   return res.json(visit);

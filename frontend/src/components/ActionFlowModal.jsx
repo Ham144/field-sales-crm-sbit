@@ -14,11 +14,7 @@ export default function ActionFlowModal({ selectedFlow }) {
       mutationKey: ["flows", "flow", selectedFlow?._id],
       mutationFn: async () => flowApi.deleteFlow(selectedFlow?._id),
       onSuccess: () => {
-        document.getElementById("action-flow")?.close();
-        queryClient.invalidateQueries("flows");
-      },
-      onError(err) {
-        toast.error(err?.response?.data?.message || "Gagal menghapus flow");
+        window.location.reload();
       },
     });
 
