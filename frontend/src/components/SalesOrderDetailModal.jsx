@@ -162,14 +162,12 @@ const SalesOrderDetailModal = ({ selectedSalesOrder }) => {
                 </div>
 
                 <div className="flex justify-between items-center p-3 bg-white border border-gray-200 rounded-lg">
-                  <span className="font-medium text-gray-700">Status NAV:</span>
-                  <span className="text-gray-900">
-                    {JSON.stringify(
-                      salesOrderDetail.data?.statusNAV?.data || {},
-                      null,
-                      2
+                  <pre className="text-gray-900 whitespace-pre-wrap">
+                    {JSON.stringify(statusNAV?.data || {}, null, 2).replace(
+                      /[{}"<>]/g,
+                      ""
                     )}
-                  </span>
+                  </pre>
                 </div>
               </div>
 
