@@ -1,4 +1,3 @@
-import CustomerApi from "@/api/CustomerApi";
 import SalesOrderApi from "@/api/SalesOrderApi";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -37,25 +36,12 @@ const SalesOrderDetailModal = ({ selectedSalesOrder }) => {
     },
   });
 
-  // const { mutateAsync: handleApproveSO, isPending: isApprovePending } =
-  //   useMutation({
-  //     mutationKey: [],
-  //     mutationFn: async () =>
-  //       await SalesOrderApi.(salesOrderDetail?.data?._id),
-  //     onSuccess: (res) => {
-  //       toast.success(res?.response?.data?.message || "approve success");
-  //       document.getElementById("SalesOrderDetailModal").close();
-  //       qq.invalidateQueries(["myTasks"]);
-  //     },
-  //     onError: (err) => {
-  //       toast.error(err?.response?.data?.message);
-  //     },
-  //   });
-
-  const isApprovePending = false;
-  const handleApproveSO = () => {
-    toast.success("sedang dalam pengerjaan,gunakan approve masal dulu");
-  };
+  const { data: statusNAV, isLoading: isLoadingStatusNAV } = useQuery({
+    queryKey: ["statusNAV"],
+    queryFn: async () =>
+      await SalesOrderApi.getStatusNav(selectedSalesOrder?.return_value),
+    enabled: !!selectedSalesOrder?.return_value,
+  });
 
   return (
     <dialog id="SalesOrderDetailModal" className="modal">
@@ -174,6 +160,17 @@ const SalesOrderDetailModal = ({ selectedSalesOrder }) => {
                     {salesOrderDetail.data.LocationCode}
                   </span>
                 </div>
+
+                <div className="flex justify-between items-center p-3 bg-white border border-gray-200 rounded-lg">
+                  <span className="font-medium text-gray-700">Status NAV:</span>
+                  <span className="text-gray-900">
+                    {JSON.stringify(
+                      salesOrderDetail.data?.statusNAV?.data || {},
+                      null,
+                      2
+                    )}
+                  </span>
+                </div>
               </div>
 
               <div className="space-y-3">
@@ -274,17 +271,9 @@ const SalesOrderDetailModal = ({ selectedSalesOrder }) => {
         {/* Footer */}
         <div className="modal-action pt-4 border-t border-gray-200 px-6 py-4 flex justify-between">
           {salesOrderDetail?.data?.isPending && (
-            <div className="grid grid-cols-2 flex-1 gap-x-2">
+            <div className="grid grid-cols-1 flex-1 gap-x-2">
               <button onClick={handleCancelSO} className="btn bg-red-300">
                 Decline
-              </button>
-
-              <button
-                disabled={isApprovePending}
-                onClick={handleApproveSO}
-                className="btn bg-primary"
-              >
-                Approve
               </button>
             </div>
           )}

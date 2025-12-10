@@ -69,6 +69,17 @@ const SalesOrderApi = {
     }
     return response.data;
   },
+  getStatusNav: async (return_value) => {
+    const params = new URLSearchParams();
+    params.append("return_value", return_value);
+    const response = await axiosInstance.get(
+      "/so/api/v1/salesOrder/statusNav",
+      {
+        params,
+      }
+    );
+    return response?.data;
+  },
   cancelSO: async (id) => {
     const response = await axiosInstance.delete(
       `/so/api/v1/salesOrder/delete/${id}`
