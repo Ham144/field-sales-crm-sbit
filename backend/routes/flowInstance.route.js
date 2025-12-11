@@ -1802,7 +1802,7 @@ router.get("/my-tasks", async (req, res) => {
           }
         );
 
-        const soPendingData = soIsPendingResponse?.data;
+        const soPendingData = soIsPendingResponse?.data?.data || [];
         // Map SO pending data to match frontend task format
         mappedSOTasks = soPendingData.map((so) => {
           // Map SalesLine to tableData format

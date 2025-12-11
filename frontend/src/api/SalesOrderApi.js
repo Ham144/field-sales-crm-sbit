@@ -23,7 +23,7 @@ const SalesOrderApi = {
     const response = await axiosInstance.get(`/so/api/v1/salesOrder/list`, {
       params,
     });
-    return response;
+    return response.data;
   },
   createTempSO: async (body) => {
     const response = await axiosInstance.put(
@@ -80,11 +80,26 @@ const SalesOrderApi = {
     );
     return response?.data;
   },
+  getPreviewDownloadSO: async (month) => {
+    const res = await axiosInstance.get("/so/api/v1/salesOrder/download", {
+      params: { month, preview: true },
+    });
+    return res.data;
+  },
+  downloadSOperMonth: async (month) => {
+    const res = await axiosInstance.get("/so/api/v1/salesOrder/download", {
+      params: { month },
+    });
+    return res.data;
+  },
   cancelSO: async (id) => {
+    const params = new URLSearchParams();
+    params.append("id", id);
     const response = await axiosInstance.delete(
-      `/so/api/v1/salesOrder/delete/${id}`
+      `/so/api/v1/salesOrder/delete`,
+      { params }
     );
-    return response.data;
+    return response;
   },
 };
 

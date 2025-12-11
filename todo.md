@@ -142,7 +142,10 @@ fix 08/12/2025
 [x] fix: today visit tidak terlihat jam 5 pagi
 [x] fix: frontend customer.location == user.location jika tidak pertama kali visit
 
-[] add: fitur set Edit lokasi (cust detail)
+[x] check status SO NAV
+[x] SO caching optimized
+[x] hapus & , \* - + dari keterangan
+
 [] add: auto save draft kunjungan offline
 [] add: history 3 bulan terakhir minta ambil dari nav (konfirmasi pak jasa)
 
