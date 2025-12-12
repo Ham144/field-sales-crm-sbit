@@ -80,15 +80,15 @@ const SalesOrderApi = {
     );
     return response?.data;
   },
-  getPreviewDownloadSO: async (month) => {
+  getPreviewDownloadSO: async (month, return_valueType) => {
     const res = await axiosInstance.get("/so/api/v1/salesOrder/download", {
-      params: { month, preview: true },
+      params: { month, preview: true, return_valueType },
     });
     return res.data;
   },
-  downloadSOperMonth: async (month) => {
+  downloadSOperMonth: async (month, return_valueType) => {
     const res = await axiosInstance.get("/so/api/v1/salesOrder/download", {
-      params: { month },
+      params: { month, return_valueType },
     });
     return res.data;
   },

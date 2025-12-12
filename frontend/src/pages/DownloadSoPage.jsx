@@ -2,7 +2,6 @@ import axiosInstance from "@/api/axiosInstance";
 import SalesOrderApi from "@/api/SalesOrderApi";
 import SalesOrderDetailModal from "@/components/SalesOrderDetailModal";
 import MonthPicker from "@/components/ui/monthpicker";
-import { useUserInfo } from "@/store";
 import { IconFloatNone } from "@tabler/icons-react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { ArrowDown, Download, DownloadCloud, Search } from "lucide-react";
@@ -16,17 +15,22 @@ const DownloadSoPage = () => {
   );
   const [selectedPreview, setSelectedPreview] = useState(null);
 
+  const [return_valueType, setReturn_valueType] = useState("SMA"); // or SMD
+
   //getPreview
   const { data: previewSalesOrder = [] } = useQuery({
-    queryKey: ["download-sales-order", selectedMonth],
+    queryKey: ["download-sales-order", selectedMonth, return_valueType],
     queryFn: async () =>
-      await SalesOrderApi.getPreviewDownloadSO(selectedMonth),
+      await SalesOrderApi.getPreviewDownloadSO(selectedMonth, return_valueType),
   });
 
   const { mutateAsync: handleDownload } = useMutation({
-    mutationKey: ["salesOrder"],
+    mutationKey: ["salesOrder", return_valueType],
     mutationFn: async () => {
-      const res = await SalesOrderApi.downloadSOperMonth(selectedMonth);
+      const res = await SalesOrderApi.downloadSOperMonth(
+        selectedMonth,
+        return_valueType
+      );
 
       const rows = res?.data || [];
 
@@ -42,17 +46,6 @@ const DownloadSoPage = () => {
         if (!d) return "";
         const date = new Date(d);
         return isNaN(date.getTime()) ? String(d) : date.toISOString();
-      };
-
-      const serializeSalesLine = (salesLine = []) => {
-        return salesLine
-          .map(
-            (l) =>
-              `ItemNo:${l?.ItemNo ?? ""}|Qty:${l?.Qty ?? 0}|UnitPrice:${
-                l?.UnitPrice ?? 0
-              }|LineNo:${l?.LineNo ?? ""}`
-          )
-          .join("; ");
       };
 
       const headers = [
@@ -126,7 +119,7 @@ const DownloadSoPage = () => {
 
       const blob = new Blob([csvData], { type: "text/csv" });
       const url = window.URL.createObjectURL(blob);
-      const a = document.createElement("a");
+      const a = doc || document.createElement("a");
       a.href = url;
       a.download = "salesOrder.csv";
       a.click();
@@ -149,7 +142,7 @@ const DownloadSoPage = () => {
     } else {
       setPreviewSalesOrderFiltered(previewSalesOrder || []);
     }
-  }, [previewSalesOrder, fe_search]);
+  }, [fe_search]);
 
   return (
     <div className="min-h-screen pb-28 relative overflow-hidden backdrop">
@@ -198,6 +191,7 @@ const DownloadSoPage = () => {
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 Pilih Bulan
               </label>
+
               <div className="dropdown dropdown-bottom">
                 <label
                   tabIndex={0}
@@ -243,15 +237,74 @@ const DownloadSoPage = () => {
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2" />
               </div>
             </div>
-
-            <div className="mt-4 md:mt-6">
+            <div className="mt-4 flex flex-col md:flex-row items-center justify-between gap-4 md:mt-6">
+              {/* Tombol Download */}
               <button
                 onClick={handleDownload}
-                className="btn btn-primary rounded-lg px-6 py-3 flex items-center gap-2"
+                className="btn bg-gradient-to-r from-blue-600 to-blue-800 hover:from-blue-700 hover:to-blue-900 text-white rounded-lg px-6 py-3 flex items-center gap-2 shadow-lg hover:shadow-xl transition-all duration-300 border-0"
               >
-                <DownloadCloud />
+                <DownloadCloud className="w-5 h-5" />
                 Download Semua
               </button>
+
+              {/* Radio Buttons Group */}
+              <div className="bg-gradient-to-r from-blue-50 to-gray-50 p-2 rounded-xl border border-blue-100 shadow-sm">
+                <div className="flex items-center gap-4">
+                  <label
+                    htmlFor="SMD"
+                    className={`flex items-center gap-3 cursor-pointer px-4 py-3 rounded-lg transition-all duration-200 ${
+                      return_valueType === "SMD"
+                        ? "bg-blue-100 border border-blue-300 shadow-inner"
+                        : "hover:bg-blue-50"
+                    }`}
+                  >
+                    <input
+                      checked={return_valueType === "SMD"}
+                      onChange={() => setReturn_valueType("SMD")}
+                      id="SMD"
+                      type="radio"
+                      name="option"
+                      className="radio checked:bg-blue-600 border-blue-400 w-5 h-5"
+                    />
+                    <span
+                      className={`font-medium ${
+                        return_valueType === "SMD"
+                          ? "text-blue-800"
+                          : "text-gray-700"
+                      }`}
+                    >
+                      SMD
+                    </span>
+                  </label>
+
+                  <label
+                    htmlFor="SMA"
+                    className={`flex items-center gap-3 cursor-pointer px-4 py-3 rounded-lg transition-all duration-200 ${
+                      return_valueType === "SMA"
+                        ? "bg-blue-100 border border-blue-300 shadow-inner"
+                        : "hover:bg-blue-50"
+                    }`}
+                  >
+                    <input
+                      checked={return_valueType === "SMA"}
+                      onChange={() => setReturn_valueType("SMA")}
+                      id="SMA"
+                      type="radio"
+                      name="option"
+                      className="radio checked:bg-blue-600 border-blue-400 w-5 h-5"
+                    />
+                    <span
+                      className={`font-medium ${
+                        return_valueType === "SMA"
+                          ? "text-blue-800"
+                          : "text-gray-700"
+                      }`}
+                    >
+                      SMA
+                    </span>
+                  </label>
+                </div>
+              </div>
             </div>
           </div>
         </div>
