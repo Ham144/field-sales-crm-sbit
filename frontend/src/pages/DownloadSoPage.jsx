@@ -1,11 +1,10 @@
-import axiosInstance from "@/api/axiosInstance";
 import SalesOrderApi from "@/api/SalesOrderApi";
 import SalesOrderDetailModal from "@/components/SalesOrderDetailModal";
 import MonthPicker from "@/components/ui/monthpicker";
 import { IconFloatNone } from "@tabler/icons-react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { ArrowDown, Download, DownloadCloud, Search } from "lucide-react";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 
 const DownloadSoPage = () => {
   const [fe_search, setFeSearch] = useState("");
@@ -142,7 +141,7 @@ const DownloadSoPage = () => {
     } else {
       setPreviewSalesOrderFiltered(previewSalesOrder || []);
     }
-  }, [fe_search]);
+  }, [fe_search, return_valueType]);
 
   return (
     <div className="min-h-screen pb-28 relative overflow-hidden backdrop">
