@@ -141,7 +141,7 @@ const DownloadSoPage = () => {
     } else {
       setPreviewSalesOrderFiltered(previewSalesOrder || []);
     }
-  }, [fe_search, return_valueType]);
+  }, [fe_search, return_valueType, selectedMonth]);
 
   return (
     <div className="min-h-screen pb-28 relative overflow-hidden backdrop">
