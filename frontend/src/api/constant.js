@@ -11,7 +11,7 @@ export const NODE_ENV =
 // const NODE_ENV = "production";
 
 //Final BASE_URL - selalu gunakan IP server karena backend hanya ada di sana
-export const BASE_URL = NODE_ENV == "production" ? "" : "";
+export const BASE_URL = "";
 export let siteKeyCloudflare = "0x4AAAAAABm0ajGlobtbdIIR";
 
 export const APP_NAME = "S-BIT";

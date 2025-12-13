@@ -146,6 +146,11 @@ fix 08/12/2025
 [x] SO caching optimized
 [x] hapus & , \* - + dari keterangan
 
+//13-12-2025
+[x] fix: filter bulan untuk download SO
+[x] add: filtering dengan No (so terkirim / process midcsi)
+[x] add: tampilkan data lebih lengkap di pop up (so terkirim / process midcsi)
+
 [] add: auto save draft kunjungan offline
 [] add: history 3 bulan terakhir minta ambil dari nav (konfirmasi pak jasa)
 

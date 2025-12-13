@@ -83,7 +83,9 @@ router.all("/*", async (req, res) => {
     return res.status(response.status).json(response.data);
   } catch (error) {
     console.error("SO proxy error:", error.message);
-    return res.status(500).json({ message: error.message });
+    return res
+      .status(500)
+      .json({ message: "Gagal terhubung ke Backend Source of Truth (midcsi)" });
   }
 });
 
