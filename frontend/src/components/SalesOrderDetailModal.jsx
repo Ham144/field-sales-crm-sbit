@@ -220,22 +220,6 @@ const SalesOrderDetailModal = ({ selectedSalesOrder }) => {
                     Items ({salesLines?.length || 0})
                   </div>
                 </button>
-
-                <button
-                  type="button"
-                  className={`px-4 py-3 font-medium text-sm border-b-2 transition-colors ${
-                    activeTab === "shipping"
-                      ? "border-leaf-green-500 text-leaf-green-700 bg-leaf-green-50"
-                      : "border-transparent text-gray-500 hover:text-gray-700 hover:bg-gray-50"
-                  } rounded-t-lg`}
-                  onClick={() => setActiveTab("shipping")}
-                  disabled={isLoadingDetail}
-                >
-                  <div className="flex items-center gap-2">
-                    {Truck && <Truck className="w-4 h-4" />}
-                    Pengiriman & Status
-                  </div>
-                </button>
               </div>
             </div>
 
@@ -481,221 +465,116 @@ const SalesOrderDetailModal = ({ selectedSalesOrder }) => {
                         </tfoot>
                       </table>
                     </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Shipping & Status Tab */}
-              {activeTab === "shipping" && (
-                <div className="space-y-6 pb-20">
-                  {/* Shipping Status Timeline */}
-                  <div className="bg-white border border-gray-200 rounded-xl p-5">
-                    <h4 className="font-semibold text-gray-800 mb-6 flex items-center gap-2">
-                      <Truck className="w-5 h-5 text-leaf-green-600" />
-                      Timeline Status Pengiriman
-                    </h4>
-
-                    <div className="relative">
-                      {/* Timeline line */}
-                      <div className="absolute left-8 top-0 bottom-0 w-0.5 bg-gray-200"></div>
-
-                      <div className="space-y-8">
-                        {/* Order Created */}
-                        <div className="relative pl-16">
-                          <div className="absolute left-6 top-0 w-4 h-4 bg-leaf-green-500 rounded-full border-4 border-white shadow"></div>
-                          <div>
-                            <div className="font-medium text-gray-900">
-                              Order Dibuat
-                            </div>
-                            <div className="text-sm text-gray-600 mt-1">
-                              {new Date(data.createdAt).toLocaleString(
-                                "id-ID",
-                                {
-                                  day: "numeric",
-                                  month: "long",
-                                  year: "numeric",
-                                  hour: "2-digit",
-                                  minute: "2-digit",
-                                }
-                              )}
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Pick Ticket */}
-                        {salesLines.map((line, index) => {
-                          const status = getStatusNavByNo(line.ItemNo);
-                          return status?.Pick_Ticket_No ? (
-                            <div key={index} className="relative pl-16">
-                              <div className="absolute left-6 top-0 w-4 h-4 bg-blue-500 rounded-full border-4 border-white shadow"></div>
-                              <div>
-                                <div className="font-medium text-gray-900">
-                                  Pick Ticket Diterbitkan
-                                </div>
-                                <div className="text-sm text-gray-600 mt-1">
-                                  No: {status.Pick_Ticket_No}
-                                </div>
-                                <div className="text-sm text-gray-500">
-                                  Item: {line.ItemNo} | Qty Picked:{" "}
-                                  {status.Qty_Picked}
-                                </div>
-                              </div>
-                            </div>
-                          ) : null;
-                        })}
-
-                        {/* Delivery Order */}
-                        {salesLines.map((line, index) => {
-                          const status = getStatusNavByNo(line.ItemNo);
-                          return status?.Do_No ? (
-                            <div key={index} className="relative pl-16">
-                              <div className="absolute left-6 top-0 w-4 h-4 bg-amber-500 rounded-full border-4 border-white shadow"></div>
-                              <div>
-                                <div className="font-medium text-gray-900">
-                                  Delivery Order
-                                </div>
-                                <div className="text-sm text-gray-600 mt-1">
-                                  No: {status.Do_No}
-                                </div>
-                              </div>
-                            </div>
-                          ) : null;
-                        })}
-
-                        {/* Completed */}
-                        {!data.isPending && (
-                          <div className="relative pl-16">
-                            <div className="absolute left-6 top-0 w-4 h-4 bg-emerald-500 rounded-full border-4 border-white shadow"></div>
-                            <div>
-                              <div className="font-medium text-gray-900">
-                                Order
-                              </div>
-                              <div className="text-sm text-gray-600 mt-1">
-                                {new Date(data.updatedAt).toLocaleString(
-                                  "id-ID",
-                                  {
-                                    day: "numeric",
-                                    month: "long",
-                                    year: "numeric",
-                                    hour: "2-digit",
-                                    minute: "2-digit",
-                                  }
-                                )}
-                              </div>
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Shipping Documents */}
-                  <div className="bg-white border border-gray-200 rounded-xl p-5">
-                    <h4 className="font-semibold text-gray-800 mb-4">
-                      Dokumen Pengiriman
-                    </h4>
-                    <div className="overflow-x-auto">
-                      <table className="w-full">
-                        <thead>
-                          <tr className="bg-gray-50 border-b border-gray-200">
-                            <th className="p-3 text-left font-medium text-gray-700">
-                              Item No
-                            </th>
-                            <th className="p-3 text-left font-medium text-gray-700">
-                              Pick Ticket
-                            </th>
-                            <th className="p-3 text-left font-medium text-gray-700">
-                              Delivery Order
-                            </th>
-                            <th className="p-3 text-left font-medium text-gray-700">
-                              Commercial Invoice
-                            </th>
-                            <th className="p-3 text-left font-medium text-gray-700">
-                              Sales Invoice
-                            </th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {salesLines.map((line) => {
-                            const status = getStatusNavByNo(line.ItemNo);
-                            return (
-                              <tr
-                                key={line.ItemNo}
-                                className="border-b border-gray-100 hover:bg-gray-50"
-                              >
-                                <td className="p-3 font-medium text-gray-900">
-                                  {line.ItemNo}
-                                </td>
-                                <td className="p-3">
-                                  {status?.Pick_Ticket_No ? (
-                                    <span className="inline-flex items-center px-3 py-1 rounded-full text-sm bg-blue-100 text-blue-800">
-                                      {status.Pick_Ticket_No}
-                                    </span>
-                                  ) : (
-                                    <span className="text-gray-400">-</span>
-                                  )}
-                                </td>
-                                <td className="p-3">
-                                  {status?.Do_No ? (
-                                    <span className="inline-flex items-center px-3 py-1 rounded-full text-sm bg-amber-100 text-amber-800">
-                                      {status.Do_No}
-                                    </span>
-                                  ) : (
-                                    <span className="text-gray-400">-</span>
-                                  )}
-                                </td>
-                                <td className="p-3">
-                                  {status?.CI_No ? (
-                                    <span className="inline-flex items-center px-3 py-1 rounded-full text-sm bg-emerald-100 text-emerald-800">
-                                      {status.CI_No}
-                                    </span>
-                                  ) : (
-                                    <span className="text-gray-400">-</span>
-                                  )}
-                                </td>
-                                <td className="p-3">
-                                  {status?.SI_NO ? (
-                                    <span className="inline-flex items-center px-3 py-1 rounded-full text-sm bg-purple-100 text-purple-800">
-                                      {status.SI_NO}
-                                    </span>
-                                  ) : (
-                                    <span className="text-gray-400">-</span>
-                                  )}
-                                </td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-
-                  {/* Request Delivery */}
-                  <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-100 rounded-xl p-5">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <h4 className="font-semibold text-gray-800 mb-1">
-                          Tanggal Pengiriman Diminta
+                    <div className="space-y-6 pb-20">
+                      {/* Shipping Documents */}
+                      <div className="bg-white border border-gray-200 rounded-xl p-5">
+                        <h4 className="font-semibold text-gray-800 mb-4">
+                          Dokumen Pengiriman
                         </h4>
-                        <p className="text-gray-600">
-                          {new Date(
-                            data.RequestDeliveryDate
-                          ).toLocaleDateString("id-ID", {
-                            weekday: "long",
-                            year: "numeric",
-                            month: "long",
-                            day: "numeric",
-                          })}
-                        </p>
-                      </div>
-                      {new Date(data.RequestDeliveryDate) < new Date() && (
-                        <div className="flex items-center gap-2 text-amber-600">
-                          <AlertCircle className="w-5 h-5" />
-                          <span className="text-sm font-medium">
-                            Lewat dari jadwal
-                          </span>
+                        <div className="overflow-x-auto">
+                          <table className="w-full">
+                            <thead>
+                              <tr className="bg-gray-50 border-b border-gray-200">
+                                <th className="p-3 text-left font-medium text-gray-700">
+                                  Item No
+                                </th>
+                                <th className="p-3 text-left font-medium text-gray-700">
+                                  Pick Ticket
+                                </th>
+                                <th className="p-3 text-left font-medium text-gray-700">
+                                  Delivery Order
+                                </th>
+                                <th className="p-3 text-left font-medium text-gray-700">
+                                  Commercial Invoice
+                                </th>
+                                <th className="p-3 text-left font-medium text-gray-700">
+                                  Sales Invoice
+                                </th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {salesLines.map((line) => {
+                                const status = getStatusNavByNo(line.ItemNo);
+                                return (
+                                  <tr
+                                    key={line.ItemNo}
+                                    className="border-b border-gray-100 hover:bg-gray-50"
+                                  >
+                                    <td className="p-3 font-medium text-gray-900">
+                                      {line.ItemNo}
+                                    </td>
+                                    <td className="p-3">
+                                      {status?.Pick_Ticket_No ? (
+                                        <span className="inline-flex items-center px-3 py-1 rounded-full text-sm bg-blue-100 text-blue-800">
+                                          {status.Pick_Ticket_No}
+                                        </span>
+                                      ) : (
+                                        <span className="text-gray-400">-</span>
+                                      )}
+                                    </td>
+                                    <td className="p-3">
+                                      {status?.Do_No ? (
+                                        <span className="inline-flex items-center px-3 py-1 rounded-full text-sm bg-amber-100 text-amber-800">
+                                          {status.Do_No}
+                                        </span>
+                                      ) : (
+                                        <span className="text-gray-400">-</span>
+                                      )}
+                                    </td>
+                                    <td className="p-3">
+                                      {status?.CI_No ? (
+                                        <span className="inline-flex items-center px-3 py-1 rounded-full text-sm bg-emerald-100 text-emerald-800">
+                                          {status.CI_No}
+                                        </span>
+                                      ) : (
+                                        <span className="text-gray-400">-</span>
+                                      )}
+                                    </td>
+                                    <td className="p-3">
+                                      {status?.SI_NO ? (
+                                        <span className="inline-flex items-center px-3 py-1 rounded-full text-sm bg-purple-100 text-purple-800">
+                                          {status.SI_NO}
+                                        </span>
+                                      ) : (
+                                        <span className="text-gray-400">-</span>
+                                      )}
+                                    </td>
+                                  </tr>
+                                );
+                              })}
+                            </tbody>
+                          </table>
                         </div>
-                      )}
+                      </div>
+
+                      {/* Request Delivery */}
+                      <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-100 rounded-xl p-5">
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <h4 className="font-semibold text-gray-800 mb-1">
+                              Tanggal Pengiriman Diminta
+                            </h4>
+                            <p className="text-gray-600">
+                              {new Date(
+                                data.RequestDeliveryDate
+                              ).toLocaleDateString("id-ID", {
+                                weekday: "long",
+                                year: "numeric",
+                                month: "long",
+                                day: "numeric",
+                              })}
+                            </p>
+                          </div>
+                          {new Date(data.RequestDeliveryDate) < new Date() && (
+                            <div className="flex items-center gap-2 text-amber-600">
+                              <AlertCircle className="w-5 h-5" />
+                              <span className="text-sm font-medium">
+                                Lewat dari jadwal
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </div>
