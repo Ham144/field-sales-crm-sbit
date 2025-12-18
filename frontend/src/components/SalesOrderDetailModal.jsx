@@ -90,7 +90,7 @@ const SalesOrderDetailModal = ({ selectedSalesOrder }) => {
 
   return (
     <dialog id="SalesOrderDetailModal" className="modal modal-middle">
-      <div className="modal-box w-full max-w-6xl max-h-[90vh] p-0 overflow-hidden bg-white">
+      <div className="modal-box w-full max-w-6xl max-h-[90vh]  overflow-hidden bg-white">
         {/* Header */}
         <div className="sticky top-0 z-10 bg-gradient-to-r from-leaf-green-50 to-emerald-50 border-b border-leaf-green-100 px-6 py-4">
           <div className="flex items-center justify-between">
@@ -121,7 +121,7 @@ const SalesOrderDetailModal = ({ selectedSalesOrder }) => {
         </div>
 
         {isLoadingDetail ? (
-          <div className="flex flex-col items-center justify-center py-20">
+          <div className="flex flex-col items-center justify-center ">
             <div className="loading loading-spinner loading-lg text-leaf-green-500 mb-4"></div>
             <p className="text-gray-600 font-medium">
               Memuat detail sales order...
@@ -224,7 +224,7 @@ const SalesOrderDetailModal = ({ selectedSalesOrder }) => {
             </div>
 
             {/* Content Area */}
-            <div className="p-6 overflow-y-auto max-h-[calc(90vh-200px)]">
+            <div className="p-2 max-h-[40vh] overflow-y-auto ">
               {/* Details Tab */}
               {activeTab === "details" && (
                 <div className="space-y-6">
