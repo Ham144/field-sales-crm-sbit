@@ -60,9 +60,6 @@ const FloatingChat = () => {
       }
       fetchUnfinishedList();
     },
-    onError: () => {
-      toast.error("Flow instance gagal dihapus");
-    },
   });
 
   const handleItemClick = (item) => {
@@ -289,7 +286,7 @@ const FloatingChat = () => {
                                   const confirm = window.confirm(
                                     "Apakah Anda yakin ingin menghapus kunjungan ini?"
                                   );
-                                  if (confirm) handleDeleteKunjungan(item._id);
+                                  if (confirm) handleDeleteKunjungan(item?._id);
                                 }}
                                 type="button"
                                 className="hover:shadow-md"

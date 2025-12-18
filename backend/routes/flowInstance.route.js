@@ -2986,9 +2986,7 @@ router.post("/create-absensi", async (req, res) => {
 
     // Buat flow instance untuk absensi
     const absensiInstance = new FlowInstance({
-      instanceTitle: `Absensi Kunjungan - ${new Date().toLocaleDateString(
-        "id-ID"
-      )} - ${customerDB.Name}`,
+      instanceTitle: `${customerDB.Name} visit`,
       flowTemplate: flowTemplateId,
       requestedBy: req.user,
       requestData: {}, // Kosong karena ini hanya untuk absensi

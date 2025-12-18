@@ -154,6 +154,10 @@ fix 08/12/2025
 [] add: auto save draft kunjungan offline
 [] add: history 3 bulan terakhir minta ambil dari nav (konfirmasi pak jasa)
 
+[x] mod: pendekin judul defaul kunjungan
+[x] mod: SO bisa search by customer.name
+[x] mod: perbaiki display dialog popup detail SO
+
 //berikut format kolom tiap sheet :
 //- account name (fixed)
 //- Customer
