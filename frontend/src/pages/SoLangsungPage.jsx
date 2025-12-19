@@ -45,18 +45,19 @@ const SoLangsungPage = () => {
     enabled: customerSearch.length > 1,
   });
 
-  const { mutate: handleCreateTempSo } = useMutation({
-    mutationKey: ["tempSO"],
-    mutationFn: async () =>
-      await SalesOrderApi.createTempSO({
-        products: salesOrder.products,
-        customerId: salesOrder.customer._id,
-        frontendSession,
-        comment: `${new Date().toLocaleTimeString()} - ${
-          salesOrder.customer.Name
-        }`,
-      }),
-  });
+  const { mutate: handleCreateTempSo, isLoading: isLoadingHandleCreateTempSo } =
+    useMutation({
+      mutationKey: ["tempSO"],
+      mutationFn: async () =>
+        await SalesOrderApi.createTempSO({
+          products: salesOrder.products,
+          customerId: salesOrder.customer._id,
+          frontendSession,
+          comment: `${new Date().toLocaleTimeString()} - ${
+            salesOrder.customer.Name
+          }`,
+        }),
+    });
 
   //states untuk Temp Sales order modal
   const [frontendSession, setFrontendSession] = useState();
@@ -666,20 +667,23 @@ const SoLangsungPage = () => {
                 />
               </div>
 
-              <button
-                onClick={handleRequestSalesOrder}
-                disabled={
-                  !salesOrder.customer?.No ||
-                  salesOrder?.products?.length === 0 ||
-                  isPendingProcessing
-                }
-                className="px-8 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-xl hover:from-indigo-700 hover:to-purple-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2"
-              >
-                {isPendingProcessing && (
-                  <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
-                )}
-                <span>Request Approve</span>
-              </button>
+              {!isPendingProcessing && (
+                <button
+                  onClick={handleRequestSalesOrder}
+                  disabled={
+                    !salesOrder.customer?.No ||
+                    salesOrder?.products?.length === 0 ||
+                    isPendingProcessing ||
+                    isLoadingHandleCreateTempSo
+                  }
+                  className="px-8 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-xl hover:from-indigo-700 hover:to-purple-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2"
+                >
+                  {isPendingProcessing && (
+                    <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
+                  )}
+                  <span>Request Approve</span>
+                </button>
+              )}
             </div>
           </div>
         </div>
