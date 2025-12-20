@@ -86,7 +86,6 @@ export default function ProcessActionOption({ selectedInstance }) {
         {/* Action Buttons */}
         <div className="p-4 space-y-3">
           <button
-            disabled={!isInProgress || !isMyTurn}
             onClick={() =>
               navigate(`/status/fulfillment/${selectedInstance._id}`)
             }
