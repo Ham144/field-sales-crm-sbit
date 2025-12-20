@@ -6,6 +6,7 @@
 import mongoose from "mongoose";
 import { userSchema } from "./FlowInstance.model.js";
 
+//application setting ini satu per organisasi
 const applicationSettingsSchema = new mongoose.Schema({
   org: {
     //_id only
@@ -25,6 +26,13 @@ const applicationSettingsSchema = new mongoose.Schema({
     required: true,
     default: true,
   },
+  whitelistCustomer: [
+    //customer yang bisa dikunjungi berkali kali tanpa aturan
+    {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Customer",
+    },
+  ],
 });
 
 const ApplicationSettings = mongoose.model(

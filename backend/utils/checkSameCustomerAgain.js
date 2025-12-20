@@ -2,7 +2,25 @@ import ApplicationSettings from "../models/ApplicationSettings.model.js";
 import FlowInstance from "../models/FlowInstance.model.js";
 
 const checkSameCustomerAgain = async ({ customerNo, org, req }) => {
-  const applicationSetting = await ApplicationSettings.findOne({ org });
+  const applicationSetting = await ApplicationSettings.aggregate([
+    {
+      $match: {
+        org: org,
+      },
+    },
+    {
+      $unwind: "$whitelistCustomer",
+    },
+    {
+      $match: {
+        "whitelistCustomer.No": { $ne: customerNo },
+      },
+    },
+  ]);
+
+  if (applicationSetting.length > 0) {
+    return false;
+  }
 
   const days = applicationSetting?.days ?? 7;
 

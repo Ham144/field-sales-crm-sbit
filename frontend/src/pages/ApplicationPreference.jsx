@@ -1,15 +1,28 @@
 import ApplicationSettingsApi from "@/api/applicationSettingApi";
 import PengelolaSideBarMenu from "@/components/PengelolasSideBarMenu";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Settings2, Save } from "lucide-react";
+import {
+  Settings2,
+  Save,
+  Users,
+  Target,
+  Shield,
+  MapPin,
+  RefreshCw,
+  CheckCircle,
+} from "lucide-react";
 import { toast } from "sonner";
+
 import { useState } from "react";
 import { getAllAccount } from "@/api/authApi";
+import CustomerApi from "@/api/CustomerApi";
 
 const ApplicationPreference = () => {
   const queryClient = useQueryClient();
   const [days, setDays] = useState("");
   const [isDirty, setIsDirty] = useState(false);
+  const [isCustomerAroundSectionShow, setIsCustomerAroundSectionShow] =
+    useState(false);
 
   //SMD management email target
   const [smdManagementSearchKey, setSmdManagementSearchKey] = useState("");
@@ -28,21 +41,31 @@ const ApplicationPreference = () => {
     },
   });
 
-  // const {} = useMutation({
-  //   mutationKey: [''],
-  //   mutationFn: async () => {
-  //      const res = await
-  //   }
-  // })
+  const [customerWhiteListKey, setCustomerWhiteListKey] = useState("");
+  const [selectedCustomerWhiteListed, setSelectedCustomerWhitelistd] = useState(
+    []
+  );
+  const { data: customers } = useQuery({
+    queryKey: ["customers", customerWhiteListKey],
+    queryFn: async () => {
+      const res = await CustomerApi.getAllCustomer(customerWhiteListKey);
+      return res;
+    },
+  });
 
   // ambil data
-  const { data: applicationSettingsData } = useQuery({
+  useQuery({
     queryKey: ["applicationSetting", "full"],
     queryFn: async () => {
       const res = await ApplicationSettingsApi.get();
-      setDays(res?.data?.days);
-      // Set selected users untuk SMDManagement dari data yang sudah tersimpan
-      setSelectedUserForEmailTarget(res?.data?.SMDManagement || []);
+      if (res?.data) {
+        setDays(res.data.days);
+        setSelectedUserForEmailTarget(res.data.SMDManagement || []);
+        setIsCustomerAroundSectionShow(
+          res.data.isCustomerAroundSectionShow || false
+        );
+        setSelectedCustomerWhitelistd(res.data.whitelistCustomer || []);
+      }
       return res;
     },
   });
@@ -105,236 +128,421 @@ const ApplicationPreference = () => {
     updateSetting({
       days: daysNumber,
       SMDManagement: selectedUserForEmailTarget,
+      isCustomerAroundSectionShow: isCustomerAroundSectionShow,
+      selectedCustomerWhiteListed: selectedCustomerWhiteListed,
     });
   };
 
   return (
     <PengelolaSideBarMenu>
-      <div className="mx-auto p-6 lg:p-8 min-h-screen bg-white">
+      <div className="min-h-screen bg-gradient-to-br from-gray-50 to-white p-4 md:p-6 lg:p-8">
         {/* Header Section */}
-        <div className="mb-8 pb-6 border-b border-gray-200">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center">
-              <Settings2 className="w-6 h-6 text-white" />
+        <div className="mb-8">
+          <div className="flex items-center gap-4 mb-3">
+            <div className="p-3 bg-gradient-to-br from-blue-600 to-blue-700 rounded-xl shadow-lg">
+              <Settings2 className="w-7 h-7 text-white" />
             </div>
             <div>
-              <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
-                Application Preference
-                <span className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded-full font-medium">
-                  beta
-                </span>
-              </h1>
-              <p className="text-gray-600 text-sm mt-1">
-                Kelola pengaturan aplikasi dan preferensi sistem
+              <div className="flex items-center gap-3">
+                <h1 className="text-2xl md:text-3xl font-bold text-gray-900">
+                  Application Preference (per organization)
+                </h1>
+              </div>
+              <p className="text-gray-600 mt-2">
+                Kelola pengaturan sistem dan preferensi aplikasi
               </p>
             </div>
           </div>
         </div>
-        {/* Settings Content */}
-        <div className="w-full space-y-8 grid grid-cols-2 gap-x-2 gap-y-4">
-          <div className="flex flex-col">
-            {/* Days Setting */}
-            <div className="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
-              <div className="flex items-start gap-4">
-                <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center flex-shrink-0 mt-1">
-                  <span className="text-blue-600 font-semibold text-sm">1</span>
+
+        {/* Settings Grid */}
+        <div className="grid lg:grid-cols-2 gap-6 mb-8">
+          {/* Days Interval Setting */}
+          <div className="bg-white rounded-xl border border-blue-100 shadow-sm hover:shadow-md transition-shadow duration-300">
+            <div className="p-6">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="w-10 h-10 bg-gradient-to-br from-blue-100 to-blue-50 rounded-lg flex items-center justify-center">
+                  <RefreshCw className="w-5 h-5 text-blue-600" />
                 </div>
-                <div className="flex-1">
-                  <label className="block text-sm font-semibold text-gray-900 mb-3">
+                <div>
+                  <h3 className="text-lg font-semibold text-gray-900">
                     Interval Hari Kunjungan
-                  </label>
-                  <input
-                    type="number"
-                    min="1"
-                    value={days}
-                    onChange={handleDaysChange}
-                    placeholder="Masukkan jumlah hari"
-                    className="w-full max-w-xs px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
-                  />
-                  <p className="text-sm text-gray-600 mt-3 leading-relaxed">
+                  </h3>
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <input
+                  type="number"
+                  min="1"
+                  value={days}
+                  onChange={handleDaysChange}
+                  placeholder="Contoh: 28"
+                  className="w-full max-w-xs px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+                />
+
+                <div className="p-4 bg-gradient-to-r from-blue-50 to-gray-50 rounded-lg border border-blue-100">
+                  <p className="text-sm text-gray-700 leading-relaxed">
                     Menentukan interval hari untuk kunjungan pada customer yang
                     sama oleh satu akun.
-                    <span className="font-medium text-gray-700">
-                      {" "}
-                      Contoh: 28 hari
-                    </span>{" "}
-                    berarti user A tidak dapat mengunjungi toko R lagi dalam 28
-                    hari ke depan, namun user B masih dapat mengunjunginya.
+                    <span className="font-medium text-blue-700 block mt-2">
+                      Contoh: 28 hari berarti user A tidak dapat mengunjungi
+                      toko R lagi dalam 28 hari ke depan, namun user B masih
+                      dapat mengunjunginya.
+                    </span>
                   </p>
                 </div>
               </div>
             </div>
+          </div>
 
-            {/* Email Target Setting */}
-            <div className="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
-              <div className="flex items-start gap-4">
-                <div className="w-8 h-8 bg-green-100 rounded-lg flex items-center justify-center flex-shrink-0 mt-1">
-                  <span className="text-green-600 font-semibold text-sm">
-                    2
-                  </span>
+          {/* Email Target Setting */}
+          <div className="bg-white rounded-xl border border-blue-100 shadow-sm hover:shadow-md transition-shadow duration-300">
+            <div className="p-6">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="w-10 h-10 bg-gradient-to-br from-blue-100 to-blue-50 rounded-lg flex items-center justify-center">
+                  <Target className="w-5 h-5 text-blue-600" />
                 </div>
-                <div className="flex-1">
-                  <label className="block text-sm font-semibold text-gray-900 mb-3">
-                    Target Email untuk Ringkasan Harian
-                  </label>
+                <div>
+                  <h3 className="text-lg font-semibold text-gray-900">
+                    Target Email Ringkasan Harian
+                  </h3>
+                  <p className="text-sm text-gray-500 mt-1">
+                    Pilih user yang akan menerima email laporan harian
+                  </p>
+                </div>
+              </div>
 
-                  <input
-                    type="text"
-                    placeholder="Cari username..."
-                    className="w-full max-w-md px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 mb-4"
-                    onChange={(e) => setSmdManagementSearchKey(e.target.value)}
-                  />
+              <div className="space-y-4">
+                <input
+                  type="text"
+                  placeholder="Cari username..."
+                  value={smdManagementSearchKey}
+                  onChange={(e) => setSmdManagementSearchKey(e.target.value)}
+                  className="w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+                />
 
-                  {/* User List */}
-                  <div className="border border-gray-200 rounded-lg max-h-60 overflow-y-auto">
-                    {userList?.data?.length > 0 ? (
-                      <div className="divide-y divide-gray-100">
-                        {userList?.data
-                          .filter((w) =>
-                            w.username
-                              .toLowerCase()
-                              .includes(smdManagementSearchKey.toLowerCase())
-                          )
-                          .map((user) => (
-                            <label
-                              key={user?.No}
-                              className="flex items-center gap-3 p-3 hover:bg-gray-50 cursor-pointer transition-colors"
-                            >
-                              <input
-                                type="checkbox"
-                                checked={selectedUserForEmailTarget.some(
-                                  (selected) => selected._id === user._id
-                                )}
-                                onChange={() => handleSelectUser(user)}
-                                className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
-                              />
-                              <div className="flex-1 min-w-0">
-                                <span className="font-medium text-gray-900 block">
-                                  {user?.username}
-                                </span>
-                                <span className="text-sm text-gray-500 block">
-                                  {user?.email}
-                                </span>
-                              </div>
-                            </label>
-                          ))}
-                      </div>
-                    ) : (
-                      <div className="p-4 text-center text-gray-500">
-                        Tidak ada user ditemukan
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Selected Users */}
-                  {selectedUserForEmailTarget.length > 0 && (
-                    <div className="mt-6">
-                      <label className="block text-sm font-semibold text-gray-900 mb-3">
-                        User Terpilih ({selectedUserForEmailTarget.length})
-                      </label>
-                      <div className="flex flex-wrap gap-2">
-                        {selectedUserForEmailTarget.map((user) => (
+                {/* User List */}
+                <div className="border border-gray-200 rounded-lg overflow-hidden max-h-60">
+                  {userList?.data?.length > 0 ? (
+                    <div className="divide-y divide-gray-100">
+                      {userList.data
+                        .filter((w) =>
+                          w.username
+                            .toLowerCase()
+                            .includes(smdManagementSearchKey.toLowerCase())
+                        )
+                        .map((user) => (
                           <div
-                            key={user._id}
-                            className="inline-flex items-center gap-2 bg-blue-100 text-blue-800 px-3 py-1.5 rounded-full text-sm font-medium"
+                            key={user.No}
+                            className="p-3 hover:bg-blue-50 transition-colors cursor-pointer"
+                            onClick={() => handleSelectUser(user)}
                           >
-                            {user.username}
-                            <button
-                              type="button"
-                              onClick={() => handleSelectUser(user)}
-                              className="w-4 h-4 rounded-full hover:bg-blue-200 transition-colors flex items-center justify-center"
-                            >
-                              ×
-                            </button>
+                            <div className="flex items-center gap-3">
+                              <div
+                                className={`w-5 h-5 rounded border flex items-center justify-center ${
+                                  selectedUserForEmailTarget.some(
+                                    (selected) => selected._id === user._id
+                                  )
+                                    ? "bg-blue-600 border-blue-600"
+                                    : "border-gray-300"
+                                }`}
+                              >
+                                {selectedUserForEmailTarget.some(
+                                  (selected) => selected._id === user._id
+                                ) && (
+                                  <CheckCircle className="w-3 h-3 text-white" />
+                                )}
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <p className="font-medium text-gray-900 truncate">
+                                  {user.username}
+                                </p>
+                                <p className="text-sm text-gray-500 truncate">
+                                  {user.email}
+                                </p>
+                              </div>
+                            </div>
                           </div>
                         ))}
+                    </div>
+                  ) : (
+                    <div className="p-6 text-center">
+                      <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                        <Users className="w-6 h-6 text-gray-400" />
                       </div>
+                      <p className="text-gray-500">Tidak ada user ditemukan</p>
                     </div>
                   )}
                 </div>
+
+                {/* Selected Users */}
+                {selectedUserForEmailTarget.length > 0 && (
+                  <div>
+                    <h4 className="text-sm font-medium text-gray-900 mb-2">
+                      Dipilih ({selectedUserForEmailTarget.length})
+                    </h4>
+                    <div className="flex flex-wrap gap-2">
+                      {selectedUserForEmailTarget.map((user) => (
+                        <div
+                          key={user._id}
+                          className="inline-flex items-center gap-2 px-3 py-1.5 bg-gradient-to-r from-blue-100 to-blue-50 text-blue-800 rounded-lg text-sm font-medium border border-blue-200"
+                        >
+                          {user.username}
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleSelectUser(user);
+                            }}
+                            className="w-4 h-4 rounded hover:bg-blue-200 transition-colors flex items-center justify-center"
+                          >
+                            ×
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
-            {/* Action Buttons */}
-            <div className="flex gap-3 pt-4 border-t border-gray-200">
-              <button
-                onClick={handleSave}
-                disabled={!isDirty || isPending}
-                className={`px-6 py-2.5 rounded-lg font-medium transition-colors ${
-                  !isDirty || isPending
-                    ? "bg-gray-300 text-gray-500 cursor-not-allowed"
-                    : "bg-blue-600 text-white hover:bg-blue-700"
-                }`}
-              >
-                {isPending ? (
-                  <span className="flex items-center gap-2">
-                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                    Menyimpan...
-                  </span>
-                ) : (
-                  <span className="flex items-center gap-2">
-                    <Save className="w-4 h-4" />
-                    Simpan Perubahan
-                  </span>
-                )}
-              </button>
+          </div>
 
-              {isDirty && (
-                <button
-                  onClick={() => {
-                    setDays(
-                      applicationSettingsData?.data?.days?.toString() ?? ""
-                    );
-                    setSelectedUserForEmailTarget(
-                      applicationSettingsData?.data?.SMDManagement || []
-                    );
-                    setIsDirty(false);
-                  }}
-                  className="px-6 py-2.5 border border-gray-300 text-gray-700 rounded-lg font-medium hover:bg-gray-50 transition-colors"
-                >
-                  Batalkan
-                </button>
-              )}
+          {/* Customer Whitelist */}
+          <div className="bg-white rounded-xl border border-blue-100 shadow-sm hover:shadow-md transition-shadow duration-300">
+            <div className="p-6">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="w-10 h-10 bg-gradient-to-br from-blue-100 to-blue-50 rounded-lg flex items-center justify-center">
+                  <Shield className="w-5 h-5 text-blue-600" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-semibold text-gray-900">
+                    Customer Whitelist
+                  </h3>
+                  <p className="text-sm text-gray-500 mt-1">
+                    Customer yang bebas dari rule pencegahan kunjungan
+                  </p>
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <input
+                  type="text"
+                  placeholder="Cari customer..."
+                  value={customerWhiteListKey}
+                  onChange={(e) => setCustomerWhiteListKey(e.target.value)}
+                  className="w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+                />
+
+                {/* Customer List */}
+                <div className="border border-gray-200 rounded-lg overflow-hidden max-h-60">
+                  {customers?.data?.length > 0 ? (
+                    <div className="divide-y divide-gray-100">
+                      {customers.data.map((customer) => (
+                        <div
+                          key={customer.No}
+                          className="p-3 hover:bg-blue-50 transition-colors cursor-pointer"
+                          onClick={() => {
+                            setSelectedCustomerWhitelistd((prev) => {
+                              if (
+                                prev.some(
+                                  (selected) => selected._id === customer._id
+                                )
+                              ) {
+                                return prev.filter(
+                                  (user) => user._id !== customer._id
+                                );
+                              } else {
+                                return [...prev, customer];
+                              }
+                            });
+                          }}
+                        >
+                          <div className="flex items-center gap-3">
+                            <div
+                              className={`w-5 h-5 rounded border flex items-center justify-center ${
+                                selectedCustomerWhiteListed.some(
+                                  (selected) => selected._id === customer._id
+                                )
+                                  ? "bg-blue-600 border-blue-600"
+                                  : "border-gray-300"
+                              }`}
+                            >
+                              {selectedCustomerWhiteListed.some(
+                                (selected) => selected._id === customer._id
+                              ) && (
+                                <CheckCircle className="w-3 h-3 text-white" />
+                              )}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <p className="font-medium text-gray-900 truncate">
+                                {customer.Name}
+                              </p>
+                              <p className="text-sm text-gray-500 truncate">
+                                Kode: {customer.No}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="p-6 text-center">
+                      <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                        <Users className="w-6 h-6 text-gray-400" />
+                      </div>
+                      <p className="text-gray-500">
+                        Tidak ada customer ditemukan
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                {/* Selected Customers */}
+                {selectedCustomerWhiteListed.length > 0 && (
+                  <div>
+                    <h4 className="text-sm font-medium text-gray-900 mb-2">
+                      Whitelisted ({selectedCustomerWhiteListed.length})
+                    </h4>
+                    <div className="flex flex-wrap gap-2">
+                      {selectedCustomerWhiteListed.map((customer) => (
+                        <div
+                          key={customer._id}
+                          className="inline-flex items-center gap-2 px-3 py-1.5 bg-gradient-to-r from-green-100 to-green-50 text-green-800 rounded-lg text-sm font-medium border border-green-200"
+                        >
+                          {customer.Name}
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelectedCustomerWhitelistd((prev) =>
+                                prev.filter((user) => user._id !== customer._id)
+                              );
+                            }}
+                            className="w-4 h-4 rounded hover:bg-green-200 transition-colors flex items-center justify-center"
+                          >
+                            ×
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
-          {/* right side */}
-          <div className="flex flex-col">
-            {/* Feature Toggle */}
-            <div className="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
-              <div className="flex items-start gap-4">
-                <div className="w-8 h-8 bg-purple-100 rounded-lg flex items-center justify-center flex-shrink-0 mt-1">
-                  <span className="text-purple-600 font-semibold text-sm">
-                    3
-                  </span>
+
+          {/* Feature Toggle */}
+          <div className="bg-white rounded-xl border border-blue-100 shadow-sm hover:shadow-md transition-shadow duration-300">
+            <div className="p-6">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="w-10 h-10 bg-gradient-to-br from-blue-100 to-blue-50 rounded-lg flex items-center justify-center">
+                  <MapPin className="w-5 h-5 text-blue-600" />
                 </div>
                 <div className="flex-1">
-                  <label className="flex items-center justify-between cursor-pointer group">
+                  <div className="flex items-center justify-between">
                     <div>
-                      <span className="block text-sm font-semibold text-gray-900 mb-1">
-                        Fitur Customer di Sekitar
-                      </span>
-                      <span className="text-sm text-gray-600">
-                        Tampilkan fitur pencarian customer berdasarkan lokasi
-                        terdekat (fitur berada di Home)
-                      </span>
+                      <h3 className="text-lg font-semibold text-gray-900">
+                        Fitur Customer Terdekat
+                      </h3>
+                      <p className="text-sm text-gray-500 mt-1">
+                        Tampilkan pencarian customer berdasarkan lokasi
+                      </p>
                     </div>
-                    <input
-                      onChange={(e) =>
-                        updateSetting({
-                          isCustomerAroundSectionShow: e.target.checked,
-                        })
-                      }
-                      type="checkbox"
-                      checked={
-                        applicationSettingsData?.data
-                          ?.isCustomerAroundSectionShow
-                      }
-                      className="w-11 h-6 bg-gray-200 peer checked:bg-blue-600 rounded-full transition-colors relative"
-                    />
-                  </label>
+                    <div className="relative">
+                      <input
+                        type="checkbox"
+                        checked={isCustomerAroundSectionShow}
+                        onChange={(e) =>
+                          setIsCustomerAroundSectionShow(e.target.checked)
+                        }
+                        className="sr-only"
+                        id="customerAroundToggle"
+                      />
+                      <label
+                        htmlFor="customerAroundToggle"
+                        className={`block w-14 h-7 rounded-full cursor-pointer transition-colors duration-300 ${
+                          isCustomerAroundSectionShow
+                            ? "bg-blue-600"
+                            : "bg-gray-300"
+                        }`}
+                      >
+                        <span
+                          className={`absolute top-1 left-1 w-5 h-5 bg-white rounded-full transition-transform duration-300 ${
+                            isCustomerAroundSectionShow ? "translate-x-7" : ""
+                          }`}
+                        ></span>
+                      </label>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 p-3 bg-gray-50 rounded-lg">
+                    <p className="text-sm text-gray-600">
+                      Fitur ini akan menampilkan customer di sekitar lokasi user
+                      pada halaman Home
+                    </p>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
+        </div>
+
+        {/* Action Buttons */}
+        <div className="pt-6 border-t border-gray-200">
+          <div className="flex flex-col sm:flex-row gap-3">
+            <button
+              onClick={handleSave}
+              disabled={isPending || !isDirty}
+              className={`flex items-center justify-center gap-2 px-6 py-3.5 rounded-lg font-medium transition-all duration-300 ${
+                isPending || !isDirty
+                  ? "bg-gradient-to-r from-gray-400 to-gray-500 text-white cursor-not-allowed"
+                  : "bg-gradient-to-r from-blue-600 to-blue-700 text-white hover:from-blue-700 hover:to-blue-800 hover:shadow-lg"
+              }`}
+            >
+              {isPending ? (
+                <>
+                  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  Menyimpan...
+                </>
+              ) : (
+                <>
+                  <Save className="w-5 h-5" />
+                  Simpan Perubahan
+                </>
+              )}
+            </button>
+
+            {isDirty && (
+              <button
+                onClick={() => {
+                  setDays(
+                    applicationSettingsData?.data?.days?.toString() ?? ""
+                  );
+                  setSelectedUserForEmailTarget(
+                    applicationSettingsData?.data?.SMDManagement || []
+                  );
+                  setSelectedCustomerWhitelistd([]);
+                  setIsDirty(false);
+                }}
+                className="px-6 py-3.5 border-2 border-gray-300 text-gray-700 rounded-lg font-medium hover:bg-gray-50 hover:border-gray-400 transition-colors"
+              >
+                Reset Perubahan
+              </button>
+            )}
+          </div>
+
+          {/* Status Indicator */}
+          {isDirty && (
+            <div className="mt-4 p-3 bg-gradient-to-r from-yellow-50 to-yellow-25 border border-yellow-200 rounded-lg">
+              <div className="flex items-center gap-2">
+                <div className="w-2 h-2 bg-yellow-500 rounded-full animate-pulse"></div>
+                <p className="text-sm text-yellow-800 font-medium">
+                  Ada perubahan yang belum disimpan
+                </p>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </PengelolaSideBarMenu>

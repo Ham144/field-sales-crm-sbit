@@ -158,6 +158,8 @@ fix 08/12/2025
 [x] mod: SO bisa search by customer.name
 [x] mod: perbaiki display dialog popup detail SO
 
+[x] add: fitur whitelist customer untuk pengecualian rule kunjungan (temukan di organizatio setting > app preference > white list customer)
+
 //berikut format kolom tiap sheet :
 //- account name (fixed)
 //- Customer

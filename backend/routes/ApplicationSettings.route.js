@@ -4,7 +4,12 @@ import ApplicationSettings from "../models/ApplicationSettings.model.js";
 const router = Router();
 
 router.put("/updateSetting", async (req, res) => {
-  const { days, SMDManagement, isCustomerAroundSectionShow } = req.body;
+  const {
+    days,
+    SMDManagement,
+    isCustomerAroundSectionShow,
+    selectedCustomerWhiteListed,
+  } = req.body;
 
   try {
     let applicationSetting = await ApplicationSettings.findOne({
@@ -28,10 +33,14 @@ router.put("/updateSetting", async (req, res) => {
       applicationSetting.SMDManagement = SMDManagement;
     }
 
-    if(typeof isCustomerAroundSectionShow === "boolean") {
-      applicationSetting.isCustomerAroundSectionShow = isCustomerAroundSectionShow;
+    if (typeof isCustomerAroundSectionShow === "boolean") {
+      applicationSetting.isCustomerAroundSectionShow =
+        isCustomerAroundSectionShow;
     }
-    
+    if (typeof selectedCustomerWhiteListed === "object") {
+      applicationSetting.whitelistCustomer = selectedCustomerWhiteListed;
+    }
+
     await applicationSetting.save();
     return res.status(200).json({ message: "Setting berhasil diupdate" });
   } catch (error) {
@@ -45,7 +54,7 @@ router.put("/updateSetting", async (req, res) => {
 router.get("/", async (req, res) => {
   let applicationSetting = await ApplicationSettings.findOne({
     org: req.user.org,
-  });
+  }).populate("whitelistCustomer");
 
   if (!applicationSetting) {
     //initialize

@@ -20,6 +20,7 @@ export default function ProcessActionOption({ selectedInstance }) {
       document.getElementById("modalprocessaction")?.close();
       document.getElementById("deleteconfirm")?.close();
       queryClient.invalidateQueries(["flowInstance"]);
+      navigate("/kunjungan");
     },
     onError: () => {
       toast.error("Flow instance gagal dihapus");

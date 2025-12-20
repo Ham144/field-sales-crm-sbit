@@ -14,8 +14,10 @@ const CustomerApi = {
       throw error.response?.data || error;
     }
   },
-  getAllCustomer: async () => {
-    const res = await axiosInstance.get(`/api/customer/list`);
+  getAllCustomer: async (searchKey) => {
+    const params = new URLSearchParams();
+    if (searchKey) params.append("searchKey", searchKey);
+    const res = await axiosInstance.get(`/api/customer/list`, { params });
     return res.data;
   },
   externalGetAllCustomers: async (searchKey, page = 1, limit = 10) => {
