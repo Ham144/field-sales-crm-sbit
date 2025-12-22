@@ -70,6 +70,7 @@ const Home = () => {
     searchKey: "",
     selectedUsers: [],
     selectedVendor: null,
+    requestDate: null,
   });
 
   const { data: orgList } = useQuery({
@@ -961,7 +962,7 @@ const Home = () => {
               </div>
 
               {/* Filter & Organization Row */}
-              <div className="grid grid-cols-1 md:grid-cols-2 max-md:grid-cols-1 gap-2">
+              <div className="grid grid-cols-1 md:grid-cols-3 max-md:grid-cols-1 gap-2">
                 <select
                   className="flex-1 px-4 py-3 bg-white border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                   onChange={(e) =>
@@ -974,7 +975,7 @@ const Home = () => {
                   <option value="putOrder">Ada Put Order</option>
                 </select>
                 <select
-                  className="flex-1 px-4 py-3 bg-white border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  className="flex-1 px-4  py-3 bg-white border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                   onChange={(e) =>
                     setMyTaskfilter((prev) => ({
                       ...prev,
@@ -990,6 +991,22 @@ const Home = () => {
                     </option>
                   ))}
                 </select>
+
+                {/* Tanggal Request */}
+                <div className="form-control w-full h-full">
+                  <input
+                    type="date"
+                    name="requestDate"
+                    value={myTaskfilter?.requestDate}
+                    onChange={(e) =>
+                      setMyTaskfilter((prev) => ({
+                        ...prev,
+                        requestDate: e.target.value,
+                      }))
+                    }
+                    className="input py-7 input-sm w-full bg-white"
+                  />
+                </div>
               </div>
             </div>
 

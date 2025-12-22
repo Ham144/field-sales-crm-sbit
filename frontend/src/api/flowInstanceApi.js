@@ -203,6 +203,7 @@ const flowInstanceApi = {
       params.set("selectedUsersString", filter.selectedUsersString);
     if (filter.selectedVendor)
       params.set("selectedVendor", filter.selectedVendor);
+    if (filter?.requestDate) params.set("requestDate", filter.requestDate);
 
     const res = await axiosInstance.get(`/api/flowInstance/my-tasks`, {
       params,

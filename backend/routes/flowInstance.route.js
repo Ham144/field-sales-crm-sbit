@@ -1575,7 +1575,8 @@ router.delete("/delete/:instanceId", async (req, res) => {
 router.get("/my-tasks", async (req, res) => {
   const userId = req.user._id;
   const orgId = req.user.org;
-  const { searchKey, only, selectedVendor, selectedUsersString } = req.query;
+  const { searchKey, only, selectedVendor, selectedUsersString, requestDate } =
+    req.query;
 
   if (!userId || !orgId) {
     return res.status(400).json({ message: "User or organization not found" });
@@ -1588,6 +1589,17 @@ router.get("/my-tasks", async (req, res) => {
       org: String(orgId),
       isRequestFinished: true,
     };
+
+    if (requestDate) {
+      console.log(requestDate);
+      const start = new Date(requestDate);
+      start.setHours(0, 0, 0, 0);
+
+      const end = new Date(requestDate);
+      end.setHours(23, 59, 59, 999);
+
+      matchQuery.createdAt = { $gte: start, $lte: end };
+    }
 
     // Add search filter if searchKey is provided
     if (searchKey && searchKey.trim() !== "") {
@@ -2798,7 +2810,7 @@ router.post("/create-absensi", async (req, res) => {
 
     if (
       await checkSameCustomerAgain({
-        customerNo: customer,
+        customerId: customer,
         org: req.user.org,
         req,
       })

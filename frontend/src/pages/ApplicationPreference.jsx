@@ -493,11 +493,7 @@ const ApplicationPreference = () => {
           <div className="flex flex-col sm:flex-row gap-3">
             <button
               onClick={handleSave}
-              className={`flex items-center justify-center gap-2 px-6 py-3.5 rounded-lg font-medium transition-all duration-300 ${
-                isPending || !isDirty
-                  ? "bg-gradient-to-r from-gray-400 to-gray-500 text-white cursor-not-allowed"
-                  : "bg-gradient-to-r from-blue-600 to-blue-700 text-white hover:from-blue-700 hover:to-blue-800 hover:shadow-lg"
-              }`}
+              className={`flex items-center justify-center gap-2 px-6 py-3.5 rounded-lg font-medium transition-all duration-300 `}
             >
               {isPending ? (
                 <>

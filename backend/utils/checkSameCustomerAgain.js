@@ -1,40 +1,48 @@
 import ApplicationSettings from "../models/ApplicationSettings.model.js";
 import FlowInstance from "../models/FlowInstance.model.js";
 
-const checkSameCustomerAgain = async ({ customerNo, org, req }) => {
-  const applicationSetting = await ApplicationSettings.aggregate([
-    {
-      $match: {
-        org: org,
-      },
-    },
-    {
-      $unwind: "$whitelistCustomer",
-    },
-    {
-      $match: {
-        "whitelistCustomer.No": { $ne: customerNo },
-      },
-    },
-  ]);
+const checkSameCustomerAgain = async ({ customerId, org, req }) => {
+  let applicationSetting = await ApplicationSettings.findOne({ org }).populate(
+    "whitelistCustomer"
+  );
 
-  if (applicationSetting.length > 0) {
+  // ⬇️ JIKA BELUM ADA, CREATE SEKALI SAJA
+  if (!applicationSetting) {
+    applicationSetting = await ApplicationSettings.findOneAndUpdate(
+      { org },
+      {
+        $setOnInsert: {
+          days: 7,
+          SMDManagement: [],
+          isCustomerAroundSectionShow: true,
+          whitelistCustomer: [],
+        },
+      },
+      { upsert: true, new: true }
+    );
+  }
+
+  // ✅ whitelist check
+  const isWhitelisted = applicationSetting.whitelistCustomer.some((customer) =>
+    customer._id.equals(customerId)
+  );
+
+  if (isWhitelisted) {
     return false;
   }
 
-  const days = applicationSetting?.days ?? 7;
+  const days = applicationSetting.days ?? 7;
 
-  // cari apakah ada flow instance dalam rentang 28 hari terakhir
   const flowInstance = await FlowInstance.findOne({
-    customer: customerNo,
+    customer: customerId,
     createdAt: {
       $gte: new Date(Date.now() - days * 24 * 60 * 60 * 1000),
     },
-    org: org,
-    "requestedBy._id": String(req.user._id),
+    org,
+    "requestedBy._id": req.user._id,
   });
 
-  return !!flowInstance; // true jika ditemukan, false jika tidak
+  return !!flowInstance;
 };
 
 export default checkSameCustomerAgain;
