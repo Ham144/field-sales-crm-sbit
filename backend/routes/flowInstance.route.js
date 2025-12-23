@@ -248,6 +248,7 @@ router.put("/edit/:instanceId", async (req, res) => {
       overallStatus,
       requestData,
       clockOutData,
+      faceClockIn,
       forceFinished,
     } = req.body;
 
@@ -360,6 +361,7 @@ router.put("/edit/:instanceId", async (req, res) => {
       faceClockOut,
       noteClockOut,
       isInside,
+      faceClockIn,
     };
 
     // Update hanya field yang tidak undefined
@@ -598,6 +600,37 @@ router.put("/edit/:instanceId", async (req, res) => {
     return res
       .status(500)
       .json({ message: "Internal Server Error", error: error.message });
+  }
+});
+
+router.patch("/background/update-image/:instanceId", async (req, res) => {
+  const { instanceId } = req.params;
+  const { faceClockIn, faceClockOut } = req.body;
+
+  try {
+    const updateFields = {};
+
+    if (faceClockIn !== undefined) {
+      updateFields.faceClockIn = faceClockIn;
+    }
+
+    if (faceClockOut !== undefined) {
+      updateFields.faceClockOut = faceClockOut;
+    }
+
+    if (Object.keys(updateFields).length === 0) {
+      return res.status(400).json({ message: "No fields to update" });
+    }
+
+    await FlowInstance.updateOne({ _id: instanceId }, { $set: updateFields });
+
+    return res.json({ message: "url updated" });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({
+      message: "Internal Server Error",
+      error: error.message,
+    });
   }
 });
 
@@ -1810,6 +1843,7 @@ router.get("/my-tasks", async (req, res) => {
               isPending: true,
               searchKey: searchKey,
               extDoc: excDocSelectedUsersComma,
+              requestDate: requestDate,
             },
           }
         );
@@ -2821,13 +2855,7 @@ router.post("/create-absensi", async (req, res) => {
     }
 
     // Validasi data yang diperlukan
-    if (
-      !flowTemplateId ||
-      !customer ||
-      !coordsClockIn ||
-      !timeClockIn ||
-      !faceClockIn
-    ) {
+    if (!flowTemplateId || !customer || !coordsClockIn || !timeClockIn) {
       return res.status(400).json({
         success: false,
         message:

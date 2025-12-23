@@ -44,6 +44,7 @@ const flowInstanceApi = {
     instanceId,
     instanceTitle,
     overallStatus,
+    faceClockIn,
     requestData,
     clockOutData,
     forceFinished,
@@ -56,6 +57,7 @@ const flowInstanceApi = {
         requestData,
         clockOutData,
         forceFinished,
+        faceClockIn,
       }
     );
     return res.data;

@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useParams, useSearchParams } from "react-router-dom";
-import { useCoordinate, useResponseCollector } from "@/store";
+import { useCoordinate, useResponseCollector, useUploadPhoto } from "@/store";
 import flowInstanceApi from "@/api/flowInstanceApi";
 import flowApi from "@/api/flowApi";
 import PreviewFlow from "@/components/PreviewFlow";
@@ -28,6 +28,8 @@ export default function RequestStartCreatePage() {
     setInstanceTitle,
     setCustomer,
   } = useResponseCollector();
+
+  const { url } = useUploadPhoto();
 
   // TEMPLATE
   const {
@@ -104,6 +106,7 @@ export default function RequestStartCreatePage() {
         overallStatus,
         requestData,
         clockOutData,
+        faceClockIn: url,
         forceFinished,
       });
       return res;

@@ -35,6 +35,15 @@ export const useEditor = create((set) => {
   };
 });
 
+export const useUploadPhoto = create((set) => ({
+  isUploading: false,
+  setIsUploading: (isUploading) => set({ isUploading }),
+  url: "",
+  setUrl: (url) => set({ url }),
+  uploadError: null,
+  setUploadError: (error) => set({ uploadError: error }),
+}));
+
 export const useResponseCollector = create((set) => ({
   instanceTitle: "",
   overallStatus: "in-progress",

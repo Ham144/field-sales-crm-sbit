@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { useCoordinate } from "@/store";
+import { useCoordinate, useUploadPhoto } from "@/store";
 import axiosInstance from "@/api/axiosInstance";
 import FileApi from "@/api/fileApi";
 import flowInstanceApi from "@/api/flowInstanceApi";
@@ -30,6 +30,8 @@ const AbsensiPage = () => {
   //bawaan dari home
   const [searchParams] = useSearchParams();
   const customer = searchParams.get("customer");
+
+  const { setIsUploading, url, setUrl } = useUploadPhoto();
 
   // State untuk absensi
   const [selectedCustomer, setSelectedCustomer] = useState(null);
@@ -68,6 +70,7 @@ const AbsensiPage = () => {
   });
 
   // Mutation untuk menyimpan absensi
+  const [instanceId, setInstanceId] = useState("");
   const { mutateAsync: saveAbsensi, isPending: isSaving } = useMutation({
     mutationFn: async (absensiData) => {
       return await flowInstanceApi.createAbsensi(absensiData);
@@ -80,6 +83,7 @@ const AbsensiPage = () => {
           "?continue=true&instance=" +
           res?.data?.instanceId
       );
+      setInstanceId(res.data.instanceId);
     },
     onError: (err) => {
       toast.error(err?.response?.data?.message || "Gagal menyimpan absensi");
@@ -105,35 +109,20 @@ const AbsensiPage = () => {
       return;
     }
 
-    let uploadRes = null;
     try {
-      // Upload foto
-      const formData = new FormData();
-      formData.append("file", facePhoto);
-      formData.append("tipe", "faceClockIn");
-
-      uploadRes = await FileApi.uploadImage(formData);
-
       // Save absensi data
       await saveAbsensi({
         flowTemplateId,
         customer: selectedCustomer._id,
         coordsClockIn: userPos,
         timeClockIn: new Date().toISOString(),
-        faceClockIn: uploadRes.url,
+        faceClockIn: url,
         noteClockIn: noteClockIn,
         isRequestFinished: false,
         isInside: isInside,
       });
     } catch (error) {
       // Hanya cancel image jika upload berhasil (ada url)
-      if (uploadRes?.url) {
-        try {
-          await FileApi.cancelImage(uploadRes.url);
-        } catch (cancelError) {
-          // Ignore cancel error, tidak perlu menampilkan error tambahan
-        }
-      }
       toast.error(
         error?.response?.data?.message || "Izinkan GPS dan Kamera untuk web ini"
       );
@@ -142,9 +131,39 @@ const AbsensiPage = () => {
 
   const handlePhotoCapture = (e) => {
     const file = e.target.files?.[0];
-    if (file) {
-      setFacePhoto(file);
-    }
+    if (!file) return;
+
+    setIsUploading(true);
+    setFacePhoto(file); // UI update langsung
+
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("tipe", "faceClockIn");
+
+    FileApi.uploadImage(formData)
+      .then(async (res) => {
+        setUrl(res.url);
+        if (instanceId) {
+          await axiosInstance.patch(
+            `/api/flowInstance/background/update-image/${instanceId}`,
+            {
+              faceClockIn: res.url,
+            }
+          );
+        }
+      })
+      .catch(async (err) => {
+        try {
+          await FileApi.cancelImage(url);
+        } catch (cancelError) {
+          // Ignore cancel error, tidak perlu menampilkan error tambahan
+        }
+        console.error("Upload failed", err);
+        setUploadError(err?.response?.data?.message);
+      })
+      .finally(() => {
+        setIsUploading(false);
+      });
   };
 
   const handleScanQR = async () => {

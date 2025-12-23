@@ -1,9 +1,11 @@
 import { ChevronDown, ChevronUp, Clock2 } from "lucide-react";
 import React, { useState } from "react";
 import ZoomableImage from "./ZoomableImage";
+import { useUploadPhoto } from "@/store";
 
-const InformasiSistem = ({ flowInstanceData, flowData }) => {
+const InformasiSistem = ({ flowInstanceData }) => {
   const [openSystemInfo, setOpenSystemInfo] = useState(false);
+  const { url } = useUploadPhoto();
 
   return (
     <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
@@ -96,7 +98,7 @@ const InformasiSistem = ({ flowInstanceData, flowData }) => {
 
           <p className="font-medium">Foto Clock-In:</p>
           <ZoomableImage
-            src={flowInstanceData.data?.faceClockIn}
+            src={flowInstanceData.data?.faceClockIn || url}
             className="max-h-20"
           />
 
