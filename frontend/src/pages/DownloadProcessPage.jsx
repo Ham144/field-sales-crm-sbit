@@ -50,7 +50,7 @@ const DownloadProcessPage = () => {
         return;
       }
       //tidak bisa diambil message nya karena returntype blob
-      toast.error("Gagal mengunduh penyebab tidak diketahui");
+      toast.error("Gagal mengunduh, Pilih Bulan");
     },
   });
 
@@ -72,11 +72,11 @@ const DownloadProcessPage = () => {
         return;
       }
       //tidak bisa diambil message nya karena returntype blob
-      toast.error("Gagal mengunduh penyebab tidak diketahui");
+      toast.error("Gagal mengunduh, Pilih Bulan");
     },
   });
 
-  const onChange = (value, dateString) => {
+  const onChange = (value) => {
     // value = dayjs object (atau null), dateString = formatted string
     setMonth(value);
   };
@@ -120,14 +120,14 @@ const DownloadProcessPage = () => {
 
           {/* Download Options */}
           <div className="space-y-2">
-            <button
+            {/* <button
               onClick={handleDownloadSimpleMode}
               className="w-full bg-blue-500 text-white py-2.5 px-4 rounded-lg font-medium hover:bg-blue-600 transition-colors"
             >
               Download Simple
-            </button>
+            </button> */}
 
-            <button
+            {/* <button
               disabled={!selectedFlowTemplateId}
               onClick={handleDownloadDetailMode}
               className={`w-full py-2.5 px-4 rounded-lg font-medium transition-colors ${
@@ -137,7 +137,7 @@ const DownloadProcessPage = () => {
               }`}
             >
               Download Detail (Merge)
-            </button>
+            </button> */}
 
             <button
               disabled={!selectedFlowTemplateId}

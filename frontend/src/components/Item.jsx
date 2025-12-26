@@ -1,6 +1,7 @@
 import ProductApi from "@/api/productApi";
 import { formatRupiah } from "@/utils/formatRupiah";
 import { useQuery } from "@tanstack/react-query";
+import { Map } from "lucide-react";
 import React from "react";
 /**
  * Item component
@@ -78,18 +79,7 @@ const Item = ({
           {/* Location Warning - Only show when needed */}
           {!selectedLocationCode && (
             <div className="flex items-center gap-1.5 bg-amber-50 dark:bg-amber-900/20 rounded-md px-2 py-1">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                className="h-3 w-3 text-amber-500 flex-shrink-0"
-                viewBox="0 0 20 20"
-                fill="currentColor"
-              >
-                <path
-                  fillRule="evenodd"
-                  d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z"
-                  clipRule="evenodd"
-                />
-              </svg>
+              <Map />
               <span className="text-xs text-amber-700 dark:text-amber-300">
                 Pilih lokasi
               </span>
@@ -114,54 +104,36 @@ const Item = ({
               disabled={prod.qty <= 0}
               className="w-7 h-7 flex items-center justify-center rounded-md bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
             >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                className="h-3.5 w-3.5"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M20 12H4"
-                />
-              </svg>
+              -
             </button>
 
             {/* Quantity Display */}
-            <div className="w-8 h-7 bg-white dark:bg-gray-600 border border-gray-200 dark:border-gray-500 rounded-md flex items-center justify-center">
-              <span className="text-sm font-medium text-gray-900 dark:text-white">
-                {prod.qty}
-              </span>
-            </div>
+            <input
+              type="text"
+              placeholder="Type here"
+              className="input input-bordered input-primary  max-w-[80px] text-center"
+              value={prod.qty}
+              onChange={(e) => {
+                const newQty = Number(e.target.value);
+                if (newQty >= 0) {
+                  updateProductQty.length === 2
+                    ? updateProductQty(prod.No, newQty)
+                    : updateProductQty(newQty);
+                }
+              }}
+            />
 
             {/* Increase Button */}
             <button
               onClick={() => {
                 const newQty = prod.qty + 1;
-                const maxStock = stockData?.stockResult || 999999;
                 updateProductQty.length === 2
                   ? updateProductQty(prod.No, 1)
                   : updateProductQty(newQty);
               }}
               className="w-7 h-7 flex items-center justify-center rounded-md bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
             >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                className="h-3.5 w-3.5"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M12 6v6m0 0v6m0-6h6m-6 0H6"
-                />
-              </svg>
+              +
             </button>
           </div>
 

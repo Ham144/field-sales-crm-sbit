@@ -2553,15 +2553,27 @@ router.post("/download-detail-table-column", async (req, res) => {
 
     // Meta columns
     const metaColumns = [
-      { header: "Flow Template", key: "meta_flowTemplate", width: 24 },
-      { header: "Description", key: "meta_desc", width: 30 },
-      { header: "Instance Title", key: "meta_instanceTitle", width: 24 },
+      { header: "Template", key: "meta_flowTemplate", width: 24 },
+      { header: "Template Desc", key: "meta_desc", width: 30 },
+      { header: "Judul Kunjungan", key: "meta_instanceTitle", width: 24 },
+      { header: "Customer", key: "meta_customer", width: 24 },
+      { header: "Clock In Coords", key: "meta_coordsClockIn", width: 24 },
+      { header: "Clock Out Coords", key: "meta_coordsClockOut", width: 24 },
+      { header: "Clock In Time", key: "meta_timeClockIn", width: 24 },
+      { header: "Clock Out Time", key: "meta_timeClockOut", width: 24 },
+      { header: "Clock In Photo", key: "meta_faceClockIn", width: 24 },
+      { header: "Clock Out Photo", key: "meta_faceClockOut", width: 24 },
+      { header: "Note Clock In", key: "meta_noteClockIn", width: 24 },
+      { header: "Note Clock Out", key: "meta_noteClockOut", width: 24 },
+      { header: "Status Clock In", key: "meta_statusClockIn", width: 20 },
+      { header: "Status Clock Out", key: "meta_statusClockOut", width: 20 },
+      { header: "Vendor", key: "meta_vendor", width: 24 },
       { header: "Global Index", key: "meta_globalIndex", width: 18 },
-      { header: "Requested By", key: "meta_requestedBy", width: 20 },
-      { header: "Requested At", key: "meta_createdAt", width: 18 },
-      { header: "Overall Status", key: "meta_overallStatus", width: 16 },
+      { header: "Nama Sales", key: "meta_requestedBy", width: 20 },
+      { header: "Waktu Dibuat", key: "meta_createdAt", width: 18 },
+      { header: "Status Kunjungan", key: "meta_overallStatus", width: 16 },
       {
-        header: "Current Status Index",
+        header: "Tahap Approval",
         key: "meta_currentStatusIndex",
         width: 12,
       },
@@ -2675,7 +2687,9 @@ router.post("/download-detail-table-column", async (req, res) => {
     };
 
     const instances = await FlowInstance.find(query)
-      .populate("requestedBy", "username")
+      .populate("requestedBy")
+      .populate("customer", "Name")
+      .populate("vendor")
       .lean();
 
     if (!instances?.length) {
@@ -2691,12 +2705,32 @@ router.post("/download-detail-table-column", async (req, res) => {
         meta_flowTemplate: flowTemplate.title,
         meta_desc: flowTemplate.desc,
         meta_instanceTitle: inst.instanceTitle,
+        meta_customer: inst.customer?.Name || "",
+        meta_coordsClockIn: inst.coordsClockIn?.coordinates
+          ? `[${inst.coordsClockIn.coordinates[0]}, ${inst.coordsClockIn.coordinates[1]}]`
+          : "",
+        meta_coordsClockOut: inst.coordsClockOut?.coordinates
+          ? `[${inst.coordsClockOut.coordinates[0]}, ${inst.coordsClockOut.coordinates[1]}]`
+          : "",
+        meta_timeClockIn: inst.timeClockIn
+          ? new Date(inst.timeClockIn).toLocaleString("id-ID")
+          : "",
+        meta_timeClockOut: inst.timeClockOut
+          ? new Date(inst.timeClockOut).toLocaleString("id-ID")
+          : "",
+        meta_faceClockIn: inst.faceClockIn || "",
+        meta_faceClockOut: inst.faceClockOut || "",
+        meta_noteClockIn: inst.noteClockIn || "",
+        meta_noteClockOut: inst.noteClockOut || "",
+        meta_statusClockIn: inst.statusClockIn || "",
+        meta_statusClockOut: inst.statusClockOut || "",
+        meta_vendor: inst.vendor?.name || "",
         meta_globalIndex: inst.globalIndex,
         meta_requestedBy: inst.requestedBy?.username || "",
         meta_createdAt: new Date(inst.createdAt).toLocaleDateString("id-ID"),
         meta_overallStatus: inst.overallStatus,
         meta_currentStatusIndex:
-          inst.currentStatusIndex + "/" + inst.statuses.length,
+          inst.currentStatusIndex + 1 + "/" + inst.statuses.length,
       };
 
       // Non-table request fields

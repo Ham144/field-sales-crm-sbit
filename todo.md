@@ -160,6 +160,10 @@ fix 08/12/2025
 
 [x] add: fitur whitelist customer untuk pengecualian rule kunjungan (temukan di organizatio setting > app preference > white list customer)
 
+[x] add: freetext quantity
+[x] fix: recap csv kunjungan kurang lengkap
+[x] fix: karakter Nav perlu dihilangkan
+
 //berikut format kolom tiap sheet :
 //- account name (fixed)
 //- Customer

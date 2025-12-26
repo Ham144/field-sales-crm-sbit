@@ -19,20 +19,6 @@ const flowSchema = new mongoose.Schema(
         ref: "Input",
       },
     ],
-    isAllowanceModeRequest: Boolean, //jika true maka akan cek apakah hanya untuk deparment tertentu. yg coba create request dengan flow template ini terdaftar di allowedVendorToRequest
-    mode: {
-      //harusnya ini aja bisa gantikan field diatas tapi tunda dulu
-      type: String,
-      enums: ["public", "private", "vendor"],
-      required: true,
-    },
-    allowedVendorToRequest: [
-      {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: "Vendor",
-      },
-    ],
-    allowedSpecificUserToRequest: [userSchema],
     status: [
       {
         uuid: String,
@@ -53,6 +39,21 @@ const flowSchema = new mongoose.Schema(
         ],
       },
     ],
+    isAllowanceModeRequest: Boolean, //jika true maka akan cek apakah hanya untuk deparment tertentu. yg coba create request dengan flow template ini terdaftar di allowedVendorToRequest
+    mode: {
+      //harusnya ini aja bisa gantikan field diatas tapi tunda dulu
+      type: String,
+      enums: ["public", "private", "vendor"],
+      required: true,
+    },
+    allowedVendorToRequest: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Vendor",
+      },
+    ],
+    allowedSpecificUserToRequest: [userSchema],
+
     designedBy: [userSchema],
     logics: [
       {
