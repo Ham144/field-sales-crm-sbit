@@ -232,7 +232,7 @@ const MyCustomerManagePage = () => {
             {/* Highlight Input */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Highlight / Judul
+                Highlight judul / nama sales
               </label>
               <input
                 type="text"

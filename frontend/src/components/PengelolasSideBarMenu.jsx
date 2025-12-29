@@ -60,7 +60,7 @@ export default function PengelolaSideBarMenu({ children }) {
   ];
 
   const { userInfo } = useUserInfo();
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(true);
   const [isResizing, setIsResizing] = useState(false);
   const [sidebarWidth, setSidebarWidth] = useState(64);
   const [startX, setStartX] = useState(0);

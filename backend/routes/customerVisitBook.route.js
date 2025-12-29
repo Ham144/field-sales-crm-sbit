@@ -59,23 +59,21 @@ router.post("/toggle", async (req, res) => {
 
     // 3. Cek targetNumber (limit booking user terhadap customer ini)
     const customerDoc = await Customer.findById(customerRef).lean();
-    if (!customerDoc) {
-      return res.status(400).json({ message: "Customer tidak ditemukan" });
-    }
 
     const myCustomer = await MyCustomer.findOne({ userId }).lean();
+    // console.log(myCustomer.target[0].customer, customerDoc.No);
     if (myCustomer && myCustomer.target) {
-      const targetInfo = myCustomer.target.find(
-        (t) => t.customer == customerDoc.No
-      );
+      const customerMatched = myCustomer.target.find((t) => {
+        return t.customer == customerDoc.No;
+      });
 
-      if (targetInfo) {
+      if (customerMatched) {
         const bookedCount = await CustomerVisitBook.countDocuments({
           customer: customerRef,
           username: user,
         });
 
-        if (bookedCount >= targetInfo.targetNumber) {
+        if (bookedCount >= customerMatched.targetNumber) {
           return res.status(400).json({
             message: "Target booking untuk customer ini sudah tercapai",
           });

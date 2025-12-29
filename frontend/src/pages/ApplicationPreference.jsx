@@ -166,7 +166,7 @@ const ApplicationPreference = () => {
                 </div>
                 <div>
                   <h3 className="text-lg font-semibold text-gray-900">
-                    Interval Hari Kunjungan
+                    Interval Hari Kunjungan tanpa booking
                   </h3>
                 </div>
               </div>
@@ -183,12 +183,12 @@ const ApplicationPreference = () => {
 
                 <div className="p-4 bg-gradient-to-r from-blue-50 to-gray-50 rounded-lg border border-blue-100">
                   <p className="text-sm text-gray-700 leading-relaxed">
-                    Menentukan interval hari untuk kunjungan pada customer yang
-                    sama oleh satu akun.
+                    Menentukan interval hari pencegahan untuk kunjungan pada
+                    customer sama oleh akun yang tidak booking.
                     <span className="font-medium text-blue-700 block mt-2">
-                      Contoh: 28 hari berarti user A tidak dapat mengunjungi
-                      toko R lagi dalam 28 hari ke depan, namun user B masih
-                      dapat mengunjunginya.
+                      Contoh: 28 hari berarti user A forbidden karena tidak
+                      booking dan mencoba mengunjungi toko R lagi dalam 28 hari
+                      ke depan (rule ini tidak berlaku untuk user yang booking)
                     </span>
                   </p>
                 </div>
@@ -225,7 +225,7 @@ const ApplicationPreference = () => {
                 {/* User List */}
                 <div className="border border-gray-200 rounded-lg overflow-hidden max-h-60">
                   {userList?.data?.length > 0 ? (
-                    <div className="divide-y divide-gray-100">
+                    <div className="divide-y divide-gray-100 max-h-60 overflow-y-auto">
                       {userList.data
                         .filter((w) =>
                           w.username
@@ -315,13 +315,38 @@ const ApplicationPreference = () => {
                 <div className="w-10 h-10 bg-gradient-to-br from-blue-100 to-blue-50 rounded-lg flex items-center justify-center">
                   <Shield className="w-5 h-5 text-blue-600" />
                 </div>
-                <div>
+                <div className="flex flex-col gap-2">
                   <h3 className="text-lg font-semibold text-gray-900">
                     Customer Whitelist
                   </h3>
-                  <p className="text-sm text-gray-500 mt-1">
-                    Customer yang bebas dari rule pencegahan kunjungan
-                  </p>
+                  <div className="bg-blue-50 border border-blue-100 rounded-lg p-4 mt-2">
+                    <p className="text-sm font-medium text-blue-800 mb-2">
+                      Dengan whitelist rule berikut akan hilang:
+                    </p>
+                    <ul className="space-y-2">
+                      <li className="flex items-start gap-2">
+                        <div className="w-2 h-2 rounded-full bg-blue-400 mt-1.5 flex-shrink-0"></div>
+                        <span className="text-sm text-gray-700">
+                          Kunjungan hari yang sama dalam satu hari oleh sales
+                          yang sama
+                        </span>
+                      </li>
+                      <li className="flex items-start gap-2">
+                        <div className="w-2 h-2 rounded-full bg-blue-400 mt-1.5 flex-shrink-0"></div>
+                        <span className="text-sm text-gray-700">
+                          Kunjungan yang sama dalam aturan "Interval Hari
+                          Kunjungan tanpa booking" oleh sales tidak booking
+                        </span>
+                      </li>
+                      <li className="flex items-start gap-2">
+                        <div className="w-2 h-2 rounded-full bg-blue-400 mt-1.5 flex-shrink-0"></div>
+                        <span className="text-sm text-gray-700">
+                          Kunjungan pada toko yang sama sebanyak 3x (maksimal
+                          kunjungan toko) dalam satu hari oleh semua sales
+                        </span>
+                      </li>
+                    </ul>
+                  </div>
                 </div>
               </div>
 
@@ -335,7 +360,7 @@ const ApplicationPreference = () => {
                 />
 
                 {/* Customer List */}
-                <div className="border border-gray-200 rounded-lg overflow-hidden max-h-60">
+                <div className="border border-gray-200 rounded-lg overflow-hidden max-h-60 overflow-y-auto">
                   {customers?.data?.length > 0 ? (
                     <div className="divide-y divide-gray-100">
                       {customers.data.map((customer) => (
@@ -493,7 +518,7 @@ const ApplicationPreference = () => {
           <div className="flex flex-col sm:flex-row gap-3">
             <button
               onClick={handleSave}
-              className={`flex items-center justify-center gap-2 px-6 py-3.5 rounded-lg font-medium transition-all duration-300 `}
+              className={`flex items-center justify-center gap-2 px-6 py-3.5 w-full font-medium transition-all duration-300 btn btn-primary `}
             >
               {isPending ? (
                 <>

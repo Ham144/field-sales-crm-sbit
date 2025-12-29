@@ -163,6 +163,7 @@ fix 08/12/2025
 [x] add: freetext quantity
 [x] fix: recap csv kunjungan kurang lengkap
 [x] fix: karakter Nav perlu dihilangkan
+[x] Menentukan interval hari pencegahan untuk kunjungan pada customer sama oleh akun yang tidak melakukan booking. Contoh: 28 hari berarti user A forbidden karena tidak booking dan mencoba mengunjungi toko R lagi dalam 28 hari ke depan (rule ini tidak berlaku untuk user yang booking)
 
 //berikut format kolom tiap sheet :
 //- account name (fixed)

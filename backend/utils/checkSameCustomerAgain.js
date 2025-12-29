@@ -1,4 +1,5 @@
 import ApplicationSettings from "../models/ApplicationSettings.model.js";
+import CustomerVisitBook from "../models/CustomerVisitBook.model.js";
 import FlowInstance from "../models/FlowInstance.model.js";
 
 const checkSameCustomerAgain = async ({ customerId, org, req }) => {
@@ -22,12 +23,29 @@ const checkSameCustomerAgain = async ({ customerId, org, req }) => {
     );
   }
 
-  // ✅ whitelist check
+  // ✅ whitelist pass
   const isWhitelisted = applicationSetting.whitelistCustomer.some((customer) =>
     customer._id.equals(customerId)
   );
 
-  if (isWhitelisted) {
+  const visitDate = new Date();
+  const dayStart = new Date(visitDate);
+  dayStart.setHours(0, 0, 0, 0);
+  const dayEnd = new Date(visitDate);
+  dayEnd.setHours(23, 59, 59, 999);
+  const isAlreadyBooked = await CustomerVisitBook.findOne({
+    customer: customerId,
+    username: req.user.username,
+    visitDate: {
+      $gte: dayStart,
+      $lte: dayEnd,
+    },
+    isVisited: false,
+  });
+
+  console.log("isAlreadyBooked", isAlreadyBooked);
+
+  if (isWhitelisted || isAlreadyBooked) {
     return false;
   }
 
