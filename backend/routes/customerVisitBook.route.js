@@ -60,7 +60,11 @@ router.post("/toggle", async (req, res) => {
     // 3. Cek targetNumber (limit booking user terhadap customer ini)
     const customerDoc = await Customer.findById(customerRef).lean();
 
-    const myCustomer = await MyCustomer.findOne({ userId }).lean();
+    const myCustomer = await MyCustomer.findOne({
+      userId,
+      startDate: { $lte: dayStart },
+      endDate: { $gte: dayEnd },
+    }).lean();
     // console.log(myCustomer.target[0].customer, customerDoc.No);
     if (myCustomer && myCustomer.target) {
       const customerMatched = myCustomer.target.find((t) => {

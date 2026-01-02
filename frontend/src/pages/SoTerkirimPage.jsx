@@ -5,18 +5,29 @@ import { useQuery } from "@tanstack/react-query";
 import SalesOrderApi from "@/api/SalesOrderApi";
 import { useUserInfo } from "@/store";
 import { useNavigate } from "react-router";
-import { CheckCircle, Clock, X, Plus, Search } from "lucide-react";
+import { CheckCircle, Clock, X, Plus, Search, Ban } from "lucide-react";
 import SalesOrderDetailModal from "@/components/SalesOrderDetailModal";
-import { useSearchParams } from "react-router-dom";
+
+export const STATUS = Object.freeze({
+  PENDING: "pending",
+  COMPLETED: "completed",
+  CANCELED: "canceled",
+});
+
+export const RETURN_VALUE_TYPE = Object.freeze({
+  SMA: "SMA",
+  SMD: "SMD",
+});
 
 function SoTerkirimPage() {
   const [selectedSalesOrder, setSelectedSalesOrder] = useState(null);
 
   const { userInfo } = useUserInfo();
   const navigate = useNavigate();
-  const [params] = useSearchParams();
-  const [isPending, setIsPending] = useState(params.get("isPending"));
-  const [return_valueType, setReturn_valueType] = useState("SMD"); //SMA | SMD
+  const [status, setStatus] = useState(STATUS.COMPLETED);
+  const [return_valueType, setReturn_valueType] = useState(
+    RETURN_VALUE_TYPE.SMD
+  );
 
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -26,12 +37,12 @@ function SoTerkirimPage() {
     isLoading: isLoadingList,
     refetch: refetchSalesOrder,
   } = useQuery({
-    queryKey: ["salesOrders", search, page, isPending, return_valueType], // ✅ search dimasukkan agar query auto update
+    queryKey: ["salesOrders", search, page, status, return_valueType], // ✅ search dimasukkan agar query auto update
     queryFn: async () =>
       await SalesOrderApi.getAllSalesOrder({
         page: page,
         searchKey: search,
-        isPending: isPending,
+        status,
         return_valueType,
       }),
   });
@@ -82,28 +93,39 @@ function SoTerkirimPage() {
               <div className="flex space-x-1">
                 {/* Complete SO Tab */}
                 <button
-                  onClick={() => setIsPending(false)}
+                  onClick={() => setStatus(STATUS.COMPLETED)}
                   className={`flex items-center justify-center gap-1 px-3 py-4 rounded-lg font-semibold transition-all duration-300 group ${
-                    !isPending
+                    status == STATUS.COMPLETED
                       ? "bg-white text-blue-900 shadow-lg shadow-blue-500/25"
                       : "text-blue-100 hover:text-white hover:bg-white/10"
                   }`}
                 >
                   <CheckCircle className="w-4 h-4 transition-transform duration-300 group-hover:scale-110" />
-                  Complete
+                  Completed
                 </button>
-
                 {/* Pending SO Tab */}
                 <button
-                  onClick={() => setIsPending(true)}
+                  onClick={() => setStatus(STATUS.PENDING)}
                   className={`flex items-center justify-center gap-1 px-3 py-4 rounded-lg font-semibold transition-all duration-300 flex-1 group ${
-                    isPending
+                    status == STATUS.PENDING
                       ? "bg-amber-400 text-amber-900 shadow-lg shadow-amber-500/25"
                       : "text-blue-100 hover:text-white hover:bg-white/10"
                   }`}
                 >
                   <Clock className="w-4 h-4 transition-transform duration-300 group-hover:scale-110" />
-                  Pending SO
+                  Pending
+                </button>{" "}
+                {/* canceled SO Tab */}
+                <button
+                  onClick={() => setStatus(STATUS.CANCELED)}
+                  className={`flex items-center justify-center gap-1 px-3 py-4 rounded-lg font-semibold transition-all duration-300 flex-1 group ${
+                    status == STATUS.CANCELED
+                      ? "bg-amber-400 text-amber-900 shadow-lg shadow-amber-500/25"
+                      : "text-blue-100 hover:text-white hover:bg-white/10"
+                  }`}
+                >
+                  <Ban className="w-4 h-4 transition-transform duration-300 group-hover:scale-110" />
+                  Canceled
                 </button>
               </div>
             </div>
@@ -153,6 +175,7 @@ function SoTerkirimPage() {
       <SalesOrderDetailModal
         key={"SalesOrderDetailModal"}
         selectedSalesOrder={selectedSalesOrder}
+        requiringRefecth={refetchSalesOrder}
       />
       {/* Sales Order List */}
       <ul className="max-w-2xl  md:h-[70vh]  max-md:h-[80vh]  overflow-y-auto gap-y-4 flex flex-col mx-auto w-full gap-4 mt-6">
@@ -168,7 +191,7 @@ function SoTerkirimPage() {
                 setSelectedSalesOrder(so);
                 document.getElementById("SalesOrderDetailModal").showModal();
               }}
-              className="bg-white p-3 rounded-sm text-slate-600"
+              className="bg-white p-3 rounded-sm text-slate-600 cursor-pointer"
             >
               <div className="flex flex-col w-full">
                 <p className="font-semibold text-gray-800">{so.return_value}</p>

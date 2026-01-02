@@ -1,25 +1,22 @@
 import SalesOrderApi from "@/api/SalesOrderApi";
+import { STATUS } from "@/pages/SoTerkirimPage";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   FileText,
   X,
   Calendar,
-  CheckCircle,
-  Clock,
   Package,
   ShoppingCart,
-  Truck,
   FileCode,
   Users,
   Building,
   MapPin,
   Clipboard,
-  AlertCircle,
 } from "lucide-react";
 import React, { useState } from "react";
 import { toast, Toaster } from "sonner";
 
-const SalesOrderDetailModal = ({ selectedSalesOrder }) => {
+const SalesOrderDetailModal = ({ selectedSalesOrder, requiringRefecth }) => {
   // detail order
   const { data: salesOrderDetail, isLoading: isLoadingDetail } = useQuery({
     queryKey: ["salesOrderDetail", selectedSalesOrder],
@@ -33,13 +30,14 @@ const SalesOrderDetailModal = ({ selectedSalesOrder }) => {
     onSuccess: () => {
       toast.success("cancel success");
       document.getElementById("SalesOrderDetailModal")?.close();
+      requiringRefecth();
     },
     onError: (err) => {
       toast.error(err?.response?.data?.message);
     },
   });
 
-  const { data: statusNAV, isLoading: isLoadingStatusNAV } = useQuery({
+  const { data: statusNAV, isLoading } = useQuery({
     queryKey: ["statusNAV", selectedSalesOrder?.return_value],
     queryFn: async () =>
       await SalesOrderApi.getStatusNav(selectedSalesOrder?.return_value),
@@ -164,24 +162,11 @@ const SalesOrderDetailModal = ({ selectedSalesOrder }) => {
                       {formatCurrency(totalAmount)}
                     </div>
                   </div>
+                  status:
                   <div
-                    className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium ${
-                      data.isPending
-                        ? "bg-amber-50 text-amber-700 border border-amber-200"
-                        : "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                    }`}
+                    className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium bg-primary`}
                   >
-                    {data.isPending ? (
-                      <>
-                        <Clock className="w-4 h-4" />
-                        Pending
-                      </>
-                    ) : (
-                      <>
-                        <CheckCircle className="w-4 h-4" />
-                        Completed
-                      </>
-                    )}
+                    {data.status}
                   </div>
                 </div>
               </div>
@@ -384,24 +369,23 @@ const SalesOrderDetailModal = ({ selectedSalesOrder }) => {
                         {totalQuantity}
                       </p>
                     </div>
-
-                    <div className="overflow-x-auto ">
+                    <div className="overflow-x-auto border border-gray-200 rounded-lg bg-white">
                       <table className="w-full">
                         <thead>
-                          <tr className="bg-gray-50 border-b border-gray-200 ">
-                            <th className="p-4 text-left font-medium text-gray-700">
-                              index
+                          <tr className="bg-gray-50">
+                            <th className="p-3 text-left font-medium text-gray-700 text-sm">
+                              #
                             </th>
-                            <th className="p-4 text-left font-medium text-gray-700">
+                            <th className="p-3 text-left font-medium text-gray-700 text-sm">
                               Item No
                             </th>
-                            <th className="p-4 text-right font-medium text-gray-700">
-                              Quantity
+                            <th className="p-3 text-right font-medium text-gray-700 text-sm">
+                              Qty
                             </th>
-                            <th className="p-4 text-right font-medium text-gray-700">
+                            <th className="p-3 text-right font-medium text-gray-700 text-sm">
                               Unit Price
                             </th>
-                            <th className="p-4 text-right font-medium text-gray-700">
+                            <th className="p-3 text-right font-medium text-gray-700 text-sm">
                               Subtotal
                             </th>
                           </tr>
@@ -414,53 +398,52 @@ const SalesOrderDetailModal = ({ selectedSalesOrder }) => {
                             return (
                               <tr
                                 key={`${line.DocumentNo}-${line.LineNo}`}
-                                className="border-b border-gray-100 hover:bg-gray-50 transition-colors"
+                                className="border-t border-gray-100 hover:bg-gray-50"
                               >
-                                <td className="p-4 text-gray-600">
+                                <td className="p-3 text-gray-500">
                                   {index + 1}
                                 </td>
-                                <td className="p-4">
+                                <td className="p-3">
                                   <div className="font-medium text-gray-900">
                                     {line.ItemNo}
                                   </div>
-                                  <div className="text-sm text-gray-500">
-                                    Line: {line.LineNo}
+                                  <div className="text-xs text-gray-400">
+                                    Line {line.LineNo}
                                   </div>
                                 </td>
-                                <td className="p-4 text-right font-medium text-gray-900">
-                                  {line.Qty.toLocaleString()}
+                                <td className="p-3 text-right font-medium">
+                                  {line.Qty?.toLocaleString()}
                                 </td>
-                                <td className="p-4 text-right">
-                                  <div className="font-medium text-gray-900">
-                                    {formatCurrency(line.UnitPrice)}
+                                <td className="p-3 text-right">
+                                  <div>
+                                    {formatCurrency(line.UnitPrice || 0)}
                                   </div>
-                                  <div className="text-sm text-gray-500">
-                                    per unit
-                                  </div>
+                                  {line.LineDiscountAmount > 0 && (
+                                    <div className="text-xs text-red-500">
+                                      -{formatCurrency(line.LineDiscountAmount)}
+                                    </div>
+                                  )}
                                 </td>
-                                <td className="p-4 text-right">
-                                  <div className="font-bold text-leaf-green-700">
-                                    {formatCurrency(subtotal)}
-                                  </div>
+                                <td className="p-3 text-right font-bold text-green-700">
+                                  {formatCurrency(subtotal)}
                                 </td>
                               </tr>
                             );
                           })}
                         </tbody>
-                        <tfoot className="bg-gray-50">
+                        <tfoot className="bg-gray-50 border-t-2 border-gray-200">
                           <tr>
                             <td
-                              colSpan="5"
+                              colSpan={4}
                               className="p-4 text-right font-semibold text-gray-700"
                             >
-                              Total Keseluruhan:
+                              TOTAL
                             </td>
                             <td className="p-4 text-right">
-                              <div className="text-2xl font-bold text-leaf-green-700">
+                              <div className="text-xl font-bold text-green-700">
                                 {formatCurrency(totalAmount)}
                               </div>
                             </td>
-                            <td></td>
                           </tr>
                         </tfoot>
                       </table>
@@ -565,14 +548,6 @@ const SalesOrderDetailModal = ({ selectedSalesOrder }) => {
                               })}
                             </p>
                           </div>
-                          {new Date(data.RequestDeliveryDate) < new Date() && (
-                            <div className="flex items-center gap-2 text-amber-600">
-                              <AlertCircle className="w-5 h-5" />
-                              <span className="text-sm font-medium">
-                                Lewat dari jadwal
-                              </span>
-                            </div>
-                          )}
                         </div>
                       </div>
                     </div>
@@ -594,13 +569,13 @@ const SalesOrderDetailModal = ({ selectedSalesOrder }) => {
             </div>
 
             <div className="flex items-center gap-3">
-              {data.isPending && (
+              {data.status == STATUS.PENDING && (
                 <button
                   onClick={handleCancelSO}
                   className="btn btn-outline border-red-300 text-red-700 hover:bg-red-50 hover:border-red-400 hover:text-red-800 gap-2"
                 >
                   <X className="w-4 h-4" />
-                  Decline Order
+                  Cancel Order
                 </button>
               )}
 

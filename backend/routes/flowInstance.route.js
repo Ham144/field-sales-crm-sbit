@@ -936,7 +936,7 @@ router.post("/bulk-approve", async (req, res) => {
           .populate("customer", "Name No location");
 
         if (!flowInstance) {
-          //bagian approval SO (midcsi Sales order isPending)
+          //bagian approval SO (midcsi sales order status == pendign)
           await salesOrderService.confirmSalesOrder(instanceId, req.user);
           continue;
         }
@@ -1840,7 +1840,7 @@ router.get("/my-tasks", async (req, res) => {
           {
             headers: req.headers,
             params: {
-              isPending: true,
+              status: "pending",
               searchKey: searchKey,
               extDoc: excDocSelectedUsersComma,
               requestDate: requestDate,

@@ -18,7 +18,12 @@ const DownloadSoPage = () => {
 
   //getPreview
   const { data: previewSalesOrder = [] } = useQuery({
-    queryKey: ["download-sales-order", selectedMonth, return_valueType],
+    queryKey: [
+      "download-sales-order",
+      selectedMonth,
+      return_valueType,
+      fe_search,
+    ],
     queryFn: async () =>
       await SalesOrderApi.getPreviewDownloadSO(selectedMonth, return_valueType),
   });
@@ -31,7 +36,7 @@ const DownloadSoPage = () => {
         return_valueType
       );
 
-      const rows = res?.data || [];
+      const rows = res || [];
 
       const escapeCsv = (value) => {
         if (value === undefined || value === null) return "";
@@ -115,13 +120,16 @@ const DownloadSoPage = () => {
       }
 
       const csvData = csvLines.join("\n");
-
-      const blob = new Blob([csvData], { type: "text/csv" });
+      const blob = new Blob([csvData], { type: "text/csv;charset=utf-8;" });
       const url = window.URL.createObjectURL(blob);
-      const a = doc || document.createElement("a");
+
+      const a = document.createElement("a");
       a.href = url;
       a.download = "salesOrder.csv";
+      document.body.appendChild(a);
       a.click();
+      document.body.removeChild(a);
+
       window.URL.revokeObjectURL(url);
     },
   });

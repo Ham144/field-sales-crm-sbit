@@ -1460,6 +1460,7 @@ const Home = () => {
       <SalesOrderDetailModal
         key={"salesOrderDetail"}
         selectedSalesOrder={selectedSalesOrder}
+        requiringRefecth={refetchMyTaskQuery}
       />
     </div>
   );

@@ -133,6 +133,8 @@ router.get("/my", async (req, res) => {
     const myCustomer = await MyCustomer.findOne({
       userId: req.user._id,
       org: req.user.org,
+      startDate: { $lte: new Date() },
+      expiredAt: { $gte: new Date() },
     }).populate("userId", "username email");
 
     if (!myCustomer) {
