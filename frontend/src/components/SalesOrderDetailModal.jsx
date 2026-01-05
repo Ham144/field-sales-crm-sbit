@@ -159,7 +159,9 @@ const SalesOrderDetailModal = ({ selectedSalesOrder, requiringRefecth }) => {
                   <div className="text-right">
                     <div className="text-xs text-gray-500">Total Nilai</div>
                     <div className="text-2xl font-bold text-leaf-green-600">
-                      {formatCurrency(totalAmount)}
+                      {typeof totalAmount == "number"
+                        ? formatCurrency(totalAmount)
+                        : totalAmount}
                     </div>
                   </div>
                   status:

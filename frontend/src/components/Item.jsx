@@ -114,12 +114,9 @@ const Item = ({
               className="input input-bordered input-primary  max-w-[80px] text-center"
               value={prod.qty}
               onChange={(e) => {
+                if (isNaN(Number(e.target.value))) return;
                 const newQty = Number(e.target.value);
-                if (newQty >= 0) {
-                  updateProductQty.length === 2
-                    ? updateProductQty(prod.No, newQty)
-                    : updateProductQty(newQty);
-                }
+                setManualQty(prod.No, newQty);
               }}
             />
 

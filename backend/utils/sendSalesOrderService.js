@@ -41,34 +41,29 @@ const salesOrderService = {
     }
   },
   confirmSalesOrder: async (id, userInfo) => {
-    try {
-      const url = `${
-        process.env.NODE_ENV == "production"
-          ? process.env.MIDCSI_BASE_URL_PROD
-          : process.env.MIDCSI_BASE_URL_DEV
-      }/api/v1/salesOrder/confirm`;
+    const url = `${
+      process.env.NODE_ENV == "production"
+        ? process.env.MIDCSI_BASE_URL_PROD
+        : process.env.MIDCSI_BASE_URL_DEV
+    }/api/v1/salesOrder/confirm`;
 
-      const response = await axios.post(
-        url,
-        {
-          id,
+    const response = await axios.post(
+      url,
+      {
+        id,
+      },
+      {
+        headers: {
+          "x-api-key": process.env.MIDCSI_API_KEY,
+          "Content-Type": "application/json",
+          "user-info": JSON.stringify(userInfo || {}),
         },
-        {
-          headers: {
-            "x-api-key": process.env.MIDCSI_API_KEY,
-            "Content-Type": "application/json",
-            "user-info": JSON.stringify(userInfo || {}),
-          },
-        }
-      );
-      if (response.status < 300) {
-        return { success: true, data: response.data };
-      } else {
-        return { success: false, error: response.data };
       }
-    } catch (error) {
-      console.log(error);
-      return { success: false, error: error };
+    );
+    if (response.status < 300) {
+      return { success: true, data: response.data };
+    } else {
+      return { success: false, error: response.data };
     }
   },
 };

@@ -104,13 +104,22 @@ const Home = () => {
       const res = await flowInstanceApi.bulkApprove(selectedFlowInstances);
       return res;
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       // Clear selection after successful bulk approval
       setSelectedFlowInstances([]);
       // Refresh my tasks data
       queryClient.invalidateQueries({ queryKey: ["myTasks"] });
       refetchMyTaskQuery();
-      toast.success("Bulk approval berhasil!");
+      if (data?.errors?.length > 0) {
+        data?.errors?.forEach((error) => {
+          const errorTask = myTasksQuery?.data?.find(
+            (ta) => ta._id === error.instanceId
+          );
+          toast.error(
+            ` ${errorTask?.instanceTitle}: ${JSON.stringify(error?.error)}`
+          );
+        });
+      }
     },
     onError: (error) => {
       toast.error(

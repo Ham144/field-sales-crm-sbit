@@ -937,11 +937,16 @@ router.post("/bulk-approve", async (req, res) => {
 
         if (!flowInstance) {
           //bagian approval SO (midcsi sales order status == pendign)
-          await salesOrderService.confirmSalesOrder(instanceId, req.user);
-          continue;
+          try {
+            await salesOrderService.confirmSalesOrder(instanceId, req.user);
+            console.log("tidak tangka");
+          } catch (error) {
+            errors.push({ instanceId, error: "Sales Order tidak ditemukan" });
+            continue;
+          }
         }
 
-        if (flowInstance.overallStatus !== "in-progress") {
+        if (flowInstance?.overallStatus !== "in-progress") {
           errors.push({ instanceId, error: "Status tidak dalam progress" });
           continue;
         }
