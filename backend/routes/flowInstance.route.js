@@ -941,7 +941,7 @@ router.post("/bulk-approve", async (req, res) => {
             await salesOrderService.confirmSalesOrder(instanceId, req.user);
             console.log("tidak tangka");
           } catch (error) {
-            errors.push({ instanceId, error: "Sales Order tidak ditemukan" });
+            errors.push({ instanceId, error: error?.message || JSON.stringify(error) });
             continue;
           }
         }
