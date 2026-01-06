@@ -120,6 +120,7 @@ const Home = () => {
           );
         });
       }
+      toast.success("Bulk approval berhasil");
     },
     onError: (error) => {
       toast.error(

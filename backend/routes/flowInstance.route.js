@@ -1,4 +1,5 @@
 import { Router } from "express";
+
 import FlowInstance from "../models/FlowInstance.model.js";
 import FlowAndPoint from "../models/FlowAndPoint.model.js";
 import mongoose from "mongoose";
@@ -909,162 +910,103 @@ router.get("/flowInstanceById/:id", async (req, res) => {
 router.post("/bulk-approve", async (req, res) => {
   const { instanceIds } = req.body;
 
-  if (!instanceIds?.length) {
+  if (!Array.isArray(instanceIds) || instanceIds.length === 0) {
     return res.status(400).json({ message: "Instance IDs tidak boleh kosong" });
   }
 
-  try {
-    const userId = req.user._id;
-    const results = [];
-    const errors = [];
+  const results = [];
+  const errors = [];
 
-    // Process each instance
-    for (const instanceId of instanceIds) {
-      try {
-        //bagian approval kunjungan (flowInstance)
-        const flowInstance = await FlowInstance.findOne({
-          _id: instanceId,
-          org: req.user.org,
+  for (const instanceId of instanceIds) {
+    try {
+      const flowInstance = await FlowInstance.findOne({
+        _id: instanceId,
+        org: req.user.org,
+      })
+        .populate({
+          path: "flowTemplate",
+          populate: [
+            { path: "request", model: "Input" },
+            { path: "status.requirements", model: "Input" },
+          ],
         })
-          .populate({
-            path: "flowTemplate",
-            populate: [
-              { path: "request", model: "Input" },
-              { path: "status.requirements", model: "Input" },
-            ],
-          })
-          .populate("customer", "Name No location");
+        .populate("customer", "Name No location");
 
-        if (!flowInstance) {
-          //bagian approval SO (midcsi sales order status == pendign)
-          try {
-            await salesOrderService.confirmSalesOrder(instanceId, req.user);
-            console.log("tidak tangka");
-          } catch (error) {
-            errors.push({ instanceId, error: error?.message || JSON.stringify(error) });
-            continue;
-          }
+      if (!flowInstance) {
+        // NON-FLOW INSTANCE (Sales Order manual)
+        try {
+          await salesOrderService.confirmSalesOrder(instanceId, req.user);
+        } catch (err) {
+          throw new Error("Gagal konfirmasi Sales Order");
         }
-
-        if (flowInstance?.overallStatus !== "in-progress") {
-          errors.push({ instanceId, error: "Status tidak dalam progress" });
-          continue;
-        }
-
-        const currentStatusIndex = flowInstance.currentStatusIndex;
-        const requirementsTemplate =
-          flowInstance.flowTemplate.status[currentStatusIndex];
-
-        // Check if user is authorized
-        const isAuthorizedUser = (requirementsTemplate.authorized || []).some(
-          (user) => String(user?._id) === String(userId)
-        );
-
-        if (!isAuthorizedUser) {
-          errors.push({
-            instanceId,
-            error: "User tidak berhak menyelesaikan ini",
-          });
-          continue;
-        }
-
-        // Update status to approved
-        flowInstance.statuses = flowInstance.statuses.map((status, index) => {
-          if (index === currentStatusIndex) {
-            return {
-              ...status.toObject(),
-              requirementsData: status.requirementsData || {},
-              completed: true,
-              completedBy: {
-                _id: String(req.user._id),
-                username: req.user.username,
-                email: req.user.email,
-                org: String(req.user.org),
-                description: req.user.description,
-              },
-              verdict: "approved",
-              completedAt: new Date(),
-            };
-          }
-          return status;
-        });
-
-        // Move to next status or complete
-        if (
-          currentStatusIndex ===
-          flowInstance.flowTemplate.status.length - 1
-        ) {
-          // Last status - check if has putOrder to send SO
-          const putOrderInput = (flowInstance.flowTemplate.request || []).find(
-            (r) => r.tipe === "putOrder"
-          );
-          const putOrderIdStr = putOrderInput._id.toString();
-          const putOrderTable = getPutOrderRows(
-            flowInstance.requestData?.[putOrderIdStr]
-          );
-          if (putOrderInput && putOrderTable?.length > 0) {
-            const safeGet = (row, idx) =>
-              row && row.values && Array.isArray(row.values)
-                ? row.values[idx]
-                : undefined;
-
-            const customerNo = flowInstance?.customer?.No;
-            if (customerNo) {
-              const products = putOrderTable
-                .map((row) => ({
-                  No: safeGet(row, 0),
-                  qty: safeGet(row, 3),
-                  brand: safeGet(row, 1),
-                  description: safeGet(row, 2),
-                }))
-                .filter((p) => p.No);
-
-              const realRequestor = await userService.findByUsername(
-                flowInstance.requestedBy.username
-              );
-              realRequestor.org = req.user.org;
-              const putOrderInputInstance =
-                flowInstance.requestData?.[putOrderIdStr];
-              const isSuccess = await salesOrderService.sendSalesOrder({
-                customerNo,
-                keterangan: putOrderInputInstance.Keterangan,
-                products,
-                requestDeliveryDate: putOrderInputInstance.requestDeliveryDate,
-                userInfo: realRequestor,
-              });
-
-              console.log("is success maka overallStatus completed");
-              if (isSuccess) {
-                flowInstance.overallStatus = "completed";
-              }
-            }
-          } else {
-            console.log("sini kan");
-            flowInstance.overallStatus = "completed";
-          }
-        } else {
-          flowInstance.currentStatusIndex += 1;
-        }
-
-        await flowInstance.save();
-        results.push({ instanceId, success: true });
-      } catch (error) {
-        console.error(`Error processing instance ${instanceId}:`, error);
-        errors.push({ instanceId, error: error.message });
+        results.push({ instanceId, type: "non-flow", success: true });
+        continue;
       }
-    }
 
-    return res.json({
-      message: `Bulk approval selesai. ${results.length} berhasil, ${errors.length} gagal.`,
-      results,
-      errors,
-    });
-  } catch (error) {
-    return res
-      .status(500)
-      .json({ message: "Internal Server Error", error: error.message });
+      // FLOW INSTANCE
+      await handleFlowApproval(flowInstance, req.user);
+      results.push({ instanceId, type: "flow", success: true });
+    } catch (err) {
+      console.error("Bulk approve error:", err);
+      errors.push({
+        instanceId,
+        error: err.message || "Gagal memproses instance",
+      });
+    }
   }
+
+  return res.json({
+    message: `Bulk approval selesai`,
+    summary: {
+      success: results.length,
+      failed: errors.length,
+    },
+    results,
+    errors,
+  });
 });
+
+async function handleFlowApproval(flowInstance, user) {
+  if (flowInstance.overallStatus !== "in-progress") {
+    throw new Error("Status tidak dalam progress");
+  }
+
+  const currentIndex = flowInstance.currentStatusIndex;
+  const currentTemplate = flowInstance.flowTemplate.status[currentIndex];
+
+  const isAuthorized = (currentTemplate.authorized || []).some(
+    (u) => String(u._id) === String(user._id)
+  );
+
+  if (!isAuthorized) {
+    throw new Error("User tidak berhak menyetujui tahap ini");
+  }
+
+  // Update current status
+  flowInstance.statuses[currentIndex] = {
+    ...flowInstance.statuses[currentIndex].toObject(),
+    completed: true,
+    verdict: "approved",
+    completedAt: new Date(),
+    completedBy: {
+      _id: String(user._id),
+      username: user.username,
+      email: user.email,
+      org: String(user.org),
+      description: user.description,
+    },
+  };
+
+  // Last step?
+  if (currentIndex === flowInstance.flowTemplate.status.length - 1) {
+    await handleFinalStep(flowInstance, user);
+    flowInstance.overallStatus = "completed";
+  } else {
+    flowInstance.currentStatusIndex += 1;
+  }
+
+  await flowInstance.save();
+}
 
 router.post("/submitStatusFulfillment/:instanceId", async (req, res) => {
   const { statuses: currentIndexStatusResponse, selectedAuthorized } = req.body;
