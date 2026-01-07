@@ -937,7 +937,12 @@ router.post("/bulk-approve", async (req, res) => {
         try {
           await salesOrderService.confirmSalesOrder(instanceId, req.user);
         } catch (err) {
-          throw new Error("Gagal konfirmasi Sales Order");
+          console.log(err);
+          errors.push({
+            instanceId,
+            error: err?.message || JSON.stringify(err),
+          });
+          continue;
         }
         results.push({ instanceId, type: "non-flow", success: true });
         continue;
@@ -950,7 +955,7 @@ router.post("/bulk-approve", async (req, res) => {
       console.error("Bulk approve error:", err);
       errors.push({
         instanceId,
-        error: err.message || "Gagal memproses instance",
+        error: err?.message || JSON.stringify(err),
       });
     }
   }
@@ -999,7 +1004,6 @@ async function handleFlowApproval(flowInstance, user) {
 
   // Last step?
   if (currentIndex === flowInstance.flowTemplate.status.length - 1) {
-    await handleFinalStep(flowInstance, user);
     flowInstance.overallStatus = "completed";
   } else {
     flowInstance.currentStatusIndex += 1;

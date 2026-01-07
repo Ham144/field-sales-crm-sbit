@@ -77,13 +77,13 @@ const SalesOrderDetailModal = ({ selectedSalesOrder, requiringRefecth }) => {
   };
 
   // Format date
-  const formatDate = (dateString) => {
-    return new Date(dateString).toLocaleDateString("id-ID", {
-      weekday: "long",
+  const formatDateIndonesian = (dateString) => {
+    const indonesianDate = new Date(dateString).toLocaleDateString("id-ID", {
+      day: "2-digit",
+      month: "short",
       year: "numeric",
-      month: "long",
-      day: "numeric",
     });
+    return indonesianDate;
   };
 
   return (
@@ -135,7 +135,7 @@ const SalesOrderDetailModal = ({ selectedSalesOrder, requiringRefecth }) => {
                   <div className="flex items-center gap-2">
                     <Calendar className="w-4 h-4 text-gray-400" />
                     <span className="text-sm text-gray-600">
-                      {formatDate(data.OrderDate)}
+                      {formatDateIndonesian(data.OrderDate)}
                     </span>
                   </div>
                   <div className="h-4 w-px bg-gray-200"></div>
@@ -247,7 +247,7 @@ const SalesOrderDetailModal = ({ selectedSalesOrder, requiringRefecth }) => {
                           Tanggal Order
                         </div>
                         <div className="font-medium text-gray-900">
-                          {formatDate(data.OrderDate)}
+                          {formatDateIndonesian(data.OrderDate)}
                         </div>
                       </div>
                       <div className="space-y-1">
