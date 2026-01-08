@@ -674,7 +674,8 @@ const SoLangsungPage = () => {
                     !salesOrder.customer?.No ||
                     salesOrder?.products?.length === 0 ||
                     isPendingProcessing ||
-                    isLoadingHandleCreateTempSo
+                    isLoadingHandleCreateTempSo ||
+                    salesOrder.requestDeliveryDate === ""
                   }
                   className="px-8 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-xl hover:from-indigo-700 hover:to-purple-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2"
                 >
