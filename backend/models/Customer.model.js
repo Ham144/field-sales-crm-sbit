@@ -24,9 +24,8 @@ const customerWithCoordinatesSchema = new mongoose.Schema(
         type: [Number], // [long, latt]
         required: true, //note: di FE (leaflet, chrome, google semua pake [latt,long] cuma di mongodb [long, latt] )
       },
-      requestCoordinate: {
-        type: Boolean,
-        default: false,
+      unconfirmCoordinates: {
+        type: [Number], // [long, latt]
       },
     },
     kondisiToko: {
@@ -35,7 +34,7 @@ const customerWithCoordinatesSchema = new mongoose.Schema(
     },
     galleries: [{ title: String, url: String }],
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 customerWithCoordinatesSchema.index({ No: 1 }, { unique: true });
@@ -43,6 +42,6 @@ customerWithCoordinatesSchema.index({ location: "2dsphere" });
 
 const customerWithCoordinates = mongoose.model(
   "Customer",
-  customerWithCoordinatesSchema
+  customerWithCoordinatesSchema,
 );
 export default customerWithCoordinates;

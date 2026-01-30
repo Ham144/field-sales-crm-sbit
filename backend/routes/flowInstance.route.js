@@ -2664,10 +2664,10 @@ router.post("/download-detail-table-column", async (req, res) => {
           ? `[${inst.coordsClockOut.coordinates[0]}, ${inst.coordsClockOut.coordinates[1]}]`
           : "",
         meta_timeClockIn: inst.timeClockIn
-          ? new Date(inst.timeClockIn).toLocaleString("id-ID")
+          ? indonesianTime(inst.timeClockIn)
           : "",
         meta_timeClockOut: inst.timeClockOut
-          ? new Date(inst.timeClockOut).toLocaleString("id-ID")
+          ? indonesianTime(inst.timeClockOut)
           : "",
         meta_faceClockIn: inst.faceClockIn || "",
         meta_faceClockOut: inst.faceClockOut || "",
@@ -3032,5 +3032,18 @@ router.post("/create-absensi", async (req, res) => {
     });
   }
 });
+
+//utils 
+export function indonesianTime(timeUTC) {
+  return timeUTC?.toLocaleString("en-GB", {
+      timeZone: "Asia/Jakarta",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+    })
+}
 
 export default router;

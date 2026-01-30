@@ -6,6 +6,8 @@ import { printImage } from "../utils/printerUtilEscPOS.js";
 import bingkaiQR from "../utils/bingkaiQR.js";
 import axios from "axios";
 import { cancelUpload } from "./file.route.js";
+import { error } from "node:console";
+import { normalizeCoordinates } from "../utils/parseCoords.js";
 
 const router = Router();
 router.post("/create", async (req, res) => {
@@ -13,7 +15,7 @@ router.post("/create", async (req, res) => {
     const newCustomers = req.body;
 
     const isvalidNoIdx = newCustomers.findIndex(
-      (c) => c.no === undefined || c.no == ""
+      (c) => c.no === undefined || c.no == "",
     );
 
     if (isvalidNoIdx != -1) {
@@ -26,11 +28,11 @@ router.post("/create", async (req, res) => {
       const coords = Array.isArray(customer?.location?.coordinates)
         ? customer.location.coordinates
         : Array.isArray(customer?.coordinates)
-        ? customer.coordinates
-        : [
-            customer?.lng ?? customer?.longtitude,
-            customer?.lat ?? customer?.lattitude,
-          ];
+          ? customer.coordinates
+          : [
+              customer?.lng ?? customer?.longtitude,
+              customer?.lat ?? customer?.lattitude,
+            ];
 
       const [rawLng, rawLat] = coords || [];
       const lng = Number(rawLng);
@@ -40,7 +42,7 @@ router.post("/create", async (req, res) => {
         throw new Error(
           `Baris ${
             idx + 1
-          }: koordinat tidak valid (lng='${rawLng}', lat='${rawLat}')`
+          }: koordinat tidak valid (lng='${rawLng}', lat='${rawLat}')`,
         );
       }
 
@@ -66,7 +68,7 @@ router.post("/create", async (req, res) => {
     return res.json({ message: "success", data: newCustomers });
   } catch (err) {
     console.error(err);
-    return res.status(500).json({ message: "error", error: err.message });
+    return res.status(500).json({ message: error.message, error: err.message });
   }
 });
 
@@ -108,7 +110,7 @@ router.get("/list", async (req, res) => {
       if (isVisited) {
         c.visited = true;
       }
-    })
+    }),
   );
 
   return res.json({
@@ -116,6 +118,19 @@ router.get("/list", async (req, res) => {
     data: customer,
     total: count,
   });
+});
+
+router.get("/export", async (req, res) => {
+  try {
+    const data = await Customer.find({}).sort({ updatedAt: -1 }).lean();
+
+    return res.json(data);
+  } catch (error) {
+    console.log(error);
+    return res.status(400).json({
+      message: error.message,
+    });
+  }
 });
 
 router.post("/getByNo", async (req, res) => {
@@ -180,13 +195,29 @@ router.get("/getByCoordinates", async (req, res) => {
 });
 
 router.put("/updateOne", async (req, res) => {
-  const { No, Name, location } = req.body;
-  const customer = await Customer.findOneAndUpdate(
-    { No },
-    { Name, location },
-    { new: true }
-  );
-  return res.json(customer);
+  try {
+    const { No, Name, location } = req.body;
+    const customer = await Customer.findOne({ No });
+
+    if (!customer) {
+      return res.status(404).json({ message: "Customer not found" });
+    }
+
+    if (Name) customer.Name = Name;
+
+    if (location?.unconfirmCoordinates) {
+      customer.location.unconfirmCoordinates = normalizeCoordinates(
+        location.unconfirmCoordinates,
+      );
+    }
+
+    await customer.save();
+    return res.json(customer);
+  } catch (err) {
+    return res.status(400).json({
+      message: err.message || "Invalid payload",
+    });
+  }
 });
 
 // Generate QR payload (optionally encrypted) and a QR image URL
@@ -309,7 +340,7 @@ router.post("/scanQr", async (req, res) => {
     }
 
     const customer = await Customer.findOne({ No: obj.n }).select(
-      "_id No Name location"
+      "_id No Name location",
     );
     if (!customer) {
       return res.status(404).json({ message: "Customer tidak ditemukan" });
@@ -405,8 +436,8 @@ router.get("/collectCustomerAround", async (req, res) => {
           0,
           0,
           0,
-          0
-        )
+          0,
+        ),
       );
 
       // Ambil data kunjungan customer dalam 7 hari terakhir
@@ -434,7 +465,7 @@ router.get("/collectCustomerAround", async (req, res) => {
           0,
           0,
           0,
-          0
+          0,
         );
         const nowUTC = Date.UTC(
           now.getUTCFullYear(),
@@ -443,11 +474,11 @@ router.get("/collectCustomerAround", async (req, res) => {
           0,
           0,
           0,
-          0
+          0,
         );
 
         const daysDiff = Math.floor(
-          (nowUTC - visitUTC) / (24 * 60 * 60 * 1000)
+          (nowUTC - visitUTC) / (24 * 60 * 60 * 1000),
         );
 
         // Jika dalam 7 hari terakhir (0-6 hari yang lalu)
@@ -615,7 +646,7 @@ router.post("/print-esc-pos-bulk", async (req, res) => {
           const authTag = cipher.getAuthTag();
           // Pack as base64 to shorten
           const packed = Buffer.concat([iv, authTag, encrypted]).toString(
-            "base64"
+            "base64",
           );
           payload = `encb64:${packed}`;
         } else {
@@ -649,7 +680,7 @@ router.post("/print-esc-pos-bulk", async (req, res) => {
       } catch (error) {
         console.error(
           `ESC/POS Print error for customer ${customer.No}:`,
-          error.message
+          error.message,
         );
         printResults.push({
           customerNo: customer.No,
@@ -730,7 +761,7 @@ router.post("/print-tspl", async (req, res) => {
             const authTag = cipher.getAuthTag();
             // Pack as base64 to shorten
             const packed = Buffer.concat([iv, authTag, encrypted]).toString(
-              "base64"
+              "base64",
             );
             payload = `encb64:${packed}`;
           } else {
@@ -766,7 +797,7 @@ router.post("/print-tspl", async (req, res) => {
               headers: {
                 "Content-Type": "application/json",
               },
-            }
+            },
           );
 
           const isSuccess = printRes.status === 200 && printRes.data?.success;
@@ -783,7 +814,7 @@ router.post("/print-tspl", async (req, res) => {
         } catch (error) {
           console.error(
             `Print error for customer ${customer.No}:`,
-            error.message
+            error.message,
           );
           return {
             customerNo: customer.No,
@@ -793,7 +824,7 @@ router.post("/print-tspl", async (req, res) => {
             details: error.response?.data || null,
           };
         }
-      })
+      }),
     );
 
     const successCount = printResults.filter((result) => result.success).length;
@@ -904,7 +935,7 @@ router.post("/print-tspl-single/:No", async (req, res) => {
         headers: {
           "Content-Type": "application/json",
         },
-      }
+      },
     );
 
     const isSuccess = printRes.status === 200 && printRes.data?.success;
@@ -986,7 +1017,7 @@ router.get("/customer-gallery/:No", async (req, res) => {
 
           // Find matching template input
           const templateInput = flowTemplateInputs.find(
-            (input) => input._id.toString() === inputId
+            (input) => input._id.toString() === inputId,
           );
           if (!templateInput) {
             // If no template found, try to detect image data anyway
@@ -1033,7 +1064,7 @@ router.get("/customer-gallery/:No", async (req, res) => {
                     console.log(
                       `Checking value ${valueIndex}:`,
                       typeof value,
-                      value?.substring(0, 50)
+                      value?.substring(0, 50),
                     );
 
                     if (
@@ -1169,7 +1200,7 @@ router.get("/customer-gallery/:No", async (req, res) => {
     allImages.sort(
       (a, b) =>
         new Date(b.createdAt || b.timeClockIn) -
-        new Date(a.createdAt || a.timeClockIn)
+        new Date(a.createdAt || a.timeClockIn),
     );
 
     //gabungakan dengan customer.galleries
@@ -1321,7 +1352,7 @@ router.get("/history-so-customer/:No", async (req, res) => {
             rows = raw.tableData.filter((r) => r && Array.isArray(r.values));
           } else {
             rows = Object.values(raw).filter(
-              (r) => r && Array.isArray(r.values)
+              (r) => r && Array.isArray(r.values),
             );
           }
         }
@@ -1348,7 +1379,7 @@ router.get("/history-so-customer/:No", async (req, res) => {
     }
 
     const data = Array.from(mapByItemNo.values()).sort((a, b) =>
-      a.itemNo.localeCompare(b.itemNo)
+      a.itemNo.localeCompare(b.itemNo),
     );
 
     return res.json({
@@ -1359,6 +1390,34 @@ router.get("/history-so-customer/:No", async (req, res) => {
     });
   } catch (error) {
     return res.status(400).json({ message: error.message });
+  }
+});
+
+router.post("/coordinates/decide", async (req, res) => {
+  const { _id, decide } = req.body;
+  console.log(req.body);
+  try {
+    const customer = await Customer.findById(_id);
+    if (!customer)
+      return res.status(404).json({ message: "Customer tidak ditemukan" });
+
+    if (!customer.location.unconfirmCoordinates) {
+      return res
+        .status(400)
+        .json({ message: "Tidak ada koordinat yang belum dikonfirmasi" });
+    }
+
+    if (decide === "true") {
+      customer.location.coordinates = customer.location.unconfirmCoordinates;
+      customer.location.unconfirmCoordinates = null;
+    } else {
+      customer.location.unconfirmCoordinates = [];
+    }
+    await customer.save();
+    return res.json({ message: "success" });
+  } catch (error) {
+    console.log(error);
+    return res.status;
   }
 });
 

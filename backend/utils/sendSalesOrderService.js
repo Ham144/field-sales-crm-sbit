@@ -14,6 +14,7 @@ const salesOrderService = {
           ? process.env.MIDCSI_BASE_URL_PROD
           : process.env.MIDCSI_BASE_URL_DEV
       }/api/v1/salesOrder/new`;
+      
       const response = await axios.post(
         url,
         {

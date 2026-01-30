@@ -81,12 +81,32 @@ const AbsensiPage = () => {
         "/request/create/" +
           flowTemplateId +
           "?continue=true&instance=" +
-          res?.data?.instanceId
+          res?.data?.instanceId,
       );
       setInstanceId(res.data.instanceId);
     },
     onError: (err) => {
       toast.error(err?.response?.data?.message || "Gagal menyimpan absensi");
+    },
+  });
+
+  const { mutateAsync: handleCreateUnconfirmLocation } = useMutation({
+    mutationKey: ["handleCreateUnconfirmLocation", "customer"],
+    mutationFn: async () =>
+      CustomerApi.updateOne({
+        No: selectedCustomer.No,
+        location: {
+          type: "Point",
+          unconfirmCoordinates: userPos,
+        },
+      }),
+    onSuccess: () => {
+      toast.success(
+        "Berhasil, Terimakasih telah berkontribusi, permintaan segera ditinjau",
+      );
+    },
+    onError: (error) => {
+      toast.error(error?.response?.data?.message);
     },
   });
 
@@ -124,7 +144,8 @@ const AbsensiPage = () => {
     } catch (error) {
       // Hanya cancel image jika upload berhasil (ada url)
       toast.error(
-        error?.response?.data?.message || "Izinkan GPS dan Kamera untuk web ini"
+        error?.response?.data?.message ||
+          "Izinkan GPS dan Kamera untuk web ini",
       );
     }
   };
@@ -148,7 +169,7 @@ const AbsensiPage = () => {
             `/api/flowInstance/background/update-image/${instanceId}`,
             {
               faceClockIn: res.url,
-            }
+            },
           );
         }
       })
@@ -284,11 +305,26 @@ const AbsensiPage = () => {
       } catch (error) {
         console.error("Error getting customer:", error);
         toast.error(
-          error?.response?.data?.message || "Gagal mengambil data customer"
+          error?.response?.data?.message || "Gagal mengambil data customer",
         );
       }
     }
   };
+
+  useQuery({
+    queryKey: ["selected-customer", selectedCustomer],
+    enabled: !!selectedCustomer,
+    queryFn: async () => {
+      const customerDetail = await CustomerApi.externalGetByNo(
+        selectedCustomer.No,
+      );
+      setSelectedCustomer({
+        ...selectedCustomer,
+        customerDetail: customerDetail?.data?.customer,
+      });
+      return customerDetail;
+    },
+  });
 
   useEffect(() => {
     getCustomerFromHome();
@@ -523,7 +559,6 @@ const AbsensiPage = () => {
                   </div>
                 )}
               </div>
-
               {/* Note Input */}
               <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 md:p-6">
                 <div className="flex items-center gap-2 mb-4">
@@ -541,7 +576,6 @@ const AbsensiPage = () => {
                   onChange={(e) => setNoteClockIn(e.target.value)}
                 />
               </div>
-
               {/* Location Map */}
               {selectedCustomer.location?.coordinates?.length >= 2 ? (
                 <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 md:p-6">
@@ -564,6 +598,23 @@ const AbsensiPage = () => {
                       </button>
                     </div>
                   </div>
+                  <button
+                    onClick={() => {
+                      handleCreateUnconfirmLocation();
+                    }}
+                    className="w-full mt-3 text-primary btn text-sm font-medium hover:text-blue-700 flex items-center justify-center gap-1"
+                  >
+                    <MapPin className="w-4 h-4" />
+                    Perbarui dengan lokasi anda?
+                  </button>
+                  <div className="flex flex-col justify-between">
+                    <span>Alamat:</span>
+                    {
+                      <p className="font-semibold text-gray-900">
+                        {selectedCustomer.customerDetail?.Address}
+                      </p>
+                    }
+                  </div>
 
                   <Koordinat
                     key={`koordinat-${selectedCustomer._id}-${refreshLocation}`}
@@ -576,21 +627,6 @@ const AbsensiPage = () => {
                     }
                     radius={50}
                   />
-
-                  <button
-                    onClick={() => {
-                      const confirm = window.confirm(
-                        "Konfirmasi untuk memperbarui lokasi toko? (Perlu persetujuan admin)"
-                      );
-                      if (confirm) {
-                        toast.error("Fitur belum tersedia");
-                      }
-                    }}
-                    className="w-full mt-3 text-blue-600 text-sm font-medium hover:text-blue-700 flex items-center justify-center gap-1"
-                  >
-                    <MapPin className="w-4 h-4" />
-                    Laporkan lokasi salah?
-                  </button>
                 </div>
               ) : (
                 <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 md:p-6">
@@ -612,7 +648,6 @@ const AbsensiPage = () => {
                   </div>
                 </div>
               )}
-
               {/* Clock In Button */}
               {selectedCustomer && facePhoto && (
                 <div className="fixed top-60 right-6 z-50">

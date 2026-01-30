@@ -7,7 +7,7 @@ const CustomerApi = {
     try {
       const res = await axiosInstance.post(
         `/api/customer/createCustomer`,
-        body
+        body,
       );
       return res.data;
     } catch (error) {
@@ -20,6 +20,11 @@ const CustomerApi = {
     const res = await axiosInstance.get(`/api/customer/list`, { params });
     return res.data;
   },
+  exportCustomer: async () => {
+    const params = new URLSearchParams();
+    const res = await axiosInstance.get(`/api/customer/export`);
+    return res.data;
+  },
   externalGetAllCustomers: async (searchKey, page = 1, limit = 10) => {
     const skip = (Number(page) - 1) * Number(limit);
     const params = new URLSearchParams();
@@ -27,14 +32,14 @@ const CustomerApi = {
     params.set("skip", String(skip));
     params.set("limit", String(limit));
     const response = await axiosInstance.get(
-      `/so/api/v1/customer/list?${params.toString()}`
+      `/so/api/v1/customer/list?${params.toString()}`,
     );
     return response.data;
   },
   getCustomerQR: async (No) => {
     try {
       const res = await axiosInstance.get(
-        `/api/customer/getQR/${encodeURIComponent(No)}`
+        `/api/customer/getQR/${encodeURIComponent(No)}`,
       );
       return res.data;
     } catch (error) {
@@ -55,7 +60,7 @@ const CustomerApi = {
   },
   externalGetByNo: async (no) => {
     const response = await axiosInstance.get(
-      `/so/api/v1/customer/getByNo/${no}`
+      `/so/api/v1/customer/getByNo/${no}`,
     );
     return response.data;
   },
@@ -71,7 +76,7 @@ const CustomerApi = {
       `/api/customer/customer-gallery/${No}`,
       {
         params,
-      }
+      },
     );
     return res?.data?.data;
   },
@@ -83,7 +88,7 @@ const CustomerApi = {
   },
   historySoCustomer: async ({ No }) => {
     const res = await axiosInstance.get(
-      `/api/customer/history-so-customer/${No}`
+      `/api/customer/history-so-customer/${No}`,
     );
     return res.data;
   },
@@ -116,7 +121,18 @@ const CustomerApi = {
   registerNewGallery: async (body) => {
     const res = await axiosInstance.post(
       "/api/customer/customer-gallery",
-      body
+      body,
+    );
+    return res.data;
+  },
+  updateOne: async (body) => {
+    const res = await axiosInstance.put(`/api/customer/updateOne`, body);
+    return res.data;
+  },
+  decideLocation: async (body) => {
+    const res = await axiosInstance.post(
+      `/api/customer/coordinates/decide`,
+      body,
     );
     return res.data;
   },

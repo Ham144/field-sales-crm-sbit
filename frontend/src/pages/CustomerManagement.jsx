@@ -1,6 +1,6 @@
 import axiosInstance from "@/api/axiosInstance";
 import PengelolaSideBarMenu from "@/components/PengelolasSideBarMenu";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ScanQrCode, Search } from "lucide-react";
 import React, { useState } from "react";
 import { Toaster, toast } from "sonner";
@@ -29,27 +29,6 @@ const CustomerManagement = () => {
     port: "",
     printerModel: "",
   });
-
-  const { mutateAsync: handlePrintTSPL, isPending: isLoadingPrintTSPL } =
-    useMutation({
-      mutationKey: ["customers", "print"],
-      mutationFn: async () => {
-        const res = await CustomerApi.printTSPL({
-          Nos: selectedMultiCustomer,
-          ip: printerConfig.ip,
-          port: printerConfig.port,
-        });
-        return res.data;
-      },
-      onSuccess: (data) => {
-        // document.getElementById("print-tspl").close();
-        toast.success(data?.message || "Print TSPL Berhasil");
-      },
-      onError: (err) => {
-        console.log(err);
-        toast.error(err?.response?.data?.message || "Print TSPL Gagal");
-      },
-    });
 
   const { mutateAsync: handlePrintMasal, isPending: isLoadingPrintMasal } =
     useMutation({
@@ -92,6 +71,8 @@ const CustomerManagement = () => {
 
   const navigate = useNavigate();
 
+  const qq = useQueryClient();
+
   const { data: customerList, isPending: isPendingCustomerList } = useQuery({
     queryKey: ["customers", searchKey, page, limit],
     queryFn: async () => {
@@ -107,10 +88,21 @@ const CustomerManagement = () => {
     },
   });
 
+  const { mutateAsync: handleDecideLocation } = useMutation({
+    mutationKey: ["customers"],
+    mutationFn: async (_id, decide) => {
+      await CustomerApi.decideLocation({ _id, decide });
+      qq.invalidateQueries(["customers", searchKey, page, limit]);
+    },
+    onError: (err) => {
+      toast.error(err?.response?.data?.message || "Gagal memperbarui");
+    },
+  });
+
   const { mutateAsync: handleAddCustomer, isPending: isPendingAddingCustomer } =
     useMutation({
       mutationKey: ["customers", "upload"],
-      mutationFn: async (data) => {
+      mutationFn: async () => {
         const res = await axiosInstance.post(
           "/api/customer/create",
           parsed.slice(isFirstRowInclude ? 1 : 0).map((item) => ({
@@ -120,13 +112,13 @@ const CustomerManagement = () => {
               type: "Point",
               coordinates: [item[mapping.lng], item[mapping.lat]],
             },
-          }))
+          })),
         );
         return res;
       },
       onSuccess: (res) => {
         toast.success(
-          res?.response?.data?.message ?? "Customer added successfully!"
+          res?.response?.data?.message ?? "Customer added successfully!",
         );
         document.getElementById("modal_customer_paste").close();
         setParsed([]);
@@ -138,9 +130,77 @@ const CustomerManagement = () => {
         });
       },
       onError: (err) => {
-        toast.error(err?.response?.data?.message || "Terjadi kesalahan");
+        toast.error(err?.response?.data?.error || "Terjadi kesalahan");
       },
     });
+  const { mutateAsync: handleDownload, isPending: isPendingDownload } =
+    useMutation({
+      mutationKey: ["download-customer"],
+      mutationFn: async () => {
+        const data = await CustomerApi.exportCustomer();
+
+        // Konversi data ke format CSV untuk orang Indonesia
+        const csvData = convertToCSV(data);
+
+        // Download file CSV
+        downloadCSV(csvData, "data_customer.csv");
+      },
+      onError: (er) => {
+        toast.error(er?.response?.data?.message);
+      },
+    });
+
+  // Fungsi untuk mengkonversi data ke format CSV
+  const convertToCSV = (data) => {
+    // Header CSV dalam bahasa Indonesia
+    const headers = ["no", "name", "lat", "lng"];
+
+    // Map data sesuai dengan format yang diminta
+    const rows = data.map((item) => {
+      // Pastikan lokasi ada dan valid
+      const lat = item.location?.coordinates?.[1] || "";
+      const lng = item.location?.coordinates?.[0] || "";
+
+      return [
+        item.No || "", // no
+        item.Name || "", // name
+        lat.toString(), // lat
+        lng.toString(), // lng
+      ];
+    });
+
+    // Gabungkan header dan data
+    const csvContent = [
+      headers.join(","), // Header
+      ...rows.map((row) => row.join(",")), // Data rows
+    ].join("\n");
+
+    return csvContent;
+  };
+
+  // Fungsi untuk mendownload file CSV
+  const downloadCSV = (csvContent, filename) => {
+    // Buat blob dengan charset UTF-8 untuk mendukung karakter Indonesia
+    const blob = new Blob(["\ufeff" + csvContent], {
+      type: "text/csv;charset=utf-8;",
+    });
+
+    // Buat URL untuk blob
+    const url = URL.createObjectURL(blob);
+
+    // Buat elemen anchor untuk download
+    const link = document.createElement("a");
+    link.href = url;
+    link.setAttribute("download", filename);
+
+    // Tambahkan ke DOM, klik, dan hapus
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    // Bersihkan URL
+    URL.revokeObjectURL(url);
+  };
 
   return (
     <PengelolaSideBarMenu>
@@ -150,20 +210,11 @@ const CustomerManagement = () => {
 
           <div className="flex gap-2 max-md:flex-col w-[700px]">
             <button
-              onClick={async () => {
-                const res = await axios.get(
-                  "http://192.168.21.193:9100/api/tsc-200/calibrate"
-                );
-                if (res.status > 299) {
-                  return toast.error(
-                    res?.data?.message || "Gagal calibrate printer"
-                  );
-                }
-                toast.success("Printer Calibrated");
-              }}
-              className="btn btn-warning"
+              disabled={isPendingDownload}
+              onClick={handleDownload}
+              className="btn btn-primary"
             >
-              Calibrate Printer
+              Export
             </button>
             <button
               disabled={
@@ -202,17 +253,17 @@ const CustomerManagement = () => {
             </button>
           </div>
         </div>
-
-        <div className="flex flex-col justify-center ">
+        <div className="flex flex-col justify-center">
           <div className="overflow-x-auto text-primary-content gap-y-3 flex flex-col">
             <table className="table backdrop">
               {/* head */}
               <thead>
                 <tr className="text-primary-content">
+                  <th>Action</th>
                   <th>No</th>
                   <th>Nama Customer</th>
-                  <th>Long</th>
-                  <th>Latt</th>
+                  <th>Current Location</th>
+                  <th>Unconfirmed Location</th>
                   <th className="text-center items-center gap-x-2 flex">
                     Select{" "}
                     <input
@@ -221,7 +272,7 @@ const CustomerManagement = () => {
                         selectedMultiCustomer.length ===
                         customerList?.data?.length
                       }
-                      className="checkbox"
+                      className="checkbox checkbox-sm"
                       onChange={(e) => {
                         if (
                           selectedMultiCustomer.length ===
@@ -230,7 +281,7 @@ const CustomerManagement = () => {
                           setSelectedMultiCustomer([]);
                         } else {
                           setSelectedMultiCustomer(
-                            customerList?.data.map((item) => item.No)
+                            customerList?.data.map((item) => item.No),
                           );
                         }
                       }}
@@ -239,68 +290,201 @@ const CustomerManagement = () => {
                 </tr>
               </thead>
               <tbody>
-                {/* main */}
+                {/* loading state */}
                 {isPendingCustomerList ? (
                   <tr>
-                    <td colSpan={4} className="text-center">
+                    <td colSpan={6} className="text-center">
                       <span className="loading loading-ring loading-lg"></span>
                     </td>
                   </tr>
-                ) : (
-                  customerList?.data?.length === 0 && (
-                    <tr>
-                      <td colSpan={4} className="text-center">
-                        Tidak ada data
-                      </td>
-                    </tr>
-                  )
-                )}
-                {customerList?.data.map((item, index) => (
-                  <tr
-                    key={item._id}
-                    className="hover:bg-primary-content cursor-pointer hover:text-primary"
-                    onClick={() => {
-                      document
-                        .getElementById("Customer-Option-Menus")
-                        .showModal();
-                      setSelectedCustomer(item);
-                    }}
-                  >
-                    <th>{item.No}</th>
-                    <td>{item.Name}</td>
-                    <td>{item.location?.coordinates[0]}</td>
-                    <td>{item.location?.coordinates[1]}</td>
-                    <td className="w-8 hover:bg-red-200">
-                      <input
-                        type="checkbox"
-                        className="checkbox"
-                        checked={selectedMultiCustomer.includes(item?.No)}
-                        onClick={(e) => e.stopPropagation()} // ⬅️ cegah klik row
-                        onChange={(e) => {
-                          if (e.target.checked) {
-                            setSelectedMultiCustomer([
-                              ...selectedMultiCustomer,
-                              item.No,
-                            ]);
-                          } else {
-                            setSelectedMultiCustomer(
-                              selectedMultiCustomer.filter(
-                                (cNo) => cNo !== item.No
-                              )
-                            );
-                          }
-                        }}
-                      />
+                ) : customerList?.data?.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="text-center">
+                      Tidak ada data
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  customerList?.data.map((item) => (
+                    <tr
+                      key={item._id}
+                      className="hover:bg-primary-content cursor-pointer hover:text-primary"
+                      onClick={() => {
+                        document
+                          .getElementById("Customer-Option-Menus")
+                          ?.showModal();
+                        setSelectedCustomer(item);
+                      }}
+                    >
+                      {/* Action column */}
+                      <th>
+                        {item.location?.unconfirmCoordinates &&
+                        Array.isArray(item.location.unconfirmCoordinates) &&
+                        item.location.unconfirmCoordinates.length === 2 ? (
+                          <div className="flex flex-col gap-1">
+                            <span className="text-xs font-semibold text-red-500">
+                              Permintaan Pembaruan coordinates
+                            </span>
+                            <div className="flex gap-2">
+                              <button
+                                className="btn btn-xs btn-primary"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  // Preview unconfirmed location di Google Maps
+                                  const [lng, lat] =
+                                    item.location.unconfirmCoordinates;
+                                  const url = `https://www.google.com/maps?q=${lng},${lat}`;
+                                  window.open(url, "_blank");
+                                }}
+                              >
+                                Preview
+                              </button>
+                              <button
+                                className="btn btn-xs btn-success"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  // Konfirmasi unconfirmed location
+                                  if (
+                                    confirm(
+                                      "Konfirmasi lokasi ini sebagai lokasi baru?",
+                                    )
+                                  ) {
+                                    handleDecideLocation({
+                                      _id: item._id,
+                                      decide: true,
+                                    });
+                                  }
+                                }}
+                              >
+                                Konfirmasi
+                              </button>
+                              <button
+                                className="btn btn-xs btn-error"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  // Tolak unconfirmed location
+                                  if (
+                                    confirm(
+                                      "Tolak permintaan pembaruan lokasi ini?",
+                                    )
+                                  ) {
+                                    handleDecideLocation({
+                                      _id: item._id,
+                                      decide: false,
+                                    });
+                                  }
+                                }}
+                              >
+                                Tolak
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <span className="text-gray-500 text-xs">
+                            Tidak ada permintaan
+                          </span>
+                        )}
+                      </th>
+
+                      {/* No */}
+                      <th>{item.No}</th>
+
+                      {/* Nama Customer */}
+                      <td>{item.Name}</td>
+
+                      {/* Current Location */}
+                      <td>
+                        {item.location?.coordinates &&
+                        Array.isArray(item.location.coordinates) &&
+                        item.location.coordinates.length === 2 ? (
+                          <div className="flex flex-col gap-1">
+                            <div className="text-xs">
+                              <span className="font-semibold">Long: </span>
+                              {item.location.coordinates[0].toFixed(6)}
+                            </div>
+                            <div className="text-xs">
+                              <span className="font-semibold">Lat: </span>
+                              {item.location.coordinates[1].toFixed(6)}
+                            </div>
+                            <button
+                              className="btn btn-xs btn-outline mt-1"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                // Preview current location di Google Maps
+                                const [lng, lat] = item.location.coordinates;
+                                const url = `https://www.google.com/maps?q=${lat},${lng}`;
+                                window.open(url, "_blank");
+                              }}
+                            >
+                              View Map
+                            </button>
+                          </div>
+                        ) : (
+                          <span className="text-warning text-xs">
+                            Lokasi tidak valid
+                          </span>
+                        )}
+                      </td>
+
+                      {/* Unconfirmed Location */}
+                      <td>
+                        {item.location?.unconfirmCoordinates &&
+                        Array.isArray(item.location.unconfirmCoordinates) &&
+                        item.location.unconfirmCoordinates.length === 2 ? (
+                          <div className="flex flex-col gap-1">
+                            <div className="text-xs">
+                              <span className="font-semibold">Long: </span>
+                              {item.location.unconfirmCoordinates[0].toFixed(6)}
+                            </div>
+                            <div className="text-xs">
+                              <span className="font-semibold">Lat: </span>
+                              {item.location.unconfirmCoordinates[1].toFixed(6)}
+                            </div>
+                            <div className="text-xs italic text-warning mt-1">
+                              Menunggu konfirmasi
+                            </div>
+                          </div>
+                        ) : (
+                          <span className="text-gray-500 text-xs">-</span>
+                        )}
+                      </td>
+
+                      {/* Checkbox Selection */}
+                      <td className="w-8">
+                        <input
+                          type="checkbox"
+                          className="checkbox checkbox-sm"
+                          checked={selectedMultiCustomer.includes(item?.No)}
+                          onClick={(e) => e.stopPropagation()}
+                          onChange={(e) => {
+                            if (e.target.checked) {
+                              setSelectedMultiCustomer([
+                                ...selectedMultiCustomer,
+                                item.No,
+                              ]);
+                            } else {
+                              setSelectedMultiCustomer(
+                                selectedMultiCustomer.filter(
+                                  (cNo) => cNo !== item.No,
+                                ),
+                              );
+                            }
+                          }}
+                        />
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
-            <Pagination
-              currentPage={page}
-              totalPages={customerList?.total / limit}
-              onPageChange={(p) => setPage(p)}
-            />
+
+            {/* Pagination */}
+            {customerList?.total > 0 && (
+              <Pagination
+                currentPage={page}
+                totalPages={Math.ceil(customerList?.total / limit)}
+                onPageChange={(p) => setPage(p)}
+              />
+            )}
           </div>
         </div>
         <dialog id="modal_customer_paste" className="modal">
@@ -624,69 +808,6 @@ const CustomerManagement = () => {
           </div>
         </div>
       </dialog>
-
-      {/* Printer Configuration Dialog for TSPL */}
-      {/* <dialog id="printer_config_dialog" className="modal">
-        <div className="modal-box">
-          <h3 className="font-bold text-lg mb-4">Konfigurasi Printer TSPL</h3>
-          <div className="form-control mb-4">
-            <label className="label">
-              <span className="label-text">IP Address Printer</span>
-            </label>
-
-            <input
-              type="text"
-              placeholder="192.168.1.100"
-              className="input input-bordered"
-              value={printerConfig.ip}
-              onChange={(e) =>
-                setPrinterConfig((prev) => ({ ...prev, ip: e.target.value }))
-              }
-            />
-          </div>
-
-          <div className="form-control mb-4">
-            <label className="label">
-              <span className="label-text">Port</span>
-            </label>
-            <input
-              type="number"
-              placeholder="9100"
-              className="input input-bordered"
-              value={printerConfig.port}
-              onChange={(e) =>
-                setPrinterConfig((prev) => ({ ...prev, port: e.target.value }))
-              }
-            />
-          </div>
-
-          <div className="mb-4">
-            <p className="text-sm text-gray-600">
-              Akan mencetak QR untuk {selectedMultiCustomer.length} customer
-              yang dipilih
-            </p>
-          </div>
-
-          <div className="modal-action">
-            <Toaster position="top-center" />
-            <form method="dialog" className="flex gap-2">
-              <button className="btn">Batal</button>
-              <button
-                className="btn btn-primary"
-                type="button"
-                disabled={
-                  !printerConfig.ip || !printerConfig.port || isLoadingPrintTSPL
-                }
-                onClick={() => {
-                  handlePrintTSPL();
-                }}
-              >
-                {isLoadingPrintTSPL ? "Mencetak..." : "Cetak QR"}
-              </button>
-            </form>
-          </div>
-        </div>
-      </dialog> */}
     </PengelolaSideBarMenu>
   );
 };

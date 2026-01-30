@@ -165,17 +165,6 @@ fix 08/12/2025
 [x] fix: karakter Nav perlu dihilangkan
 [x] Menentukan interval hari pencegahan untuk kunjungan pada customer sama oleh akun yang tidak melakukan booking. Contoh: 28 hari berarti user A forbidden karena tidak booking dan mencoba mengunjungi toko R lagi dalam 28 hari ke depan (rule ini tidak berlaku untuk user yang booking)
 
-//berikut format kolom tiap sheet :
-//- account name (fixed)
-//- Customer
-//- instanceTitle
-//- flow Template
-//- waktu clock-in
-//- photo Clock-in link
-//- todo yang dikerjakan
-//- customer dan barang-barang apa saja dan qty
-
-    //overview:
-    //- jumlah kunjungan hari ini
-    //- total waktu kunjungan DurationStamp
-    //- progress target individu
+small update 2026-01-30
+[x] add: bisa export semua customer
+[x] add: bisa lihat address customer
