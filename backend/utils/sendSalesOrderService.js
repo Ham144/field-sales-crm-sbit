@@ -14,7 +14,7 @@ const salesOrderService = {
           ? process.env.MIDCSI_BASE_URL_PROD
           : process.env.MIDCSI_BASE_URL_DEV
       }/api/v1/salesOrder/new`;
-      
+
       const response = await axios.post(
         url,
         {
@@ -29,7 +29,7 @@ const salesOrderService = {
             "Content-Type": "application/json",
             "user-info": JSON.stringify(userInfo || {}),
           },
-        }
+        },
       );
       if (response.status < 300) {
         return { success: true, data: response.data };
@@ -59,8 +59,31 @@ const salesOrderService = {
           "Content-Type": "application/json",
           "user-info": JSON.stringify(userInfo || {}),
         },
-      }
+      },
     );
+    if (response.status < 300) {
+      return { success: true, data: response.data };
+    } else {
+      return { success: false, error: response.data };
+    }
+  },
+  myStatsSo: async (startDate, endDate, userInfo) => {
+    const url = `${
+      process.env.NODE_ENV == "production"
+        ? process.env.MIDCSI_BASE_URL_PROD
+        : process.env.MIDCSI_BASE_URL_DEV
+    }/api/v1/salesOrder/my-stats-so`;
+    const response = await axios.get(url, {
+      params: {
+        startDate,
+        endDate,
+      },
+      headers: {
+        "x-api-key": process.env.MIDCSI_API_KEY,
+        "Content-Type": "application/json",
+        "user-info": JSON.stringify(userInfo || {}),
+      },
+    });
     if (response.status < 300) {
       return { success: true, data: response.data };
     } else {

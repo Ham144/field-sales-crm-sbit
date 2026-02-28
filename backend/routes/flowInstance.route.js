@@ -169,7 +169,7 @@ router.post("/request/new", async (req, res) => {
 
     // Check if there's a putOrder field that requires no approval
     const putOrderField = (template.request || []).find(
-      (r) => r.tipe === "putOrder"
+      (r) => r.tipe === "putOrder",
     );
     const noApprovalNeeded = putOrderField && overallStatus === "in-progress";
 
@@ -209,7 +209,7 @@ router.post("/request/new", async (req, res) => {
           await sendApprovalRequestEmail(
             nextApprovers,
             flowInstance,
-            req?.user?.username || "System (Initial Request)"
+            req?.user?.username || "System (Initial Request)",
           );
         }
       }
@@ -421,14 +421,14 @@ router.put("/edit/:instanceId", async (req, res) => {
       //update customer recomendation jika ada
       // cari input bertipe "putOrder" pada template
       const putOrderField = (template.request || []).find(
-        (r) => r.tipe === "putOrder"
+        (r) => r.tipe === "putOrder",
       );
 
       const date = new Date();
       const today = new Date(
         date.getFullYear(),
         date.getMonth(),
-        date.getDate()
+        date.getDate(),
       );
 
       const isFound = await CustomerVisitBook.findOne({
@@ -457,18 +457,18 @@ router.put("/edit/:instanceId", async (req, res) => {
           $set: {
             isVisited: true,
           },
-        }
+        },
       );
       if (!visitBookEdited) {
         console.log(
-          "mencoba update visit book di masa depan, karena gagal menemukan yg hari ini"
+          "mencoba update visit book di masa depan, karena gagal menemukan yg hari ini",
         );
         //code disni
       }
 
       if (putOrderField) {
         const putOrderRows = getPutOrderRows(
-          flowInstance.requestData?.[putOrderField._id.toString()]
+          flowInstance.requestData?.[putOrderField._id.toString()],
         );
 
         const putOrderMetadata =
@@ -548,9 +548,9 @@ router.put("/edit/:instanceId", async (req, res) => {
           const recomendationSet = new Set(
             flowInstance?.customer?.recomendations
               ?.filter(
-                (item) => item.UpdatedAt > Date.now() - 90 * 24 * 60 * 60
+                (item) => item.UpdatedAt > Date.now() - 90 * 24 * 60 * 60,
               )
-              ?.map((item) => item.No)
+              ?.map((item) => item.No),
           );
           normalizedRows.forEach((item) => {
             if (!recomendationSet.has(item.no)) {
@@ -579,7 +579,7 @@ router.put("/edit/:instanceId", async (req, res) => {
                 ...(flowInstance?.customer?.recomendations ?? []),
                 ...(newRecomendations ?? []),
               ],
-            }
+            },
           );
         }
       } else {
@@ -845,14 +845,14 @@ router.get("/flowInstanceById/:id", async (req, res) => {
         flowInstance.flowTemplate.status[
           flowInstance.currentStatusIndex
         ].requirements.some(
-          (requirement) => String(requirement._id) === logic.requirementId
-        )
+          (requirement) => String(requirement._id) === logic.requirementId,
+        ),
     );
 
     if (currentLogicIdx != -1) {
       const currentLogic = flowInstance.flowTemplate.logics[currentLogicIdx];
       const jumpToStatusUuidExtracted = flowInstance.flowTemplate.status.find(
-        (status) => String(status?.uuid) === currentLogic.jumpToStatusUuid
+        (status) => String(status?.uuid) === currentLogic.jumpToStatusUuid,
       );
 
       flowInstance.flowTemplate.status[
@@ -980,7 +980,7 @@ async function handleFlowApproval(flowInstance, user) {
   const currentTemplate = flowInstance.flowTemplate.status[currentIndex];
 
   const isAuthorized = (currentTemplate.authorized || []).some(
-    (u) => String(u._id) === String(user._id)
+    (u) => String(u._id) === String(user._id),
   );
 
   if (!isAuthorized) {
@@ -1066,7 +1066,7 @@ router.post("/submitStatusFulfillment/:instanceId", async (req, res) => {
       flowInstance.flowTemplate.status[currentStatusIndex];
 
     const isAuthorizedUser = (requirementsTemplate.authorized || []).some(
-      (user) => String(user?._id) === String(userId)
+      (user) => String(user?._id) === String(userId),
     );
     if (!isAuthorizedUser) {
       return res
@@ -1131,12 +1131,12 @@ router.post("/submitStatusFulfillment/:instanceId", async (req, res) => {
       if (currentStatusIndex == flowInstance.flowTemplate.status.length - 1) {
         // logic kirim SO ke .24
         const putOrderInput = (flowInstance.flowTemplate.request || []).find(
-          (r) => r.tipe === "putOrder"
+          (r) => r.tipe === "putOrder",
         );
 
         const putOrderIdStr = putOrderInput._id.toString();
         const putOrderTable = getPutOrderRows(
-          flowInstance.requestData?.[putOrderIdStr]
+          flowInstance.requestData?.[putOrderIdStr],
         );
 
         const putOrderMetadata = flowInstance.requestData?.[putOrderIdStr];
@@ -1176,7 +1176,7 @@ router.post("/submitStatusFulfillment/:instanceId", async (req, res) => {
           }
 
           const realRequestor = await userService.findByUsername(
-            flowInstance.requestedBy.username
+            flowInstance.requestedBy.username,
           );
           realRequestor.org = req.user.org;
 
@@ -1196,7 +1196,7 @@ router.post("/submitStatusFulfillment/:instanceId", async (req, res) => {
               flowInstance.flowTemplate.request || []
             ).find((r) => r.tipe === "putOrder");
             const putOrderRows = getPutOrderRows(
-              flowInstance.requestData?.[putOrderField._id.toString()]
+              flowInstance.requestData?.[putOrderField._id.toString()],
             );
             const normalizedRows = Array.isArray(putOrderRows)
               ? putOrderRows.map((row) => {
@@ -1213,9 +1213,9 @@ router.post("/submitStatusFulfillment/:instanceId", async (req, res) => {
               const recomendationSet = new Set(
                 flowInstance?.customer?.recomendations
                   ?.filter(
-                    (item) => item.UpdatedAt > Date.now() - 90 * 24 * 60 * 60
+                    (item) => item.UpdatedAt > Date.now() - 90 * 24 * 60 * 60,
                   )
-                  ?.map((item) => item.No)
+                  ?.map((item) => item.No),
               );
               normalizedRows.forEach((item) => {
                 if (!recomendationSet.has(item.no)) {
@@ -1244,7 +1244,7 @@ router.post("/submitStatusFulfillment/:instanceId", async (req, res) => {
                     ...(flowInstance?.customer?.recomendations ?? []),
                     ...(newRecomendations ?? []),
                   ],
-                }
+                },
               );
             }
           } else {
@@ -1253,20 +1253,21 @@ router.post("/submitStatusFulfillment/:instanceId", async (req, res) => {
             });
           }
         } else {
-          // ✅ Periksa apakah ada logics yang relevan untuk status saat ini
+          // ? Periksa apakah ada logics yang relevan untuk status saat ini
           const currentStatus =
             flowInstance.flowTemplate.status[flowInstance.currentStatusIndex];
           const relevantLogics = flowInstance.flowTemplate?.logics?.filter(
             (logic) => {
               // Hanya ambil logics yang requirementId-nya ada di status saat ini
               return currentStatus.requirements.some(
-                (requirement) => String(requirement._id) === logic.requirementId
+                (requirement) =>
+                  String(requirement._id) === logic.requirementId,
               );
-            }
+            },
           );
 
           if (relevantLogics && relevantLogics.length > 0) {
-            // ✅ Gunakan relevantLogics yang sudah difilter
+            // ? Gunakan relevantLogics yang sudah difilter
             const matchingLogicRequirement = relevantLogics[0]; // Ambil logic pertama yang relevan
 
             //extract jawaban saat ini
@@ -1280,7 +1281,7 @@ router.post("/submitStatusFulfillment/:instanceId", async (req, res) => {
               console.log(
                 actual,
                 matchingLogicRequirement.value,
-                matchingLogicRequirement.operator
+                matchingLogicRequirement.operator,
               );
               const actualToCheck =
                 typeof actual === "object" ? JSON.stringify(actual) : actual;
@@ -1293,7 +1294,7 @@ router.post("/submitStatusFulfillment/:instanceId", async (req, res) => {
                 const targetLogicIndex =
                   flowInstance.flowTemplate.status.findIndex(
                     (status) =>
-                      status.uuid === matchingLogicRequirement.jumpToStatusUuid
+                      status.uuid === matchingLogicRequirement.jumpToStatusUuid,
                   );
                 flowInstance.currentStatusIndex = targetLogicIndex;
               } else {
@@ -1370,7 +1371,7 @@ router.post("/submitStatusFulfillment/:instanceId", async (req, res) => {
               await sendApprovalRequestEmail(
                 nextApprovers,
                 flowInstance,
-                req?.user?.username
+                req?.user?.username,
               );
             }
           }
@@ -1444,7 +1445,7 @@ router.put("/rollback/:id", async (req, res) => {
     await sendApprovalRequestEmail(
       flowInstance.flowTemplate.status[0].authorized,
       flowInstance,
-      req.user.username
+      req.user.username,
     );
 
     return res.json({
@@ -1723,7 +1724,7 @@ router.get("/my-tasks", async (req, res) => {
       tasks = tasks.filter((task, i) => {
         // Find putOrder input from inputsDetail
         const putOrderInput = task.inputsDetail?.find(
-          (input) => input && input.tipe === "putOrder"
+          (input) => input && input.tipe === "putOrder",
         );
 
         if (!putOrderInput) {
@@ -1761,7 +1762,7 @@ router.get("/my-tasks", async (req, res) => {
             row.values.length > 0 &&
             row.values[0] !== undefined &&
             row.values[0] !== null &&
-            String(row.values[0]).trim() !== ""
+            String(row.values[0]).trim() !== "",
         );
 
         if (only === "putOrder") {
@@ -1796,7 +1797,7 @@ router.get("/my-tasks", async (req, res) => {
               extDoc: excDocSelectedUsersComma,
               requestDate: requestDate,
             },
-          }
+          },
         );
 
         const soPendingData = soIsPendingResponse?.data?.data || [];
@@ -1880,11 +1881,11 @@ router.get("/download/:month", async (req, res) => {
       // Set header untuk download
       res.setHeader(
         "Content-Type",
-        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       );
       res.setHeader(
         "Content-Disposition",
-        `attachment; filename="${filename}"`
+        `attachment; filename="${filename}"`,
       );
       res.setHeader("Content-Length", excelBuffer.length);
 
@@ -1911,11 +1912,11 @@ router.get("/download/:month", async (req, res) => {
 
       res.setHeader(
         "Content-Type",
-        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       );
       res.setHeader(
         "Content-Disposition",
-        `attachment; filename="${filename}"`
+        `attachment; filename="${filename}"`,
       );
       res.setHeader("Content-Length", excelBuffer.length);
 
@@ -1925,7 +1926,7 @@ router.get("/download/:month", async (req, res) => {
       try {
         await DownloadedProcess.findOneAndUpdate(
           { month, org: req.user.org },
-          { downloadedAt: new Date() }
+          { downloadedAt: new Date() },
         );
       } catch (dbError) {
         console.error("Failed to update download record:", dbError);
@@ -2126,7 +2127,7 @@ router.post("/download-detail", async (req, res) => {
         if (row && typeof row === "object") {
           // If object already contains the expected keys, pick those
           const hasAnyKey = cols.some((k) =>
-            Object.prototype.hasOwnProperty.call(row, k)
+            Object.prototype.hasOwnProperty.call(row, k),
           );
           if (hasAnyKey) {
             const obj = {};
@@ -2177,7 +2178,10 @@ router.post("/download-detail", async (req, res) => {
             const foundKey =
               rowKeys.find((rk) => rk === k) ||
               rowKeys.find((rk) =>
-                rk.toString().toLowerCase().includes(k.toString().toLowerCase())
+                rk
+                  .toString()
+                  .toLowerCase()
+                  .includes(k.toString().toLowerCase()),
               ) ||
               null;
             obj[k] = foundKey ? row[foundKey] : "";
@@ -2198,7 +2202,7 @@ router.post("/download-detail", async (req, res) => {
     const filterImageColumnsFromTable = (
       tableData,
       keys = [],
-      keysType = []
+      keysType = [],
     ) => {
       if (!Array.isArray(tableData)) return tableData;
       // normalize to objects with expected keys
@@ -2246,7 +2250,7 @@ router.post("/download-detail", async (req, res) => {
           if (r && typeof r === "object") {
             // check if all values are empty string
             return Object.values(r).every(
-              (v) => v === "" || v === null || v === undefined
+              (v) => v === "" || v === null || v === undefined,
             );
           }
           return !r;
@@ -2287,7 +2291,7 @@ router.post("/download-detail", async (req, res) => {
           reqInput.tipe,
           rawVal,
           reqInput.table?.keys,
-          reqInput.table?.keysType
+          reqInput.table?.keysType,
         );
         // optional: tampilkan tipe hanya kalau bukan table, atau hapus sama sekali kalau ga mau debug
         row[tKey] = reqInput.tipe === "table" ? "" : reqInput.tipe;
@@ -2319,7 +2323,7 @@ router.post("/download-detail", async (req, res) => {
             req.tipe,
             rawVal,
             req.table?.keys,
-            req.table?.keysType
+            req.table?.keysType,
           );
           row[rTypeKey] = req.tipe === "table" ? "" : req.tipe;
 
@@ -2342,7 +2346,7 @@ router.post("/download-detail", async (req, res) => {
     const filename = `process-detail-${month}.xlsx`;
     res.setHeader(
       "Content-Type",
-      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     );
     res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
 
@@ -2401,7 +2405,7 @@ router.post("/download-detail-table-column", async (req, res) => {
         if (row && typeof row === "object") {
           const rowKeys = Object.keys(row);
           const hasAnyKey = cols.some((k) =>
-            Object.prototype.hasOwnProperty.call(row, k)
+            Object.prototype.hasOwnProperty.call(row, k),
           );
           if (hasAnyKey) {
             const obj = {};
@@ -2435,7 +2439,10 @@ router.post("/download-detail-table-column", async (req, res) => {
             const foundKey =
               rowKeys.find((rk) => rk === k) ||
               rowKeys.find((rk) =>
-                rk.toString().toLowerCase().includes(k.toString().toLowerCase())
+                rk
+                  .toString()
+                  .toLowerCase()
+                  .includes(k.toString().toLowerCase()),
               ) ||
               null;
             obj[k] = foundKey ? row[foundKey] : "";
@@ -2455,7 +2462,7 @@ router.post("/download-detail-table-column", async (req, res) => {
     const filterImageColumnsFromTable = (
       tableData,
       keys = [],
-      keysType = []
+      keysType = [],
     ) => {
       if (!Array.isArray(tableData)) return [];
       const normalized = normalizeTableRows(tableData, keys);
@@ -2694,7 +2701,7 @@ router.post("/download-detail-table-column", async (req, res) => {
           reqInput.tipe,
           rawVal,
           reqInput.table?.keys,
-          reqInput.table?.keysType
+          reqInput.table?.keysType,
         );
       }
 
@@ -2717,7 +2724,7 @@ router.post("/download-detail-table-column", async (req, res) => {
             req.tipe,
             rawVal,
             req.table?.keys,
-            req.table?.keysType
+            req.table?.keysType,
           );
         }
       }
@@ -2733,7 +2740,7 @@ router.post("/download-detail-table-column", async (req, res) => {
         const rows = filterImageColumnsFromTable(
           rawVal || [],
           t.keys,
-          t.keysType
+          t.keysType,
         );
         return rows;
       });
@@ -2741,7 +2748,7 @@ router.post("/download-detail-table-column", async (req, res) => {
       // Determine max rows across table inputs for this instance (min 1 so we still output 1 row if no table)
       const maxRows = Math.max(
         1,
-        ...tableRowsPerInput.map((r) => (Array.isArray(r) ? r.length : 0))
+        ...tableRowsPerInput.map((r) => (Array.isArray(r) ? r.length : 0)),
       );
 
       // produce rows
@@ -2776,7 +2783,7 @@ router.post("/download-detail-table-column", async (req, res) => {
     const filename = `process-detail-${month}.xlsx`;
     res.setHeader(
       "Content-Type",
-      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     );
     res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
 
@@ -2797,7 +2804,7 @@ router.get("/getUnfinishedList", async (req, res) => {
       isRequestFinished: false,
     })
       .select(
-        "instanceTitle  requestDate globalIndex statusClockIn globalIndex flowTemplate"
+        "instanceTitle  requestDate globalIndex statusClockIn globalIndex flowTemplate",
       )
       .populate({
         path: "customer",
@@ -3033,17 +3040,164 @@ router.post("/create-absensi", async (req, res) => {
   }
 });
 
-//utils 
+router.get("/my-stats", async (req, res) => {
+  try {
+    const username = req.user.username; // "yafizham"
+
+    // Parameter tanggal - buat lebih longgar atau optional
+    const { startDate, endDate } = req.query;
+
+    let start, end;
+
+    start = new Date(startDate);
+    end = new Date(endDate);
+
+    start.setHours(0, 0, 0, 0);
+    end.setHours(23, 59, 59, 999);
+
+    // Ambil vendor dari username
+    const usernameParts = username ? username.split(".") : [];
+    const vendor = usernameParts.length > 1 ? usernameParts[1] : "";
+
+    //stats kunjunga
+    const userStats = await FlowInstance.aggregate([
+      {
+        $match: {
+          "requestedBy.username": username,
+          createdAt: { $gte: start, $lte: end },
+        },
+      },
+      {
+        $group: {
+          _id: "$requestedBy.username",
+          totalAktivitas: { $sum: 1 },
+          lastActivity: { $max: "$createdAt" },
+          completed: {
+            $sum: {
+              $cond: [{ $eq: ["$overallStatus", "completed"] }, 1, 0],
+            },
+          },
+          inprogress: {
+            $sum: {
+              $cond: [
+                {
+                  $in: [
+                    { $toLower: "$overallStatus" },
+                    ["in-progress", "inprogress", "in progress", "pending"],
+                  ],
+                },
+                1,
+                0,
+              ],
+            },
+          },
+          rejected: {
+            $sum: {
+              $cond: [{ $eq: ["$overallStatus", "rejected"] }, 1, 0],
+            },
+          },
+          draft: {
+            $sum: {
+              $cond: [{ $eq: ["$overallStatus", "draft"] }, 1, 0],
+            },
+          },
+        },
+      },
+    ]);
+
+    //stats so
+    const userStatsSO = await salesOrderService.myStatsSo(
+      startDate,
+      endDate,
+      req.user,
+    );
+
+    // 1. Ambil data mentah (dengan proteksi jika data kosong)
+    const statsFlow = userStats[0] || {
+      totalAktivitas: 0,
+      completed: 0,
+      inprogress: 0,
+      rejected: 0,
+      draft: 0,
+      lastActivity: null,
+    };
+
+    const statsSO = userStatsSO?.data || {
+      "Total Aktivitas": 0,
+      completed: 0,
+      pending: 0,
+      canceled: 0,
+      "Jam Aktifitas Terakhir": null,
+    };
+
+    // 2. Cari yang Teranyar (Last Activity)
+    const dateFlow = statsFlow.lastActivity
+      ? new Date(statsFlow.lastActivity)
+      : new Date(0);
+    const dateSO = statsSO["Jam Aktifitas Terakhir"]
+      ? new Date(statsSO["Jam Aktifitas Terakhir"])
+      : new Date(0);
+
+    // Bandingkan mana yang lebih baru
+    const latestDate = dateFlow > dateSO ? dateFlow : dateSO;
+    // Jika keduanya kosong, gunakan waktu sekarang
+    const finalDate = latestDate.getTime() === 0 ? new Date() : latestDate;
+
+    // 3. Format Tanggal & Jam untuk Output
+    const tanggalAktifitasTerakhir = finalDate.toISOString().split("T")[0];
+    const jamAktifitasTerakhir = finalDate
+      .toLocaleString("id-ID", {
+        timeZone: "Asia/Jakarta",
+        hour12: false,
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+      .replace(":", ".");
+
+    // 4. Susun Hasil Akhir (Variabel Banyak/Terpisah)
+    const result = {
+      name: username,
+      vendor: vendor,
+
+      // Data yang digabung
+      totalAktifitas:
+        statsFlow.totalAktivitas + statsSO["Total Aktivitas"] || 0,
+      tanggalAktifitasTerakhir,
+      jamAktifitasTerakhir,
+
+      // Data Flow (Tetap banyak/terpisah)
+      flow_completed: statsFlow.completed || 0,
+      flow_inprogress: statsFlow.inprogress || 0,
+      flow_rejected: statsFlow.rejected || 0,
+      flow_draft: statsFlow.draft || 0,
+
+      // Data Sales Order (Tetap banyak/terpisah)
+      so_completed: statsSO.completed || 0,
+      so_pending: statsSO.pending || 0,
+      so_canceled: statsSO.canceled || 0,
+    };
+
+    return res.json(result);
+  } catch (error) {
+    console.error("Error in my-stats:", error);
+    return res.status(500).json({
+      message: error?.message || "Internal Server Error",
+      error: error.toString(),
+    });
+  }
+});
+
+//utils
 export function indonesianTime(timeUTC) {
   return timeUTC?.toLocaleString("en-GB", {
-      timeZone: "Asia/Jakarta",
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-    })
+    timeZone: "Asia/Jakarta",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
 }
 
 export default router;

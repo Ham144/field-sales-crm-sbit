@@ -40,6 +40,7 @@ import SalesOrderDetailModal from "@/components/SalesOrderDetailModal";
 import vendorApi from "@/api/vendorApi";
 import { IconStack } from "@tabler/icons-react";
 import ModalConfirmation from "@/components/ModalConfirmation";
+import MyStats from "@/components/My-Stats";
 
 const Home = () => {
   const navigate = useNavigate();
@@ -113,10 +114,10 @@ const Home = () => {
       if (data?.errors?.length > 0) {
         data?.errors?.forEach((error) => {
           const errorTask = myTasksQuery?.data?.find(
-            (ta) => ta._id === error.instanceId
+            (ta) => ta._id === error.instanceId,
           );
           toast.error(
-            ` ${errorTask?.instanceTitle}: ${JSON.stringify(error?.error)}`
+            ` ${errorTask?.instanceTitle}: ${JSON.stringify(error?.error)}`,
           );
         });
       }
@@ -124,7 +125,8 @@ const Home = () => {
     },
     onError: (error) => {
       toast.error(
-        error?.response?.data?.message || "Terjadi kesalahan saat bulk approval"
+        error?.response?.data?.message ||
+          "Terjadi kesalahan saat bulk approval",
       );
     },
   });
@@ -162,7 +164,7 @@ const Home = () => {
             longitude: position.coords.longitude,
             maxDistance: Number(maxDistance) * 1000, // 5km radius (sesuai default backend)
           },
-        }
+        },
       );
       return res.data;
     },
@@ -273,7 +275,7 @@ const Home = () => {
     setSelectedFlowInstances((prev) =>
       prev.includes(task._id)
         ? prev.filter((id) => id !== task._id)
-        : [...prev, task._id]
+        : [...prev, task._id],
     );
   };
 
@@ -284,7 +286,7 @@ const Home = () => {
       .join(",");
 
     navigate(
-      `/status/fulfillment/${task._id}?toReview=${myTaskGetKunjunganIdSaja}`
+      `/status/fulfillment/${task._id}?toReview=${myTaskGetKunjunganIdSaja}`,
     );
   };
 
@@ -321,14 +323,12 @@ const Home = () => {
               </div>
             </div>
           </div>
-
           {/* App Description - text lebih kecil di mobile */}
           <div className="max-w-2xl mx-auto max-md:max-w-md max-md:px-4">
             <p className="text-lg md:text-xl text-primary-content dark:text-gray-300 leading-relaxed font-light max-md:text-base max-md:leading-snug">
               {APP_DESC}
             </p>
           </div>
-
           <div className="relative group">
             <div className="absolute left-3 top-1/2 -translate-y-1/2 z-10">
               <Building2 className="w-5 h-5 text-gray-500 group-hover:text-blue-500 transition-colors duration-300" />
@@ -354,6 +354,7 @@ const Home = () => {
               <ChevronDown className="w-4 h-4 text-gray-500 group-hover:text-blue-500 transition-all duration-300 group-hover:scale-110" />
             </div>
           </div>
+          <MyStats />
         </div>
 
         <div className="space-y-6">
@@ -741,7 +742,7 @@ const Home = () => {
                               visitCount,
                               label: formatter.format(labelDate),
                             };
-                          }
+                          },
                         );
 
                         return (
@@ -802,7 +803,7 @@ const Home = () => {
                                         {label.charAt(0)}
                                       </span>
                                     </div>
-                                  )
+                                  ),
                                 )}
                               </div>
                             </div>
@@ -850,7 +851,7 @@ const Home = () => {
                                         {label.charAt(0)}
                                       </span>
                                     </div>
-                                  )
+                                  ),
                                 )}
                               </div>
                             </div>
@@ -933,7 +934,7 @@ const Home = () => {
                               setMyTaskfilter((prev) => ({
                                 ...prev,
                                 selectedUsers: prev.selectedUsers.filter(
-                                  (u) => u?.username !== user?.username
+                                  (u) => u?.username !== user?.username,
                                 ),
                               }));
                             }}
@@ -1085,7 +1086,7 @@ const Home = () => {
                                 {
                                   day: "numeric",
                                   month: "short",
-                                }
+                                },
                               )}
                             </span>
                           </div>
@@ -1153,7 +1154,7 @@ const Home = () => {
                             setSelectedFlowInstances([]);
                           } else {
                             setSelectedFlowInstances(
-                              myTasksQuery.data.map((task) => task._id)
+                              myTasksQuery.data.map((task) => task._id),
                             );
                           }
                         }}
@@ -1181,13 +1182,13 @@ const Home = () => {
                         <div className="col-span-2">
                           <p className="text-sm font-medium text-gray-900">
                             {new Date(task.createdAt).toLocaleDateString(
-                              "id-ID"
+                              "id-ID",
                             )}
                           </p>
                           <p className="text-xs text-gray-500">
                             {new Date(task.createdAt).toLocaleTimeString(
                               "id-ID",
-                              { timeStyle: "short" }
+                              { timeStyle: "short" },
                             )}
                           </p>
                         </div>
@@ -1251,7 +1252,7 @@ const Home = () => {
                                 row.values &&
                                 Array.isArray(row.values) &&
                                 row.values[0] &&
-                                String(row.values[0]).trim() !== ""
+                                String(row.values[0]).trim() !== "",
                             );
 
                             if (validRows.length === 0) return null;
@@ -1290,13 +1291,13 @@ const Home = () => {
                             const myTaskGetKunjunganIdSaja = myTasksQuery?.data
                               ?.filter(
                                 (task) =>
-                                  task.currentStatusTitle !== "SO langsung"
+                                  task.currentStatusTitle !== "SO langsung",
                               )
                               .map((task) => task._id)
                               .join(",");
 
                             navigate(
-                              `/status/fulfillment/${selectedFlowInstances[0]}?toReview=${myTaskGetKunjunganIdSaja}`
+                              `/status/fulfillment/${selectedFlowInstances[0]}?toReview=${myTaskGetKunjunganIdSaja}`,
                             );
                           }}
                           className="bg-green-600 hover:bg-green-700 text-white px-6 py-2 rounded-xl font-medium transition-colors flex items-center gap-x-3"
@@ -1369,7 +1370,7 @@ const Home = () => {
                         .replace("bg-", "bg-")
                         .replace(
                           "text-",
-                          "text-"
+                          "text-",
                         )} bg-opacity-10 group-hover:bg-opacity-20 transition-colors`}
                     >
                       {action.icon}
