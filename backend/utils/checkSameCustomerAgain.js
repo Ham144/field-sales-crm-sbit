@@ -4,7 +4,8 @@ import FlowInstance from "../models/FlowInstance.model.js";
 
 const checkSameCustomerAgain = async ({ customerId, org, req }) => {
   let applicationSetting = await ApplicationSettings.findOne({ org }).populate(
-    "whitelistCustomer"
+    "whitelistCustomer",
+    "specificUserIntervalDays"
   );
 
   // ⬇️ JIKA BELUM ADA, CREATE SEKALI SAJA
@@ -43,14 +44,22 @@ const checkSameCustomerAgain = async ({ customerId, org, req }) => {
     isVisited: false,
   });
 
-  console.log("isAlreadyBooked", isAlreadyBooked);
 
+  //kembalikan false(lulus) jika customer di whitelist atau emang sudah di book
   if (isWhitelisted || isAlreadyBooked) {
     return false;
   }
 
-  const days = applicationSetting.days ?? 7;
+  //application preference section
+  let days = applicationSetting.specificUserIntervalDays.find(
+    (rule) => rule.username === req.user.username
+  ).days || applicationSetting.days || 0;
+  if(days === 0){
+    return false;
+  }
 
+  console.log(days)
+  
   const flowInstance = await FlowInstance.findOne({
     customer: customerId,
     createdAt: {

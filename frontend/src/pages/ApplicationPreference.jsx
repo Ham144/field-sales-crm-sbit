@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
-import { useState } from "react";
+import {  useRef, useState } from "react";
 import { getAllAccount } from "@/api/authApi";
 import CustomerApi from "@/api/CustomerApi";
 
@@ -31,6 +31,11 @@ const ApplicationPreference = () => {
     []
   );
 
+  //interval hari kunjungan properties
+  const [tempInput, setTempInput] = useState(""); // contoh: "yafizham:28"
+  const [specificUserIntervalDays, setSpecificUserIntervalDays] = useState([]); // Array final { username, days, userData }
+  const [selectedUsername, setSelectedUsername] = useState(""); // Username yang dipilih dari rekomendasi
+  const inputRef = useRef(null);
   const { data: userList } = useQuery({
     queryKey: ["smd-management-email"],
     queryFn: async () => {
@@ -39,6 +44,15 @@ const ApplicationPreference = () => {
       });
       return res;
     },
+  });
+
+  // rekomendasi username spesifik user (fetch sekali, filter di frontend)
+  const {
+    data: nameRecommendations,
+    isLoading: isLoadingNameRecommendations,
+  } = useQuery({
+    queryKey: ["specific-user-search"],
+    queryFn: getAllAccount,
   });
 
   const [customerWhiteListKey, setCustomerWhiteListKey] = useState("");
@@ -54,7 +68,7 @@ const ApplicationPreference = () => {
   });
 
   // ambil data
-  useQuery({
+  const { data: applicationSettingsData } = useQuery({
     queryKey: ["applicationSetting", "full"],
     queryFn: async () => {
       const res = await ApplicationSettingsApi.get();
@@ -65,6 +79,7 @@ const ApplicationPreference = () => {
           res.data.isCustomerAroundSectionShow || false
         );
         setSelectedCustomerWhitelistd(res.data.whitelistCustomer || []);
+        setSpecificUserIntervalDays(res.data.specificUserIntervalDays || []);
       }
       return res;
     },
@@ -107,7 +122,94 @@ const ApplicationPreference = () => {
     setDays(value);
     setIsDirty(true);
   };
+  const handleSelectUsername = (username) => {
+    setSelectedUsername(username);
+    // setelah pilih username, otomatis isi "username:" dan biarkan user ketik angka hari
+    setTempInput(`${username}:`);
 
+    // Kembalikan fokus ke input setelah milih username
+    setTimeout(() => {
+      inputRef.current?.focus();
+    }, 0);
+  };
+
+  const handleInputChange = (e) => {
+    const value = e.target.value;
+    setTempInput(value);
+
+    // Reset selectedUsername jika user mengubah username
+    if (!value.includes(":")) {
+      setSelectedUsername("");
+    }
+
+    // Jika sudah ada :, rekomendasi otomatis hilang karena kondisi render di bawah
+  };
+
+  const handleInputFocus = () => {};
+
+  const handleEnterToAddSpecificIntervalDays = async () => {
+    const parts = tempInput.split(":");
+    const username = parts[0]?.trim();
+    const days = parts[1]?.trim();
+
+    if (!username || !days) {
+      toast.error("Format harus 'username:jumlah hari'");
+      return;
+    }
+
+    if (isNaN(days) || parseInt(days) <= 0) {
+      toast.error("Jumlah hari harus berupa angka positif");
+      return;
+    }
+
+    try {
+      const response = await getAllAccount({ username });
+      if (!response?.data?.length) {
+        toast.error("Username tidak ditemukan");
+        return;
+      }
+
+      const isDuplicate = specificUserIntervalDays.some(
+        (item) => item.username.toLowerCase() === username.toLowerCase()
+      );
+
+      if (isDuplicate) {
+        toast.error("Username sudah ada dalam daftar");
+        return;
+      }
+
+      setSpecificUserIntervalDays((prev) => [
+        ...prev,
+        {
+          username: username,
+          days: parseInt(days),
+          userData: response.data[0],
+        },
+      ]);
+
+      setIsDirty(true);
+
+      // Reset input
+      setTempInput("");
+      setSelectedUsername("");
+
+      // Fokus kembali ke input
+      setTimeout(() => {
+        inputRef.current?.focus();
+      }, 0);
+    } catch (_error) {
+      toast.error("Gagal menambahkan user");
+    }
+  };
+
+  const handleRemoveSpecificUser = (username) => {
+  setSpecificUserIntervalDays((prev) =>
+    prev.filter((item) => item.username !== username)
+  );
+  toast.success(`${username} dihapus dari daftar`);
+  setIsDirty(true);
+};
+  
   const handleSave = () => {
     const daysNumber = parseInt(days);
 
@@ -130,6 +232,7 @@ const ApplicationPreference = () => {
       SMDManagement: selectedUserForEmailTarget,
       isCustomerAroundSectionShow: isCustomerAroundSectionShow,
       selectedCustomerWhiteListed: selectedCustomerWhiteListed,
+      specificUserIntervalDays: specificUserIntervalDays?.length ? specificUserIntervalDays : null
     });
   };
 
@@ -145,11 +248,11 @@ const ApplicationPreference = () => {
             <div>
               <div className="flex items-center gap-3">
                 <h1 className="text-2xl md:text-3xl font-bold text-gray-900">
-                  Application Preference (per organization)
+                  Application Preference (per Organisasi)
                 </h1>
               </div>
               <p className="text-gray-600 mt-2">
-                Kelola pengaturan sistem dan preferensi aplikasi
+                Kelola pengaturan sistem dan preferensi organisasi
               </p>
             </div>
           </div>
@@ -159,41 +262,220 @@ const ApplicationPreference = () => {
         <div className="grid lg:grid-cols-2 gap-6 mb-8">
           {/* Days Interval Setting */}
           <div className="bg-white rounded-xl border border-blue-100 shadow-sm hover:shadow-md transition-shadow duration-300">
-            <div className="p-6">
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 bg-gradient-to-br from-blue-100 to-blue-50 rounded-lg flex items-center justify-center">
-                  <RefreshCw className="w-5 h-5 text-blue-600" />
-                </div>
-                <div>
-                  <h3 className="text-lg font-semibold text-gray-900">
-                    Interval Hari Kunjungan tanpa booking
-                  </h3>
-                </div>
-              </div>
+          <div className="p-6 bg-white rounded-xl shadow-sm">
+  {/* Header dengan efek lebih menarik */}
+  <div className="flex items-center gap-4 mb-6">
+    <div className="w-12 h-12 bg-gradient-to-br from-blue-100 to-blue-50 rounded-xl flex items-center justify-center shadow-sm">
+      <RefreshCw className="w-6 h-6 text-blue-600" />
+    </div>
+    <div>
+      <h3 className="text-lg font-semibold text-gray-900">
+        Interval Hari Kunjungan Customer
+      </h3>
+      <p className="text-sm text-gray-500 mt-0.5">Atur batasan kunjungan ulang customer</p>
+    </div>
+  </div>
 
-              <div className="space-y-4">
-                <input
-                  type="number"
-                  min="1"
-                  value={days}
-                  onChange={handleDaysChange}
-                  placeholder="Contoh: 28"
-                  className="w-full max-w-xs px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
-                />
+  <div className="space-y-6">
+    {/* Info Card dengan desain lebih modern */}
+    <div className="relative p-5 bg-gradient-to-r from-blue-50 to-indigo-50/30 rounded-xl border border-blue-100/50 overflow-hidden">
+      {/* Decorative element */}
+      <div className="absolute top-0 right-0 w-32 h-32 bg-blue-100/20 rounded-full -mr-8 -mt-8"></div>
+      
+      <div className="relative">
+        <p className="text-sm text-gray-700 leading-relaxed">
+          Menentukan interval hari pencegahan untuk kunjungan pada customer sama oleh akun yang tidak booking.
+        </p>
+        
+        <div className="mt-3 p-3 bg-white/80 backdrop-blur-sm rounded-lg border border-blue-100">
+          <p className="text-sm text-blue-700 flex items-start gap-2">
+            <span className="text-blue-500 font-medium">📌</span>
+            <span>
+              <span className="font-medium">Contoh 28 hari:</span> User A tidak boleh mengunjungi toko R lagi hingga 28 hari berlalu. Rule ini tidak berlaku untuk user yang booking.
+            </span>
+          </p>
+        </div>
+        
+        <p className="text-xs text-gray-500 mt-3 italic">
+          Jika rule spesifik user tidak ada maka nilai default yang diambil. Jika 0 artinya tidak ada batasan interval kunjungan.
+        </p>
+      </div>
+    </div>
 
-                <div className="p-4 bg-gradient-to-r from-blue-50 to-gray-50 rounded-lg border border-blue-100">
-                  <p className="text-sm text-gray-700 leading-relaxed">
-                    Menentukan interval hari pencegahan untuk kunjungan pada
-                    customer sama oleh akun yang tidak booking.
-                    <span className="font-medium text-blue-700 block mt-2">
-                      Contoh: 28 hari berarti user A forbidden karena tidak
-                      booking dan mencoba mengunjungi toko R lagi dalam 28 hari
-                      ke depan (rule ini tidak berlaku untuk user yang booking)
+    {/* Default Input dengan desain lebih elegan */}
+    <div className="group">
+      <label className="flex items-center gap-3 text-sm font-medium text-gray-700 mb-2">
+        <span className="w-1.5 h-1.5 bg-blue-500 rounded-full"></span>
+        Default Interval
+      </label>
+      <div className="flex items-center gap-3">
+        <div className="relative flex-1 max-w-xs">
+          <input
+            type="number"
+            min="0"
+            value={days}
+            onChange={handleDaysChange}
+            placeholder="Contoh: 28"
+            className="w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all pl-10"
+          />
+          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">📅</span>
+        </div>
+        <span className="text-sm text-gray-600 font-medium bg-gray-100 px-3 py-1.5 rounded-lg">Hari</span>
+      </div>
+    </div>
+
+    {/* Spesifik User Section */}
+    <div className="space-y-3">
+      <div className="flex items-center gap-2">
+        <span className="w-1.5 h-1.5 bg-blue-500 rounded-full"></span>
+        <span className="text-sm font-medium text-gray-700">Spesifik User (Opsional)</span>
+        {specificUserIntervalDays.length > 0 && (
+          <span className="text-xs bg-blue-100 text-blue-600 px-2 py-0.5 rounded-full">
+            {specificUserIntervalDays.length} user
+          </span>
+        )}
+      </div>
+
+      <div className="relative">
+        <input
+          type="text"
+          value={tempInput}
+          onChange={handleInputChange}
+          onFocus={handleInputFocus}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && tempInput.includes(":")) {
+              e.preventDefault();
+              handleEnterToAddSpecificIntervalDays();
+            }
+          }}
+          placeholder="Ketik username untuk mencari..."
+          className="w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all pl-10"
+          ref={inputRef}
+        />
+        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">👤</span>
+        
+        {isLoadingNameRecommendations && (
+          <div className="absolute right-3 top-1/2 -translate-y-1/2">
+            <div className="animate-spin rounded-full h-5 w-5 border-2 border-blue-500 border-t-transparent"></div>
+          </div>
+        )}
+      </div>
+
+      {/* Recommendations Card */}
+      {!!tempInput && !tempInput.includes(":") && nameRecommendations?.data
+        ?.filter((user) => user.username.toLowerCase().includes(tempInput.toLowerCase()))
+        .length > 0 && (
+        <div className="mt-2 bg-white border border-gray-200 rounded-xl shadow-lg overflow-hidden">
+          <div className="px-3 py-2 bg-gray-50 border-b border-gray-200">
+            <p className="text-xs font-medium text-gray-500">
+              Ditemukan {nameRecommendations.data.filter((user) => 
+                user.username.toLowerCase().includes(tempInput.toLowerCase())
+              ).length} user
+            </p>
+          </div>
+          <div className="max-h-56 overflow-y-auto divide-y divide-gray-100">
+            {nameRecommendations.data
+              .filter((user) => user.username.toLowerCase().includes(tempInput.toLowerCase()))
+              .map((user, index) => (
+                <div
+                  key={user.id}
+                  className="px-4 py-3 hover:bg-blue-50 cursor-pointer transition-all duration-200 flex items-center gap-3 group"
+                  onClick={() => handleSelectUsername(user.username)}
+                >
+                  <div className="w-8 h-8 bg-gradient-to-br from-blue-100 to-blue-50 rounded-lg flex items-center justify-center group-hover:scale-110 transition-transform">
+                    <span className="text-xs font-medium text-blue-600">
+                      {user.username.charAt(0).toUpperCase()}
                     </span>
-                  </p>
+                  </div>
+                  <div className="flex-1">
+                    <p className="text-sm font-medium text-gray-900 group-hover:text-blue-600 transition-colors">
+                      {user.name}
+                    </p>
+                    <p className="text-xs text-gray-500">@{user.username}</p>
+                  </div>
                 </div>
+              ))}
+          </div>
+        </div>
+      )}
+
+      {/* Hint Messages dengan desain lebih menarik */}
+      {selectedUsername && !tempInput.includes(':') && (
+        <div className="flex items-center gap-2 text-sm text-blue-600 bg-blue-50/50 px-3 py-2 rounded-lg">
+          <span className="text-lg">👆</span>
+          <span>Pilih username dari rekomendasi di atas</span>
+        </div>
+      )}
+
+      {tempInput.includes(':') && (
+        <div className="flex items-center justify-between gap-2 text-sm bg-green-50/50 px-3 py-2 rounded-lg">
+          <div className="flex items-center gap-2 text-green-600">
+            <span className="text-lg">⏎</span>
+            <span>
+              Tekan Enter untuk menambahkan <span className="font-semibold">{tempInput.split(':')[0]}</span> dengan{' '}
+              <span className="font-semibold">{tempInput.split(':')[1] || '??'}</span> hari
+            </span>
+          </div>
+        </div>
+      )}
+
+      {/* Daftar User Tags */}
+      {specificUserIntervalDays.length > 0 && (
+        <div className="mt-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <p className="text-sm font-medium text-gray-700">
+              Daftar User Spesifik
+            </p>
+            <p className="text-xs text-gray-500">
+              {specificUserIntervalDays.length} user terpilih
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {specificUserIntervalDays.map((item, index) => (
+              <div
+                key={item.username}
+                className="group relative flex items-center gap-2 px-3 py-2 bg-gradient-to-r from-blue-50 to-blue-100/50 border border-blue-200 rounded-xl hover:shadow-md transition-all"
+                style={{
+                  animation: `slideIn 0.3s ease-out ${index * 0.05}s`
+                }}
+              >
+                <span className="text-sm text-blue-800">
+                  <span className="font-medium">{item.username}</span>
+                  <span className="text-blue-600 ml-1.5 text-xs bg-white/60 px-1.5 py-0.5 rounded-full">
+                    {item.days} hr
+                  </span>
+                </span>
+                <button
+                  onClick={() => handleRemoveSpecificUser(item.username)}
+                  className="text-blue-300 hover:text-blue-600 focus:outline-none transition-colors"
+                  title="Hapus user"
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
               </div>
-            </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  </div>
+</div>
+
+{/* Tambahkan CSS untuk animasi */}
+<style jsx>{`
+  @keyframes slideIn {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+`}</style>
           </div>
 
           {/* Email Target Setting */}
@@ -335,7 +617,7 @@ const ApplicationPreference = () => {
                         <div className="w-2 h-2 rounded-full bg-blue-400 mt-1.5 flex-shrink-0"></div>
                         <span className="text-sm text-gray-700">
                           Kunjungan yang sama dalam aturan "Interval Hari
-                          Kunjungan tanpa booking" oleh sales tidak booking
+                          Kunjungan Customer Sekitar" oleh sales tidak booking
                         </span>
                       </li>
                       <li className="flex items-start gap-2">
@@ -468,7 +750,7 @@ const ApplicationPreference = () => {
                   <div className="flex items-center justify-between">
                     <div>
                       <h3 className="text-lg font-semibold text-gray-900">
-                        Fitur Customer Terdekat
+                        Fitur Customer Sekitar
                       </h3>
                       <p className="text-sm text-gray-500 mt-1">
                         Tampilkan pencarian customer berdasarkan lokasi

@@ -228,12 +228,12 @@ const MyStats = () => {
                   data={[
                     {
                       name: "Flow Completed",
-                      value: Number(myStats.flow_completed) || 5,
+                      value: Number(myStats.flow_completed) || 0,
                       color: "#8B5CF6", // Ungu untuk Flow
                     },
                     {
                       name: "SO Completed",
-                      value: Number(myStats.so_completed) || 3,
+                      value: Number(myStats.so_completed) || 0,
                       color: "#10B981", // Hijau untuk SO
                     },
                   ].filter((item) => item.value > 0)}

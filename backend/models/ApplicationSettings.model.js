@@ -14,12 +14,27 @@ const applicationSettingsSchema = new mongoose.Schema({
     required: true,
     unique: true,
   },
-  //config pencegahan pengunjungan toko sama
+  //config pencegahan pengunjungan toko sama default
   days: {
     type: Number,
     required: true,
     default: 28,
   },
+  //config pencegahan pengunjungan toko sama lebih spesifik
+  //jika tidak nemu nama disini maka fallback ke field days
+  specificUserIntervalDays: [
+    {
+      username: {
+        type: String,
+        required: true
+      },
+      days: {
+        type: Number,
+        required: true,
+        default: 60,
+      },
+    }
+  ],
   SMDManagement: [userSchema],
   isCustomerAroundSectionShow: {
     type: Boolean,

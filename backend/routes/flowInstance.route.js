@@ -214,7 +214,6 @@ router.post("/request/new", async (req, res) => {
         }
       }
 
-      // --- End Email Notification Logic ---
       return res
         .status(201) // Gunakan 201 Created untuk resource baru
         .json({ message: "Flow instance berhasil dibuat", data: flowInstance });

@@ -3,6 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import flowApi from "@/api/flowApi";
 import ModalOption from "@/components/ModalOption";
 import FlowStatusModal from "@/components/StatusPreviewModal";
+import { Search, Info, Users, Eye, Zap, Layers, FileText} from "lucide-react"
+
 
 export const initialFilterRequestPage = {
   forMe: true,
@@ -23,230 +25,213 @@ export default function KunjunganPage() {
     setSelectedFlow(null);
   };
 
-  return (
-    <div className="container mx-auto pb-28">
-      {/* Area Pencarian dengan Ikon */}
-      <div className="relative mb-8">
-        <input
-          type="text"
-          placeholder="Cari alur berdasarkan judul atau deskripsi..."
-          value={searchKey}
-          onChange={(e) => setSearchKey(e.target.value)}
-          className="w-full pl-12 pr-4 py-3 text-primary font-bold  border border-gray-300 rounded-sm shadow-lg focus:outline-none focus:ring-4 focus:ring-indigo-200 focus:border-indigo-500 transition duration-200 "
-        />
-        {/* Tambahkan ikon pencarian (misal: dari Heroicons) */}
-        <div className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400">
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            className="h-6 w-6"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-            />
-          </svg>
+
+return (
+    <div className="min-h-screen bg-gradient-to-b from-blue-900 to-blue-800">
+      <div className="max-w-md mx-auto px-4 py-6 pb-28">
+        {/* Area Pencarian dengan Ikon */}
+        <div className="relative mb-6">
+          <input
+            type="text"
+            placeholder="Cari alur berdasarkan judul atau deskripsi..."
+            value={searchKey}
+            onChange={(e) => setSearchKey(e.target.value)}
+            className="w-full pl-12 pr-4 py-3.5 bg-white/10 backdrop-blur-md border border-white/20 rounded-xl text-white placeholder-white/40 focus:outline-none focus:ring-2 focus:ring-white/30 transition duration-200"
+          />
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-white/40" />
         </div>
-      </div>
-      {/* Pesan Informatif dengan Gaya Alert */}
-      <div
-        className="bg-indigo-50 border-l-4 border-indigo-500 text-indigo-800 p-4 rounded-sm mb-8 shadow-sm"
-        role="alert"
-      >
-        <p className="font-medium text-sm">Informasi Alur:</p>
-        <p className="text-sm mt-1">
-          Ini adalah daftar alur permintaan yang tersedia untuk akun Anda.
-          Beberapa flow mungkin disembunyikan
-        </p>
-      </div>
-      <div className="flex mb-4 flex-wrap items-center justify-between gap-2">
-        <div className="flex gap-1">
+
+        {/* Pesan Informatif dengan Gaya Alert */}
+        <div className="bg-blue-500/20 backdrop-blur-sm border-l-4 border-blue-400 text-blue-100 p-4 rounded-xl mb-6">
+          <div className="flex items-start gap-3">
+            <Info className="w-5 h-5 text-blue-300 flex-shrink-0 mt-0.5" />
+            <div>
+              <p className="font-medium text-sm">Informasi Alur:</p>
+              <p className="text-sm mt-1 text-blue-200">
+                Ini adalah daftar alur permintaan yang tersedia untuk akun Anda.
+                Beberapa flow mungkin disembunyikan
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Filter dan Kolom */}
+        <div className="flex items-center justify-between gap-3 mb-6">
           <button
-            onClick={() =>
-              setFilter((prev) => ({
-                ...prev,
-                forMe: true,
-              }))
-            }
-            className={`px-4 py-2 rounded-sm text-sm font-medium transition-all ${
+            onClick={() => setFilter((prev) => ({ ...prev, forMe: true }))}
+            className={`px-4 py-2.5 rounded-xl text-sm font-medium transition-all flex items-center gap-2 ${
               filter.forMe
-                ? "bg-indigo-100 text-indigo-700 border border-indigo-200 shadow-inner"
-                : "bg-white text-gray-600 border border-gray-200 hover:bg-gray-50"
+                ? "bg-white text-blue-900 shadow-lg"
+                : "bg-white/10 text-white/80 backdrop-blur-sm border border-white/20 hover:bg-white/20"
             }`}
           >
+            <Users className="w-4 h-4" />
             Untuk saya
           </button>
-        </div>
 
-        <div className="inline-flex p-1 bg-white/10 backdrop-blur-md rounded-sm border border-white/20 shadow-lg">
-          {[1, 2, 3].map((col) => (
-            <button
-              key={col}
-              onClick={() => setColumns(col)}
-              className={`relative px-4 py-2 text-sm font-medium transition-all duration-300 ${
-                columns === col
-                  ? "text-white bg-gradient-to-r from-blue-500 to-indigo-600 shadow-md"
-                  : "text-secondary hover:text-blue-600 hover:bg-white/20"
-              } ${col === 1 ? "rounded-l-sm" : ""} ${
-                col === 3 ? "rounded-r-sm" : ""
-              }`}
-            >
-              {col} Kolom
-              {columns === col && (
-                <>
-                  <span className="absolute inset-x-1 -bottom-px h-px bg-gradient-to-r from-transparent via-blue-400 to-transparent" />
-                  <span className="absolute -inset-1 rounded-sm bg-blue-400/10 pointer-events-none" />
-                </>
-              )}
-            </button>
-          ))}
-        </div>
-      </div>
-      <div
-        className={`grid pb-10 gap-3 ${
-          columns === 1
-            ? "grid-cols-1"
-            : columns === 2
-            ? "grid-cols-2"
-            : "grid-cols-3"
-        }`}
-      >
-        {flowList?.data?.length === 0 ? (
-          <div className="col-span-full p-10 rounded-sm shadow-inner border border-gray-200 text-center">
-            <p className="text-xl font-semibold text-gray-500">
-              Tidak ada alur yang ditemukan.
-            </p>
-            <p className="text-gray-400 mt-2">
-              Coba kata kunci pencarian lain.
-            </p>
+          <div className="inline-flex bg-white/10 backdrop-blur-md rounded-xl border border-white/20 p-1 shadow-lg">
+            {[1, 2, 3].map((col) => (
+              <button
+                key={col}
+                onClick={() => setColumns(col)}
+                className={`relative px-4 py-2 text-sm font-medium transition-all duration-300 rounded-lg ${
+                  columns === col
+                    ? "text-white bg-gradient-to-r from-blue-500 to-indigo-600 shadow-md"
+                    : "text-white/60 hover:text-white hover:bg-white/10"
+                }`}
+              >
+                {col} Kolom
+                {columns === col && (
+                  <>
+                    <span className="absolute inset-x-1 -bottom-px h-px bg-gradient-to-r from-transparent via-blue-400 to-transparent" />
+                    <span className="absolute -inset-1 rounded-lg bg-blue-400/10 pointer-events-none" />
+                  </>
+                )}
+              </button>
+            ))}
           </div>
-        ) : (
-          flowList?.data?.map((flow) => (
-            <div
-              key={flow._id}
-              className={`relative bg-gray-200  border border-gray-200 rounded-sm shadow-md hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1 overflow-hidden group cursor-pointer`}
-            >
-              {/* Hover Overlay */}
-              <div className="absolute inset-0 bg-blue-50 opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-sm z-0"></div>
-              <div className="relative z-10 p-6 space-y-4">
-                {/* Header */}
-                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                  <div className="flex-1">
-                    <div className="flex max-md:flex-col items-start sm:items-center gap-x-5">
-                      <h2 className="text-lg sm:text-xl font-bold text-primary leading-snug">
-                        {flow.title}
-                      </h2>
-                      {flow.noApprovalNeeded && (
-                        <div className="badge badge-secondary">
-                          Auto Approval
-                        </div>
-                      )}
-                    </div>
-                    <p className="text-sm  mt-1 italic">{flow.desc}</p>
-                    {/* Vendor */}
-                    <div className="flex flex-wrap mt-2 gap-2">
-                      {flow?.isAllowanceModeRequest ? (
-                        flow.allowedVendorToRequest?.map((f) => (
-                          <span
-                            key={f._id}
-                            className="bg-blue-100 text-blue-700 px-2 py-0.5 rounded-sm text-xs"
-                          >
-                            {f.name}
-                          </span>
-                        ))
-                      ) : (
-                        <span className="bg-blue-100 text-blue-700 px-2 py-0.5 rounded-sm text-xs">
-                          All
-                        </span>
-                      )}
-                    </div>
-                  </div>
+        </div>
 
-                  <div className="flex flex-col items-start sm:items-end gap-2">
-                    <div className="flex items-center text-sm text-gray-600 font-medium">
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        className="h-5 w-5 text-indigo-500 mr-1"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                        strokeWidth={2}
+        {/* Grid Flow */}
+        <div
+          className={`grid pb-10 gap-3 ${
+            columns === 1
+              ? "grid-cols-1"
+              : columns === 2
+              ? "grid-cols-2"
+              : "grid-cols-3"
+          }`}
+        >
+          {flowList?.data?.length === 0 ? (
+            <div className="col-span-full bg-white/10 backdrop-blur-sm rounded-xl p-10 border border-white/20 text-center">
+              <FileText className="w-12 h-12 text-white/40 mx-auto mb-3" />
+              <p className="text-lg font-semibold text-white">Tidak ada alur yang ditemukan.</p>
+              <p className="text-white/60 mt-2">Coba kata kunci pencarian lain.</p>
+            </div>
+          ) : (
+            flowList?.data?.map((flow) => (
+              <div
+                key={flow._id}
+                className="relative bg-white/10 backdrop-blur-sm border border-white/20 rounded-xl shadow-md hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1 overflow-hidden group cursor-pointer"
+              >
+                {/* Hover Overlay */}
+                <div className="absolute inset-0 bg-blue-500/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-xl z-0"></div>
+                
+                <div className="relative z-10 p-4 space-y-4">
+                  {/* Header */}
+                  <div className="flex flex-col justify-between items-start gap-4">
+                    <div className="flex-1 w-full">
+                      <div className="flex max-md:flex-col items-start gap-x-5">
+                        <h2 className="text-lg font-bold text-white leading-snug">
+                          {flow.title}
+                        </h2>
+                        {flow.noApprovalNeeded && (
+                          <div className="mt-1 md:mt-0">
+                            <span className="px-2 py-1 bg-amber-500/20 text-amber-200 text-xs font-medium rounded-lg inline-block">
+                              Auto Approval
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                      <p className="text-sm text-white/60 mt-1 italic">{flow.desc}</p>
+                      
+                      {/* Vendor */}
+                      <div className="flex flex-wrap mt-2 gap-1.5">
+                        {flow?.isAllowanceModeRequest ? (
+                          flow.allowedVendorToRequest?.map((f) => (
+                            <span
+                              key={f._id}
+                              className="bg-blue-500/20 text-blue-200 px-2 py-0.5 rounded-lg text-xs"
+                            >
+                              {f.name}
+                            </span>
+                          ))
+                        ) : (
+                          <span className="bg-blue-500/20 text-blue-200 px-2 py-0.5 rounded-lg text-xs">
+                            All
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col items-start gap-2 w-full">
+                      <div className="flex items-center text-sm text-white/60 font-medium">
+                        <Layers className="w-4 h-4 text-blue-300 mr-1" />
+                        {flow.status?.length || 0} Langkah
+                      </div>
+                      <span
+                        className={`px-3 py-1 text-xs font-bold rounded-lg shadow-sm ${
+                          flow.isAllowanceModeRequest
+                            ? "bg-purple-500/20 text-purple-200"
+                            : "bg-green-500/20 text-green-200"
+                        }`}
                       >
-                        <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
-                        <path d="M14 2v6h6M10 9h4m-4 4h4m-4 4h4" />
-                      </svg>
-                      {flow.status?.length || 0} Langkah
+                        {flow.isAllowanceModeRequest
+                          ? "Allowance Mode"
+                          : "Standard Mode"}
+                      </span>
                     </div>
-                    <span
-                      className={`px-3 py-1 text-xs font-bold rounded-sm shadow-sm ${
-                        flow.isAllowanceModeRequest
-                          ? "bg-blue-100 text-blue-700"
-                          : "bg-green-100 text-green-700"
-                      }`}
-                    >
-                      {flow.isAllowanceModeRequest
-                        ? "Allowance Mode"
-                        : "Standard Mode"}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Footer */}
-                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center pt-4 border-t border-gray-100 gap-4">
-                  <div className="text-xs text-gray-500 italic">
-                    Diatur oleh:{" "}
-                    {flow?.designedBy?.length === 0
-                      ? "SISTEM"
-                      : flow?.designedBy?.map((user, idx) => (
-                          <span
-                            key={user._id}
-                            className="font-semibold text-gray-700"
-                          >
-                            {user?.displayName || user?.username}
-                            {idx < flow.designedBy.length - 1 ? ", " : ""}
-                          </span>
-                        ))}
                   </div>
 
-                  <div className="grid  grid-cols-1 sm:grid-cols-2 gap-2 w-full sm:w-auto">
-                    <button
-                      onClick={() => {
-                        setSelectedFlow(flow);
-                        document.getElementById("statusmodal")?.showModal();
-                      }}
-                      className="btn rounded-sm btn-md bg-indigo-600 text-white hover:bg-indigo-700 w-full"
-                    >
-                      Lihat Alur
-                    </button>
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setSelectedFlow(flow);
-                        document
-                          .getElementById("modalactionrequestlist")
-                          ?.showModal();
-                      }}
-                      className="btn rounded-sm btn-md bg-amber-500 text-white hover:bg-amber-600 w-full"
-                    >
-                      Aksi
-                    </button>
+                  {/* Footer */}
+                  <div className="flex flex-col justify-between items-start pt-4 border-t border-white/10 gap-4">
+                    <div className="text-xs text-white/40 italic flex items-start gap-1">
+                      <Users className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
+                      <span>
+                        Diatur oleh:{" "}
+                        {flow?.designedBy?.length === 0
+                          ? "SISTEM"
+                          : flow?.designedBy?.map((user, idx) => (
+                              <span key={user._id} className="font-semibold text-white/60">
+                                {user?.displayName || user?.username}
+                                {idx < flow.designedBy.length - 1 ? ", " : ""}
+                              </span>
+                            ))}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 w-full">
+                      <button
+                        onClick={() => {
+                          setSelectedFlow(flow);
+                          document.getElementById("statusmodal")?.showModal();
+                        }}
+                        className="px-3 py-2.5 bg-indigo-500/20 text-indigo-200 rounded-xl text-sm font-medium hover:bg-indigo-500/30 transition-colors flex items-center justify-center gap-1.5"
+                      >
+                        <Eye className="w-4 h-4" />
+                        Lihat Alur
+                      </button>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSelectedFlow(flow);
+                          document.getElementById("modalactionrequestlist")?.showModal();
+                        }}
+                        className="px-3 py-2.5 bg-amber-500/20 text-amber-200 rounded-xl text-sm font-medium hover:bg-amber-500/30 transition-colors flex items-center justify-center gap-1.5"
+                      >
+                        <Zap className="w-4 h-4" />
+                        Aksi
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
-          ))
-        )}
+            ))
+          )}
+        </div>
+
+        {/* Modals */}
+        <FlowStatusModal
+          key="statusmodal"
+          selectedFlow={selectedFlow}
+          onClose={closeStatusModal}
+        />
+        
+        <ModalOption
+          key="modalactionrequestlist"
+          selectedFlow={selectedFlow}
+        />
       </div>
-      <FlowStatusModal
-        key={"statusmodal"}
-        selectedFlow={selectedFlow}
-        onClose={closeStatusModal}
-      />
-      <ModalOption key={"modalactionrequestlist"} selectedFlow={selectedFlow} />
     </div>
   );
 }

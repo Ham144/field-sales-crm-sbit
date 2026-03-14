@@ -9,6 +9,7 @@ router.put("/updateSetting", async (req, res) => {
     SMDManagement,
     isCustomerAroundSectionShow,
     selectedCustomerWhiteListed,
+    specificUserIntervalDays,
   } = req.body;
 
   try {
@@ -39,6 +40,9 @@ router.put("/updateSetting", async (req, res) => {
     }
     if (typeof selectedCustomerWhiteListed === "object") {
       applicationSetting.whitelistCustomer = selectedCustomerWhiteListed;
+    }
+    if(typeof specificUserIntervalDays == "object"){
+      applicationSetting.specificUserIntervalDays = specificUserIntervalDays
     }
 
     await applicationSetting.save();
