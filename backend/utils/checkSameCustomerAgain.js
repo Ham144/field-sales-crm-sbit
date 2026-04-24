@@ -4,11 +4,10 @@ import FlowInstance from "../models/FlowInstance.model.js";
 
 const checkSameCustomerAgain = async ({ customerId, org, req }) => {
   let applicationSetting = await ApplicationSettings.findOne({ org }).populate(
-    "whitelistCustomer",
-    "specificUserIntervalDays"
-  );
+  "whitelistCustomer"
+);
 
-  // ⬇️ JIKA BELUM ADA, CREATE SEKALI SAJA
+  // â¬‡ï¸ JIKA BELUM ADA, CREATE SEKALI SAJA
   if (!applicationSetting) {
     applicationSetting = await ApplicationSettings.findOneAndUpdate(
       { org },
@@ -24,11 +23,10 @@ const checkSameCustomerAgain = async ({ customerId, org, req }) => {
     );
   }
 
-  // ✅ whitelist pass
-  const isWhitelisted = applicationSetting.whitelistCustomer.some((customer) =>
-    customer._id.equals(customerId)
-  );
-
+  // âœ… whitelist pass
+const isWhitelisted = applicationSetting?.whitelistCustomer?.some((customer) =>
+	customer._id.toString() === customerId.toString()
+);
   const visitDate = new Date();
   const dayStart = new Date(visitDate);
   dayStart.setHours(0, 0, 0, 0);
@@ -51,9 +49,12 @@ const checkSameCustomerAgain = async ({ customerId, org, req }) => {
   }
 
   //application preference section
-  let days = applicationSetting.specificUserIntervalDays.find(
+let days =
+  applicationSetting?.specificUserIntervalDays?.find(
     (rule) => rule.username === req.user.username
-  ).days || applicationSetting.days || 0;
+  )?.days ||
+  applicationSetting?.days ||
+  0;
   if(days === 0){
     return false;
   }

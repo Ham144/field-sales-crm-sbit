@@ -3,8 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import flowApi from "@/api/flowApi";
 import ModalOption from "@/components/ModalOption";
 import FlowStatusModal from "@/components/StatusPreviewModal";
-import { Search, Info, Users, Eye, Zap, Layers, FileText} from "lucide-react"
-
+import { Search, Info, Users, Eye, Zap, Layers, FileText } from "lucide-react";
 
 export const initialFilterRequestPage = {
   forMe: true,
@@ -25,8 +24,7 @@ export default function KunjunganPage() {
     setSelectedFlow(null);
   };
 
-
-return (
+  return (
     <div className="min-h-screen bg-gradient-to-b from-blue-900 to-blue-800">
       <div className="max-w-md mx-auto px-4 py-6 pb-28">
         {/* Area Pencarian dengan Ikon */}
@@ -68,28 +66,6 @@ return (
             <Users className="w-4 h-4" />
             Untuk saya
           </button>
-
-          <div className="inline-flex bg-white/10 backdrop-blur-md rounded-xl border border-white/20 p-1 shadow-lg">
-            {[1, 2, 3].map((col) => (
-              <button
-                key={col}
-                onClick={() => setColumns(col)}
-                className={`relative px-4 py-2 text-sm font-medium transition-all duration-300 rounded-lg ${
-                  columns === col
-                    ? "text-white bg-gradient-to-r from-blue-500 to-indigo-600 shadow-md"
-                    : "text-white/60 hover:text-white hover:bg-white/10"
-                }`}
-              >
-                {col} Kolom
-                {columns === col && (
-                  <>
-                    <span className="absolute inset-x-1 -bottom-px h-px bg-gradient-to-r from-transparent via-blue-400 to-transparent" />
-                    <span className="absolute -inset-1 rounded-lg bg-blue-400/10 pointer-events-none" />
-                  </>
-                )}
-              </button>
-            ))}
-          </div>
         </div>
 
         {/* Grid Flow */}
@@ -98,15 +74,19 @@ return (
             columns === 1
               ? "grid-cols-1"
               : columns === 2
-              ? "grid-cols-2"
-              : "grid-cols-3"
+                ? "grid-cols-2"
+                : "grid-cols-3"
           }`}
         >
           {flowList?.data?.length === 0 ? (
             <div className="col-span-full bg-white/10 backdrop-blur-sm rounded-xl p-10 border border-white/20 text-center">
               <FileText className="w-12 h-12 text-white/40 mx-auto mb-3" />
-              <p className="text-lg font-semibold text-white">Tidak ada alur yang ditemukan.</p>
-              <p className="text-white/60 mt-2">Coba kata kunci pencarian lain.</p>
+              <p className="text-lg font-semibold text-white">
+                Tidak ada alur yang ditemukan.
+              </p>
+              <p className="text-white/60 mt-2">
+                Coba kata kunci pencarian lain.
+              </p>
             </div>
           ) : (
             flowList?.data?.map((flow) => (
@@ -116,7 +96,7 @@ return (
               >
                 {/* Hover Overlay */}
                 <div className="absolute inset-0 bg-blue-500/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-xl z-0"></div>
-                
+
                 <div className="relative z-10 p-4 space-y-4">
                   {/* Header */}
                   <div className="flex flex-col justify-between items-start gap-4">
@@ -133,8 +113,10 @@ return (
                           </div>
                         )}
                       </div>
-                      <p className="text-sm text-white/60 mt-1 italic">{flow.desc}</p>
-                      
+                      <p className="text-sm text-white/60 mt-1 italic">
+                        {flow.desc}
+                      </p>
+
                       {/* Vendor */}
                       <div className="flex flex-wrap mt-2 gap-1.5">
                         {flow?.isAllowanceModeRequest ? (
@@ -182,7 +164,10 @@ return (
                         {flow?.designedBy?.length === 0
                           ? "SISTEM"
                           : flow?.designedBy?.map((user, idx) => (
-                              <span key={user._id} className="font-semibold text-white/60">
+                              <span
+                                key={user._id}
+                                className="font-semibold text-white/60"
+                              >
                                 {user?.displayName || user?.username}
                                 {idx < flow.designedBy.length - 1 ? ", " : ""}
                               </span>
@@ -205,7 +190,9 @@ return (
                         onClick={(e) => {
                           e.stopPropagation();
                           setSelectedFlow(flow);
-                          document.getElementById("modalactionrequestlist")?.showModal();
+                          document
+                            .getElementById("modalactionrequestlist")
+                            ?.showModal();
                         }}
                         className="px-3 py-2.5 bg-amber-500/20 text-amber-200 rounded-xl text-sm font-medium hover:bg-amber-500/30 transition-colors flex items-center justify-center gap-1.5"
                       >
@@ -226,11 +213,8 @@ return (
           selectedFlow={selectedFlow}
           onClose={closeStatusModal}
         />
-        
-        <ModalOption
-          key="modalactionrequestlist"
-          selectedFlow={selectedFlow}
-        />
+
+        <ModalOption key="modalactionrequestlist" selectedFlow={selectedFlow} />
       </div>
     </div>
   );

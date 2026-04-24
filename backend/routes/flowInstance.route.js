@@ -238,7 +238,8 @@ router.post("/request/new", async (req, res) => {
   }
 });
 
-//untuk edit flow yg telah dibuat
+//untuk edit flow
+//  yg telah dibuat
 //MAIN
 router.put("/edit/:instanceId", async (req, res) => {
   try {
@@ -251,6 +252,28 @@ router.put("/edit/:instanceId", async (req, res) => {
       faceClockIn,
       forceFinished,
     } = req.body;
+
+    if (forceFinished && !faceClockIn) {
+      return res.status(400).json({
+        message: "Face Clock in anda tidak ditemukan, silahkan clock in lagi",
+      });
+    }
+
+    // Validasi: jika ada clockOutData tapi faceClockOut kosong
+    if (clockOutData && !clockOutData.faceClockOut) {
+      return res.status(400).json({
+        message:
+          "Foto wajah Clock Out tidak ditemukan, silahkan ambil foto wajah saat clock out",
+      });
+    }
+
+    // Validasi: jika request sedang diselesaikan (ada clockOutData lengkap) tapi faceClockIn kosong
+    if (clockOutData && clockOutData.timeClockOut && !faceClockIn) {
+      return res.status(400).json({
+        message:
+          "Face Clock In anda tidak ditemukan, tidak bisa menyelesaikan request tanpa foto Clock In",
+      });
+    }
 
     // Validasi instanceId
     if (!instanceId) {

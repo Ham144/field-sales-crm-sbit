@@ -76,6 +76,18 @@ export default function RequestStartCreatePage() {
   const { mutateAsync: handleSubmitContinueRequest, isPending } = useMutation({
     mutationKey: ["flowInstance", id],
     mutationFn: async ({ forceFinished }) => {
+      // Validasi frontend: cegah kirim tanpa foto wajah
+      if (forceFinished && !url) {
+        throw new Error(
+          "Face Clock In tidak ditemukan, silahkan clock in lagi"
+        );
+      }
+      if (clockOutData?.faceClockOut && !url) {
+        throw new Error(
+          "Face Clock In tidak ditemukan, tidak bisa menyelesaikan request tanpa foto Clock In"
+        );
+      }
+
       setSendingEmail(true);
       let uploadRes;
       if (clockOutData?.faceClockOut) {
