@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { getFileUrl } from "@/api/constant";
 
 const ZoomableImage = ({ src, className }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -6,7 +7,7 @@ const ZoomableImage = ({ src, className }) => {
   return (
     <>
       <img
-        src={src}
+        src={getFileUrl(src)}
         alt="Preview"
         className={`${className} object-contain rounded-md mx-auto p-2 max-h-60 mt-4 cursor-pointer hover:scale-105 transition`}
         onClick={() => setIsOpen(true)}
@@ -17,7 +18,7 @@ const ZoomableImage = ({ src, className }) => {
           onClick={() => setIsOpen(false)}
         >
           <img
-            src={src}
+            src={getFileUrl(src)}
             alt="Zoomed"
             className="max-h-[90vh] max-w-[90vw] object-contain border border-white rounded-lg"
           />

@@ -1,3 +1,5 @@
+import { getFileUrl } from "@/api/constant";
+
 // Component Modal untuk Zoom Attachment
 export function AttachmentModal({ isOpen, onClose, attachments, isLoading }) {
   if (!isOpen) return null;
@@ -20,7 +22,7 @@ export function AttachmentModal({ isOpen, onClose, attachments, isLoading }) {
             {attachmentUrls.map((url, idx) => (
               <div key={idx} className="relative aspect-square">
                 <img
-                  src={url}
+                  src={getFileUrl(url)}
                   alt={`Attachment ${idx + 1}`}
                   className="w-full h-full object-contain rounded-lg border"
                 />
@@ -38,7 +40,7 @@ export function AttachmentModal({ isOpen, onClose, attachments, isLoading }) {
             <h4 className="font-semibold mb-2">Signature</h4>
             <div className="relative aspect-[3/1]">
               <img
-                src={attachments.signature.url}
+                src={getFileUrl(attachments.signature.url)}
                 alt="Customer Signature"
                 className="w-full h-full object-contain rounded-lg border"
               />

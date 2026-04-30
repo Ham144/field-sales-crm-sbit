@@ -22,6 +22,7 @@ import { toast } from "sonner";
 import UploadImageArea from "@/components/UploadImageArea";
 import FileApi from "@/api/fileApi";
 import ZoomableImage from "@/components/ZoomableImage";
+import { getFileUrl } from "@/api/constant";
 
 const CustomerDetailPage = () => {
   const { no } = useParams();
@@ -563,7 +564,7 @@ const CustomerDetailPage = () => {
                 customerGallery.map((image) => (
                   <div key={image._id} className="relative group">
                     <ZoomableImage
-                      src={image.url} // langsung aja, gak perlu formatImageSrc
+                      src={getFileUrl(image.url)} // Gunakan getFileUrl untuk handle path relatif
                       className="max-h-20"
                     />
                     <div className="absolute bottom-0 left-0 right-0 bg-black bg-opacity-70 text-white text-xs p-2 rounded-b-lg opacity-0 group-hover:opacity-100 transition-opacity">

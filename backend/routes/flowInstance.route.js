@@ -253,25 +253,11 @@ router.put("/edit/:instanceId", async (req, res) => {
       forceFinished,
     } = req.body;
 
-    if (forceFinished && !faceClockIn) {
-      return res.status(400).json({
-        message: "Face Clock in anda tidak ditemukan, silahkan clock in lagi",
-      });
-    }
-
     // Validasi: jika ada clockOutData tapi faceClockOut kosong
     if (clockOutData && !clockOutData.faceClockOut) {
       return res.status(400).json({
         message:
           "Foto wajah Clock Out tidak ditemukan, silahkan ambil foto wajah saat clock out",
-      });
-    }
-
-    // Validasi: jika request sedang diselesaikan (ada clockOutData lengkap) tapi faceClockIn kosong
-    if (clockOutData && clockOutData.timeClockOut && !faceClockIn) {
-      return res.status(400).json({
-        message:
-          "Face Clock In anda tidak ditemukan, tidak bisa menyelesaikan request tanpa foto Clock In",
       });
     }
 
@@ -3064,7 +3050,7 @@ router.post("/create-absensi", async (req, res) => {
 
 router.get("/my-stats", async (req, res) => {
   try {
-    const username = req.user.username; // "yafizham"
+    const username = req.user.username;
 
     // Parameter tanggal - buat lebih longgar atau optional
     const { startDate, endDate } = req.query;

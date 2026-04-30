@@ -1,6 +1,7 @@
 import React, { useEffect } from "react"; // Tambahkan useEffect
 import { useResponseCollector } from "@/store"; // Pastikan path benar
 import ZoomableImage from "./ZoomableImage";
+import { getFileUrl } from "@/api/constant";
 import SelectInput from "./SelectInput";
 import SelectInputInsideTable from "./SelectInputInsideTable";
 
@@ -178,7 +179,7 @@ const TableInput = ({
                             {typeof val === "string" && (
                               <div className="flex justify-center">
                                 <ZoomableImage
-                                  src={val}
+                                  src={getFileUrl(val)}
                                   className="max-h-28 rounded-lg border shadow-sm"
                                 />
                               </div>

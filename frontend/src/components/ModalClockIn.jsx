@@ -4,6 +4,9 @@ import { useCoordinate, useResponseCollector } from "@/store";
 import { CameraIcon } from "lucide-react";
 import { IconReload } from "@tabler/icons-react";
 import { Toaster, toast } from "sonner";
+import CameraModal from "./CameraModal";
+import FileApi from "@/api/fileApi";
+
 
 const ModalClockIn = ({ input, baseProps, isRequirementInput }) => {
   const {
@@ -14,7 +17,9 @@ const ModalClockIn = ({ input, baseProps, isRequirementInput }) => {
     statuses,
   } = useResponseCollector();
   const [toggling, setToggling] = useState(false);
+  const [isCameraOpen, setIsCameraOpen] = useState(false);
   const toggleRefresh = () => setToggling((prev) => !prev);
+
 
   const { status, setStatus, isInside, setIsInside } = useCoordinate();
 
@@ -106,42 +111,45 @@ const ModalClockIn = ({ input, baseProps, isRequirementInput }) => {
 
           {/* Tombol Aksi */}
           <div className="flex flex-col gap-4">
-            <label className="btn btn-secondary btn-lg w-full gap-2 h-14 text-lg font-semibold">
+            <button 
+              onClick={() => setIsCameraOpen(true)}
+              className="btn btn-secondary btn-lg w-full gap-2 h-14 text-lg font-semibold"
+            >
               <CameraIcon className="w-5 h-5" />
-              Clock-In
-              <input
-                type="file"
-                accept="image/*"
-                capture="user"
-                {...baseProps}
-                className="hidden"
-                onChange={async (e) => {
-                  const file = e.target.files?.[0];
-                  if (!file) {
-                    setRequestData(input._id, null);
-                    return;
+              {requestData[input._id]?.faceClockIn ? "Foto Sudah Diambil" : "Ambil Foto Wajah"}
+            </button>
+
+            <CameraModal
+              isOpen={isCameraOpen}
+              onClose={() => setIsCameraOpen(false)}
+              onCapture={async (file) => {
+                if (!file) {
+                  setRequestData(input._id, null);
+                  return;
+                }
+
+                const formData = new FormData();
+                formData.append("file", file);
+                formData.append("tipe", input.tipe);
+
+                try {
+                  toast.loading("Uploading photo...", { id: "upload-face" });
+                  const res = await FileApi.uploadImage(formData);
+                  const fileUrl = res.url;
+                  toast.success("Photo uploaded", { id: "upload-face" });
+
+                  if (isRequirementInput) {
+                    setRequirement(currentStatusIndex, input._id, fileUrl);
+                  } else {
+                    setRequestData(input._id, fileUrl);
                   }
+                } catch (err) {
+                  toast.error("Gagal upload file.", { id: "upload-face" });
+                  console.error(err);
+                }
+              }}
+            />
 
-                  const formData = new FormData();
-                  formData.append("file", file);
-                  formData.append("tipe", input.tipe);
-
-                  try {
-                    const res = await FileApi.uploadImage(formData);
-                    const fileUrl = res.url;
-
-                    if (isRequirementInput) {
-                      setRequirement(currentStatusIndex, input._id, fileUrl);
-                    } else {
-                      setRequestData(input._id, fileUrl);
-                    }
-                  } catch (err) {
-                    toast.error("Gagal upload file.");
-                    console.error(err);
-                  }
-                }}
-              />
-            </label>
           </div>
 
           <textarea

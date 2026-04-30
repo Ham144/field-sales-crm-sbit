@@ -47,7 +47,7 @@ const InformasiSistem = ({ flowInstanceData }) => {
             {String(
               flowInstanceData.data?.isRequestFinished
                 ? "Finished"
-                : "unfinished"
+                : "unfinished",
             ) || "-"}
           </p>
 

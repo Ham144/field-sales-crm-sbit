@@ -1,4 +1,5 @@
 import { useEditor, useResponseCollector } from "../store";
+import { getFileUrl } from "@/api/constant";
 import React, { useState, useEffect, useRef } from "react";
 import SignatureInput from "./SignatureInput";
 import NumberInput from "./NumberInput";
@@ -267,13 +268,13 @@ export default function PreviewFlow({
                       input._id
                     ]) && (
                     <img
-                      src={
+                      src={getFileUrl(
                         requestData[input._id] ||
-                        (statuses[statusIndex]?.requirementsData || {})[
-                          input._id
-                        ] ||
-                        ""
-                      }
+                          (statuses[statusIndex]?.requirementsData || {})[
+                            input._id
+                          ] ||
+                          ""
+                      )}
                       alt="Preview"
                       className="object-contain rounded-lg mx-auto p-2 max-h-60 border border-base-300"
                     />
@@ -399,7 +400,7 @@ export default function PreviewFlow({
                 {/* Preview */}
                 {input.tipe === "image" && requestData[input._id] && (
                   <img
-                    src={requestData[input._id]}
+                    src={getFileUrl(requestData[input._id])}
                     alt="Preview"
                     className="object-contain rounded-lg mx-auto p-2 max-h-60 border border-base-300"
                   />

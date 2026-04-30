@@ -24,6 +24,10 @@ import {
   ChevronDown,
   X,
   Touchpad,
+  LayoutDashboard,
+  Bell,
+  MoreHorizontal,
+  ChevronRight,
 } from "lucide-react";
 import { APP_DESC } from "@/api/constant";
 import { useNavigate } from "react-router-dom";
@@ -96,7 +100,6 @@ const Home = () => {
 
   const todayToVisitList = Array.isArray(todayToVisit) ? todayToVisit : [];
 
-  //multi select flowInstance to bulk complete
   const [selectedFlowInstances, setSelectedFlowInstances] = useState([]);
 
   const { mutateAsync: handleBulkApprove } = useMutation({
@@ -106,9 +109,7 @@ const Home = () => {
       return res;
     },
     onSuccess: (data) => {
-      // Clear selection after successful bulk approval
       setSelectedFlowInstances([]);
-      // Refresh my tasks data
       queryClient.invalidateQueries({ queryKey: ["myTasks"] });
       refetchMyTaskQuery();
       if (data?.errors?.length > 0) {
@@ -162,7 +163,7 @@ const Home = () => {
           params: {
             latitude: position.coords.latitude,
             longitude: position.coords.longitude,
-            maxDistance: Number(maxDistance) * 1000, // 5km radius (sesuai default backend)
+            maxDistance: Number(maxDistance) * 1000,
           },
         },
       );
@@ -176,78 +177,69 @@ const Home = () => {
   const quickActions = [
     {
       title: "Kunjungan Baru",
-      description: "Membuat kunjungan baru",
-      icon: <Rocket className="w-6 h-6" />,
-      color: "bg-green-400 text-green-600",
+      description: "Mulai aktivitas lapangan",
+      icon: <Rocket className="w-5 h-5" />,
+      color: "from-blue-500 to-indigo-600",
       path: "/kunjungan",
     },
     {
       title: "Buat SO Langsung",
-      description: "Buat SO Langsung tanpa kunjungan",
-      icon: <ShoppingBag className="w-6 h-6" />,
-      color: "bg-yellow-400 text-green-600",
+      description: "Order tanpa kunjungan",
+      icon: <ShoppingBag className="w-5 h-5" />,
+      color: "from-emerald-500 to-teal-600",
       path: "/so-langsung",
     },
     {
-      title: "Lihat Semua Kunjungan yang belum di review",
-      description: "Lihat hasil kunjungan anda disini",
-      icon: <History className="w-6 h-6" />,
-      color: "bg-indigo-400 text-indigo-600",
+      title: "Hasil Kunjungan",
+      description: "Review aktivitas pending",
+      icon: <History className="w-5 h-5" />,
+      color: "from-amber-500 to-orange-600",
       path: "/process?overallStatus=in-progress",
     },
     {
-      title: "Atur Agenda",
-      description: "Lihat dan atur agenda yang telah dibuat",
-      icon: <Route className="w-6 h-6" />,
-      color: "bg-yellow-400100 text-yellow-600",
+      title: "Agenda",
+      description: "Atur jadwal kerja",
+      icon: <Route className="w-5 h-5" />,
+      color: "from-purple-500 to-violet-600",
       path: "/agenda/create",
       isHide: userInfo?.description.startsWith("SALES"),
     },
     {
-      title: "Atur Target Individu",
-      description: "Lihat dan atur Target Individu yang telah dibuat",
-      icon: <Target className="w-6 h-6" />,
-      color: "bg-black text-yellow-600",
+      title: "Target Individu",
+      description: "Pantau pencapaian",
+      icon: <Target className="w-5 h-5" />,
+      color: "from-rose-500 to-pink-600",
       path: "/individu-target",
       isHide: userInfo?.description.startsWith("SALES"),
     },
     {
-      title: "My Customer Management",
-      description: "Atur My customer untuk tiap user",
-      icon: <Calendar className="w-6 h-6" />,
-      color: "bg-black text-yellow-600",
+      title: "Customer Mgt",
+      description: "Kelola database customer",
+      icon: <Calendar className="w-5 h-5" />,
+      color: "from-slate-700 to-slate-900",
       path: "/my-customer-management",
       isHide: userInfo?.description.startsWith("SALES"),
     },
     {
-      title: "Pergi ke Stock Check",
-      description: "Lihat agenda yang telah anda buat",
-      icon: <Package2 className="w-6 h-6" />,
-      color: "bg-pink-400 text-pink-600",
+      title: "Stock Check",
+      description: "Monitor ketersediaan",
+      icon: <Package2 className="w-5 h-5" />,
+      color: "from-cyan-500 to-blue-600",
       path: "/stockCheck",
-      isHide: false,
     },
     {
       title: "SO Completed",
-      description: "Lihat SO yang telah terkirim dari kunjungan & langsung",
-      icon: <CheckCircle2 className="w-6 h-6" />,
-      color: "bg-orange-400 text-orange-600",
+      description: "Lihat order terkirim",
+      icon: <CheckCircle2 className="w-5 h-5" />,
+      color: "from-green-500 to-emerald-600",
       path: "/so-terkirim",
     },
     {
-      title: "Overdue Page",
-      description: "Lihat Customer yang memiliki Overdue",
-      icon: <CheckCircle2 className="w-6 h-6" />,
-      color: "bg-red-400 text-red-600",
+      title: "Overdue",
+      description: "Tagihan jatuh tempo",
+      icon: <AlertCircle className="w-5 h-5" />,
+      color: "from-red-500 to-rose-600",
       path: "/overdue/list",
-      isHide: userInfo?.description.startsWith("SALES"),
-    },
-    {
-      title: "Download So Page",
-      description: "Download So Detail dari kunjungan & langsung",
-      icon: <CheckCircle2 className="w-6 h-6" />,
-      color: "bg-gray-400 text-gray-600",
-      path: "/download/so/data",
       isHide: userInfo?.description.startsWith("SALES"),
     },
   ];
@@ -260,7 +252,6 @@ const Home = () => {
     queryKey: ["myTasks", myTaskfilter],
     queryFn: async () => {
       const { selectedUsers, ...rest } = myTaskfilter;
-
       const selectedUsersString = selectedUsers
         .map((user) => user.username)
         .join(",");
@@ -284,7 +275,6 @@ const Home = () => {
       ?.filter((task) => task.currentStatusTitle !== "SO langsung")
       .map((task) => task._id)
       .join(",");
-
     navigate(
       `/status/fulfillment/${task._id}?toReview=${myTaskGetKunjunganIdSaja}`,
     );
@@ -292,615 +282,349 @@ const Home = () => {
 
   if (switching) {
     return (
-      <div className="flex items-center justify-center h-screen">
-        <span className="loading loading-ring w-28 loading-xl"></span>
+      <div className="flex items-center justify-center h-screen bg-slate-50">
+        <div className="flex flex-col items-center gap-4">
+          <div className="w-16 h-16 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+          <p className="text-slate-600 font-bold animate-pulse">
+            Switching Account...
+          </p>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="relative pb-20 min-h-screen overflow-hidden px-4 py-8 sm:px-6 lg:px-8 ">
-      {/* Background only */}
-      <div className="max-w-7xl mx-auto max-w-screen overflow-hidden z-10 ">
-        {/* Header with tech badge */}
-        <div className="mb-8 md:mb-12 text-center">
-          {/* Mobile: Horizontal Layout */}
-          <div className="max-md:flex max-md:items-center max-md:justify-center max-md:gap-4 max-md:mb-4">
-            {/* Logo - lebih kecil di mobile */}
-            <div className="flex justify-center mb-4 max-md:mb-0 max-md:flex-shrink-0">
-              <div className="relative group">
-                {/* Hover glow effect - hide di mobile */}
-                <div className="absolute inset-0 bg-gradient-to-r from-blue-400/20 to-purple-400/20 rounded-2xl blur-xl group-hover:blur-2xl transition-all duration-500 opacity-0 group-hover:opacity-100 scale-110 max-md:hidden"></div>
+    <div className="min-h-screen bg-[#F8FAFC] pb-24">
+      {/* Dynamic Background Elements */}
+      <div className="absolute top-0 left-0 right-0 h-96 bg-gradient-to-b from-blue-50 to-transparent pointer-events-none"></div>
 
-                {/* Logo container - lebih kecil di mobile */}
-                <div className="relative p-3 rounded-2xl backdrop-blur-sm border border-blue-200/50 dark:border-blue-600/30 bg-white/5 dark:bg-black/5 group-hover:bg-white/10 dark:group-hover:black/10 transition-all duration-300 max-md:p-2 max-md:rounded-xl">
-                  <img
-                    src="/csi-logo.png"
-                    alt="CSI Logo"
-                    className="h-32 w-32 object-contain filter drop-shadow-lg max-md:h-32 max-md:w-32"
-                  />
-                </div>
+      <div className="max-w-7xl mx-auto px-4 pt-8 relative z-10 space-y-10">
+        {/* Modern Header Section */}
+        <header className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="flex items-center gap-4">
+            <div className="relative group">
+              <div className="absolute inset-0 bg-blue-500/20 rounded-2xl blur-xl group-hover:blur-2xl transition-all opacity-0 group-hover:opacity-100"></div>
+              <div className="relative p-2 bg-white rounded-2xl shadow-sm border border-slate-100">
+                <img
+                  src="/csi-logo.png"
+                  alt="Logo"
+                  className="h-14 w-14 object-contain"
+                />
               </div>
             </div>
-          </div>
-          {/* App Description - text lebih kecil di mobile */}
-          <div className="max-w-2xl mx-auto max-md:max-w-md max-md:px-4">
-            <p className="text-lg md:text-xl text-primary-content dark:text-gray-300 leading-relaxed font-light max-md:text-base max-md:leading-snug">
-              {APP_DESC}
-            </p>
-          </div>
-          <div className="relative group">
-            <div className="absolute left-3 top-1/2 -translate-y-1/2 z-10">
-              <Building2 className="w-5 h-5 text-gray-500 group-hover:text-blue-500 transition-colors duration-300" />
-            </div>
-
-            <select
-              onChange={(e) => handleSwitchOrg(e.target.value)}
-              className="w-full pl-11 pr-12 py-3 bg-white/95 backdrop-blur-sm border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm hover:shadow-lg transition-all duration-300 appearance-none cursor-pointer group-hover:border-blue-400"
-            >
-              {orgList?.data?.map((org) => (
-                <option
-                  key={org._id}
-                  value={org._id}
-                  selected={org._id === userInfo?.org}
-                >
-                  {org?.organizationName}
-                </option>
-              ))}
-            </select>
-
-            {/* Custom Chevron */}
-            <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
-              <ChevronDown className="w-4 h-4 text-gray-500 group-hover:text-blue-500 transition-all duration-300 group-hover:scale-110" />
+            <div>
+              <h1 className="text-2xl font-black text-slate-900 tracking-tight">
+                S-BIT
+              </h1>
+              <p className="text-xs text-slate-500 font-bold uppercase tracking-widest leading-none mt-1">
+                Sales Field Management System
+              </p>
             </div>
           </div>
-          <MyStats />
-        </div>
 
-        <div className="space-y-6">
-          {/* Enhanced Tab Navigation */}
-          <div className="flex space-x-1 bg-gray-100/80 backdrop-blur-sm rounded-2xl p-1.5 border border-gray-200">
-            <button
-              onClick={() => setTab("today-to-visit")}
-              className={`flex-1 py-3 px-4 rounded-xl text-sm font-medium transition-all duration-200 ${
-                tab === "today-to-visit"
-                  ? "bg-white text-gray-800 shadow-sm border border-gray-200"
-                  : "text-gray-600 hover:text-gray-800 hover:bg-white/50"
-              }`}
-            >
-              <div className="flex items-center justify-center gap-2">
-                <Calendar className="h-4 w-4" />
-                <span>Kunjungan Hari Ini</span>
-              </div>
-            </button>
-
-            {applicationSettingsData?.data?.isCustomerAroundSectionShow && (
-              <button
-                onClick={() => setTab("customer-around")}
-                className={`flex-1 py-3 px-4 rounded-xl text-sm font-medium transition-all duration-200 ${
-                  tab === "customer-around"
-                    ? "bg-white text-gray-800 shadow-sm border border-gray-200"
-                    : "text-gray-600 hover:text-gray-800 hover:bg-white/50"
-                }`}
+          <div className="flex items-center gap-3 bg-white p-2 rounded-2xl shadow-sm border border-slate-100">
+            <div className="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center text-blue-600">
+              <Building2 className="w-5 h-5" />
+            </div>
+            <div className="relative flex-1 min-w-[200px]">
+              <select
+                onChange={(e) => handleSwitchOrg(e.target.value)}
+                value={userInfo?.org}
+                className="w-full bg-transparent border-none focus:ring-0 text-sm font-bold text-slate-700 cursor-pointer appearance-none pr-8"
               >
-                <div className="flex items-center justify-center gap-2">
-                  <MapPin className="h-4 w-4" />
-                  <span>Customer Sekitar</span>
-                </div>
-              </button>
-            )}
+                {orgList?.data?.map((org) => (
+                  <option key={org._id} value={org._id}>
+                    {org?.organizationName}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="absolute right-0 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+            </div>
           </div>
+        </header>
 
-          {/* Today's Visits Tab */}
-          {tab === "today-to-visit" && (
-            <div className="mb-8 animate-fade-in">
-              <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
-                <div className="flex items-center gap-3">
-                  <div className="bg-gradient-to-br from-blue-100 to-indigo-100 p-2.5 rounded-xl">
-                    <Calendar className="h-6 w-6 text-blue-600" />
-                  </div>
-                  <div>
-                    <h2 className="text-xl font-semibold text-white">
-                      Kunjungan Jadwal Hari Ini
-                    </h2>
-                    <p className="text-sm text-secondary-content mt-1">
-                      Daftar customer yang sudah dijadwalkan untuk dikunjungi
-                      hari ini
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2 text-sm text-gray-500 bg-white/80 backdrop-blur-sm px-3 py-2 rounded-lg border border-gray-200">
-                  <Clock className="h-4 w-4" />
-                  <span>
-                    {new Date().toLocaleDateString("id-ID", {
-                      weekday: "long",
-                      year: "numeric",
-                      month: "long",
-                      day: "numeric",
-                    })}
-                  </span>
-                </div>
+        {/* Dashboard Overview */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <div className="lg:col-span-2 space-y-8">
+            {/* Stats Component */}
+            <div className="animate-in">
+              <MyStats />
+            </div>
+
+            {/* Main Tabs Container */}
+            <div className="premium-card p-6 space-y-6">
+              <div className="flex p-1.5 bg-slate-100 rounded-[18px]">
+                <button
+                  onClick={() => setTab("today-to-visit")}
+                  className={`flex-1 py-3.5 rounded-[14px] text-sm font-bold transition-all flex items-center justify-center gap-2 ${
+                    tab === "today-to-visit"
+                      ? "bg-white text-blue-600 shadow-sm"
+                      : "text-slate-500 hover:text-slate-700"
+                  }`}
+                >
+                  <Calendar className="w-4 h-4" />
+                  <span>Jadwal Hari Ini</span>
+                </button>
+                {applicationSettingsData?.data?.isCustomerAroundSectionShow && (
+                  <button
+                    onClick={() => setTab("customer-around")}
+                    className={`flex-1 py-3.5 rounded-[14px] text-sm font-bold transition-all flex items-center justify-center gap-2 ${
+                      tab === "customer-around"
+                        ? "bg-white text-blue-600 shadow-sm"
+                        : "text-slate-500 hover:text-slate-700"
+                    }`}
+                  >
+                    <MapPin className="w-4 h-4" />
+                    <span>Sekitar Saya</span>
+                  </button>
+                )}
               </div>
 
-              {todayToVisitError ? (
-                <div className="bg-red-50 border border-red-200 rounded-xl p-6 text-center">
-                  <div className="flex items-center justify-center gap-3 text-red-600">
-                    <AlertCircle className="h-5 w-5" />
-                    <div>
-                      <p className="font-medium">Gagal Memuat Data</p>
-                      <p className="text-sm mt-1">
-                        {todayToVisitError?.message ||
-                          "Terjadi kesalahan saat memuat data kunjungan"}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              ) : loadingTodayToVisit ? (
-                <div className="bg-white/80 backdrop-blur-sm border border-gray-200 rounded-xl p-8">
-                  <div className="flex items-center justify-center gap-3">
-                    <div className="animate-spin rounded-full h-6 w-6 border-2 border-blue-500 border-t-transparent"></div>
-                    <span className="text-gray-600">
-                      Mengambil data kunjungan...
+              {/* Tab Content */}
+              {tab === "today-to-visit" && (
+                <div className="animate-in space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-lg font-bold text-slate-800">
+                      Daftar Kunjungan
+                    </h2>
+                    <span className="text-xs font-bold text-blue-600 bg-blue-50 px-3 py-1.5 rounded-full">
+                      {todayToVisitList.length} Agenda
                     </span>
                   </div>
-                </div>
-              ) : todayToVisitList.length === 0 ? (
-                <div className="bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-200 rounded-xl p-8 text-center">
-                  <div className="flex flex-col items-center gap-3">
-                    <Calendar className="h-12 w-12 text-blue-400" />
-                    <div>
-                      <p className="font-medium text-gray-700">
-                        Tidak Ada Kunjungan Hari Ini
-                      </p>
-                      <p className="text-sm text-gray-600 mt-1">
-                        Tidak ada customer yang perlu dikunjungi hari ini.
+
+                  {loadingTodayToVisit ? (
+                    <div className="py-12 flex flex-col items-center gap-4">
+                      <div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+                      <p className="text-sm font-medium text-slate-500">
+                        Memuat agenda...
                       </p>
                     </div>
-                  </div>
-                </div>
-              ) : (
-                <div className="bg-white/80 backdrop-blur-sm border border-gray-200 rounded-xl shadow-sm overflow-hidden">
-                  {/* Mobile Card View */}
-                  <div className="md:hidden space-y-3 p-4">
-                    {todayToVisitList.map((item, index) => {
-                      const [longitude, latitude] = item.location.coordinates;
-
-                      return (
-                        <div
-                          key={item._id}
-                          className="bg-white border border-gray-100 rounded-lg p-4 shadow-sm hover:shadow-md transition-shadow duration-200"
-                        >
-                          <div className="flex items-start justify-between mb-3">
-                            <div className="flex-1">
-                              <div className="flex items-center gap-2 mb-2">
-                                <div className="bg-blue-100 text-blue-700 text-xs font-medium px-2 py-1 rounded-full">
-                                  #{item.No}
-                                </div>
-                              </div>
-                              <h3 className="font-semibold text-gray-800 text-lg">
+                  ) : todayToVisitList.length === 0 ? (
+                    <div className="py-12 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-200">
+                      <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center mx-auto mb-3 shadow-sm">
+                        <Calendar className="w-6 h-6 text-slate-300" />
+                      </div>
+                      <p className="text-sm font-bold text-slate-600">
+                        Tidak ada agenda hari ini
+                      </p>
+                      <p className="text-xs text-slate-400 mt-1">
+                        Semua kunjungan telah selesai atau belum dijadwalkan.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {todayToVisitList.map((item) => {
+                        const [lng, lat] = item.location.coordinates;
+                        return (
+                          <div
+                            key={item._id}
+                            className="flex items-center gap-4 p-4 bg-slate-50 hover:bg-white rounded-2xl border border-transparent hover:border-slate-100 transition-all group shadow-none hover:shadow-lg hover:shadow-slate-200/50"
+                          >
+                            <div className="w-12 h-12 rounded-xl bg-white flex items-center justify-center text-blue-600 shadow-sm border border-slate-50 group-hover:scale-110 transition-transform">
+                              <Building2 className="w-6 h-6" />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <h3 className="text-sm font-bold text-slate-800 truncate">
                                 {item.Name}
                               </h3>
+                              <p className="text-xs text-slate-500 font-medium mt-0.5">
+                                ID: {item.No}
+                              </p>
                             </div>
-                          </div>
-
-                          <div className="flex items-center justify-between pt-3 border-t border-gray-100">
-                            <div className="flex gap-2">
+                            <div className="flex items-center gap-2">
                               <a
-                                href={`https://www.google.com/maps/dir/?api=1&origin=Current+Location&destination=${latitude},${longitude}&travelmode=driving`}
-                                className="flex items-center gap-2 px-3 py-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition-colors text-sm font-medium"
-                                title="Buka Google Maps"
+                                href={`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`}
+                                className="p-2.5 bg-white rounded-xl text-blue-600 hover:bg-blue-600 hover:text-white transition-all shadow-sm border border-slate-100"
                               >
-                                <Map className="h-4 w-4" />
-                                <span>Maps</span>
+                                <Map className="w-4 h-4" />
                               </a>
-
                               <button
                                 onClick={() =>
                                   navigate(`/kunjungan?customer=${item.No}`)
                                 }
-                                className="flex items-center gap-2 px-3 py-2 bg-green-50 text-green-600 rounded-lg hover:bg-green-100 transition-colors text-sm font-medium"
-                                title="Mulai Kunjungan"
+                                className="px-4 py-2 bg-blue-600 text-white text-xs font-bold rounded-xl hover:bg-blue-700 transition-all shadow-sm"
                               >
-                                <Rocket className="h-4 w-4" />
-                                <span>Kunjung</span>
+                                Kunjungi
                               </button>
-                            </div>
-
-                            <button
-                              onClick={() =>
-                                navigate(`/customer-detail/${item.No}`)
-                              }
-                              className="flex items-center gap-2 px-3 py-2 bg-gray-50 text-gray-600 rounded-lg hover:bg-gray-100 transition-colors text-sm font-medium"
-                              title="Detail Customer"
-                            >
-                              <List className="h-4 w-4" />
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  {/* Desktop Table View */}
-                  <div className="hidden md:block overflow-x-auto">
-                    <table className="w-full">
-                      <thead className="bg-gradient-to-r from-blue-50 to-indigo-50 border-b border-blue-100">
-                        <tr>
-                          <th className="py-4 px-6 text-left text-xs font-semibold text-blue-800 uppercase tracking-wider">
-                            No
-                          </th>
-                          <th className="py-4 px-6 text-left text-xs font-semibold text-blue-800 uppercase tracking-wider">
-                            Nama Customer
-                          </th>
-                          <th className="py-4 px-6 text-center text-xs font-semibold text-blue-800 uppercase tracking-wider">
-                            Aksi
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-gray-100">
-                        {todayToVisitList.map((item) => {
-                          const [longitude, latitude] =
-                            item.location.coordinates;
-
-                          return (
-                            <tr
-                              key={item._id}
-                              className="bg-white hover:bg-blue-50/30 transition-colors duration-150"
-                            >
-                              <td className="py-4 px-6">
-                                <div className="bg-blue-100 text-blue-700 text-sm font-medium px-3 py-1 rounded-full inline-block">
-                                  {item.No}
-                                </div>
-                              </td>
-                              <td className="py-4 px-6">
-                                <div className="flex items-center gap-3">
-                                  <div className="bg-blue-100 p-2 rounded-lg">
-                                    <User className="h-4 w-4 text-blue-600" />
-                                  </div>
-                                  <span className="font-semibold text-gray-800">
-                                    {item.Name}
-                                  </span>
-                                </div>
-                              </td>
-                              <td className="py-4 px-6">
-                                <div className="flex items-center justify-center gap-2">
-                                  <a
-                                    href={`https://www.google.com/maps/dir/?api=1&origin=Current+Location&destination=${latitude},${longitude}&travelmode=driving`}
-                                    className="flex items-center gap-2 px-4 py-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition-colors text-sm font-medium"
-                                    title="Buka Google Maps"
-                                  >
-                                    <Map className="h-4 w-4" />
-                                    <span>Maps</span>
-                                  </a>
-
-                                  <button
-                                    onClick={() =>
-                                      navigate(`/kunjungan?customer=${item.No}`)
-                                    }
-                                    className="flex items-center gap-2 px-4 py-2 bg-green-50 text-green-600 rounded-lg hover:bg-green-100 transition-colors text-sm font-medium"
-                                    title="Mulai Kunjungan"
-                                  >
-                                    <Rocket className="h-4 w-4" />
-                                    <span>Kunjung</span>
-                                  </button>
-
-                                  <button
-                                    onClick={() =>
-                                      navigate(`/customer-detail/${item.No}`)
-                                    }
-                                    className="flex items-center gap-2 px-4 py-2 bg-gray-50 text-gray-600 rounded-lg hover:bg-gray-100 transition-colors text-sm font-medium"
-                                    title="Detail Customer"
-                                  >
-                                    <List className="h-4 w-4" />
-                                    <span>Detail</span>
-                                  </button>
-                                </div>
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Customer Around Tab */}
-          {tab === "customer-around" &&
-            applicationSettingsData?.data?.isCustomerAroundSectionShow && (
-              <div className="mb-8 animate-fade-in">
-                <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
-                  <div className="flex items-center gap-3">
-                    <div className="bg-gradient-to-br from-green-100 to-emerald-100 p-2.5 rounded-xl">
-                      <MapPin className="h-6 w-6 text-green-600" />
-                    </div>
-                    <div>
-                      <h2 className="text-xl font-semibold text-white">
-                        Customer di Sekitar
-                      </h2>
-                      <p className="text-sm text-secondary mt-1">
-                        Daftar customer dalam radius {maxDistance} km dari
-                        lokasi Anda
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-3 bg-white/80 backdrop-blur-sm px-4 py-3 rounded-xl border border-gray-200 max-md:w-full">
-                    <div className="relative flex-shrink-0">
-                      <div
-                        className={`w-3 h-3 rounded-full animate-pulse ${
-                          isFetchingCustomerAround
-                            ? "bg-blue-500"
-                            : "bg-green-500"
-                        }`}
-                      ></div>
-                      <div
-                        className={`w-3 h-3 rounded-full absolute top-0 left-0 animate-ping ${
-                          isFetchingCustomerAround
-                            ? "bg-blue-400"
-                            : "bg-green-400"
-                        }`}
-                      ></div>
-                    </div>
-
-                    <div className="w-full max-w-sm mx-auto">
-                      <label htmlFor="customer-around" className="block">
-                        <div className="flex items-center justify-between mb-1">
-                          <span className="text-sm font-semibold text-gray-700">
-                            Radius:
-                            <span className="text-green-600 ml-1">
-                              {Number(maxDistance)}km
-                            </span>
-                          </span>
-                          <span className="text-xs text-gray-500">
-                            {isFetchingCustomerAround
-                              ? "Scanning..."
-                              : `${
-                                  customerAround?.data?.length || 0
-                                } ditemukan`}
-                          </span>
-                        </div>
-
-                        <input
-                          id="customer-around"
-                          type="range"
-                          min={0}
-                          max={15}
-                          value={maxDistance}
-                          onChange={(e) => setMaxDistance(e.target.value)}
-                          className="range range-success range-xs w-full cursor-pointer"
-                        />
-
-                        <div className="flex justify-between text-xs text-gray-500/70 mt-1 px-0.5">
-                          <span>0km</span>
-                          <span>15km</span>
-                        </div>
-                      </label>
-                    </div>
-                  </div>
-                </div>
-
-                {customerAroundError ? (
-                  <div className="bg-red-50 border border-red-200 rounded-xl p-6 text-center">
-                    <div className="flex items-center justify-center gap-3 text-red-600">
-                      <AlertCircle className="h-5 w-5" />
-                      <div>
-                        <p className="font-medium">
-                          Gagal Mengambil Data Customer
-                        </p>
-                        <p className="text-sm mt-1">
-                          {customerAroundError.message ||
-                            "Tidak dapat mengakses lokasi atau server"}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                ) : isFetchingCustomerAround ? (
-                  <div className="bg-white/80 backdrop-blur-sm border border-gray-200 rounded-xl p-8">
-                    <div className="flex items-center justify-center gap-3">
-                      <div className="animate-spin rounded-full h-6 w-6 border-2 border-green-500 border-t-transparent"></div>
-                      <span className="text-gray-600">
-                        Mengambil data customer...
-                      </span>
-                    </div>
-                  </div>
-                ) : !customerAround?.data?.length ? (
-                  <div className="bg-gradient-to-br from-green-50 to-emerald-50 border border-green-200 rounded-xl p-8 text-center">
-                    <div className="flex flex-col items-center gap-3">
-                      <MapPin className="h-12 w-12 text-green-400" />
-                      <div>
-                        <p className="font-medium text-gray-700">
-                          Tidak Ada Customer di Sekitar
-                        </p>
-                        <p className="text-sm text-gray-600 mt-1">
-                          Tidak ada customer dalam radius {maxDistance}km dari
-                          lokasi Anda saat ini
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="bg-white/80 backdrop-blur-sm border border-gray-200 rounded-xl shadow-sm overflow-hidden">
-                    {/* Customer Around Content - Preserved from your original code */}
-                    <div className="divide-y divide-gray-100">
-                      {customerAround?.data?.map((customer) => {
-                        const visitDays = customer.lastSevenDays ?? [];
-                        const totalDays = visitDays.length;
-                        const today = new Date();
-                        today.setHours(0, 0, 0, 0);
-                        const formatter = new Intl.DateTimeFormat("id-ID", {
-                          weekday: "long",
-                        });
-                        const visitDayEntries = visitDays.map(
-                          (visitCount, index) => {
-                            const labelDate = new Date(today);
-                            const offset = totalDays - 1 - index;
-                            labelDate.setDate(labelDate.getDate() - offset);
-                            return {
-                              visitCount,
-                              label: formatter.format(labelDate),
-                            };
-                          },
-                        );
-
-                        return (
-                          <div
-                            key={customer._id}
-                            onClick={() => {
-                              setSelectedCustomer(customer);
-                              document
-                                .getElementById("customer-option")
-                                .showModal();
-                            }}
-                            className={`${
-                              visitDays.at(-1) > 0
-                                ? "bg-yellow-50 cursor-not-allowed"
-                                : "cursor-pointer hover:bg-gray-50"
-                            } transition-colors duration-150`}
-                          >
-                            {/* Mobile Card View */}
-                            <div className="block md:hidden p-4 space-y-3">
-                              <div>
-                                <p className="font-medium text-gray-900 break-words">
-                                  {customer.Name || "Nama tidak tersedia"}
-                                </p>
-                                <p className="text-xs text-gray-500">
-                                  No: {customer.No}
-                                </p>
-                              </div>
-
-                              <div className="flex items-center gap-2">
-                                <span className="text-sm font-medium text-gray-900">
-                                  {customer.distanceFormatted}
-                                </span>
-                                {customer.distanceKm < 0.1 && (
-                                  <span className="inline-flex items-center px-2 py-1 text-xs font-medium text-yellow-800 bg-yellow-100 rounded-full">
-                                    <MapPin className="w-3 h-3 mr-1" />
-                                    Dekat
-                                  </span>
-                                )}
-                              </div>
-
-                              <div className="flex items-center gap-2 overflow-x-auto pb-2">
-                                {visitDayEntries.map(
-                                  ({ visitCount, label }, index) => (
-                                    <div
-                                      key={`${label}-${index}`}
-                                      className="flex flex-col items-center"
-                                    >
-                                      <div
-                                        className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs font-medium ${
-                                          visitCount > 0
-                                            ? "bg-blue-100 text-blue-800"
-                                            : "bg-gray-100 text-gray-500"
-                                        }`}
-                                      >
-                                        {visitCount}
-                                      </div>
-                                      <span className="text-xs text-gray-500 mt-1">
-                                        {label.charAt(0)}
-                                      </span>
-                                    </div>
-                                  ),
-                                )}
-                              </div>
-                            </div>
-
-                            {/* Desktop Table View */}
-                            <div className="hidden md:grid md:grid-cols-12 md:px-6 md:py-4 md:items-center">
-                              <div className="col-span-4">
-                                <p className="font-medium text-gray-900">
-                                  {customer.Name || "Nama tidak tersedia"}
-                                </p>
-                                <p className="text-xs text-gray-500">
-                                  No: {customer.No}
-                                </p>
-                              </div>
-
-                              <div className="col-span-3 flex items-center gap-2">
-                                <span className="text-sm font-medium text-gray-900">
-                                  {customer.distanceFormatted}
-                                </span>
-                                {customer.distanceKm < 0.1 && (
-                                  <span className="inline-flex items-center px-2 py-1 text-xs font-medium text-yellow-800 bg-yellow-100 rounded-full">
-                                    <MapPin className="w-3 h-3 mr-1" />
-                                    Dekat
-                                  </span>
-                                )}
-                              </div>
-
-                              <div className="col-span-5 flex items-center gap-2">
-                                {visitDayEntries.map(
-                                  ({ visitCount, label }, index) => (
-                                    <div
-                                      key={`${label}-${index}`}
-                                      className="flex flex-col items-center"
-                                    >
-                                      <div
-                                        className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs font-medium ${
-                                          visitCount > 0
-                                            ? "bg-blue-100 text-blue-800"
-                                            : "bg-gray-100 text-gray-500"
-                                        }`}
-                                      >
-                                        {visitCount}
-                                      </div>
-                                      <span className="text-xs text-gray-500 mt-1">
-                                        {label.charAt(0)}
-                                      </span>
-                                    </div>
-                                  ),
-                                )}
-                              </div>
                             </div>
                           </div>
                         );
                       })}
                     </div>
+                  )}
+                </div>
+              )}
+
+              {tab === "customer-around" && (
+                <div className="animate-in space-y-6">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                    <div>
+                      <h3 className="text-sm font-bold text-slate-800">
+                        Radius Pencarian
+                      </h3>
+                      <p className="text-[10px] text-slate-500 font-bold uppercase mt-0.5">
+                        Maksimum {maxDistance} KM
+                      </p>
+                    </div>
+                    <div className="flex-1 max-w-xs">
+                      <input
+                        type="range"
+                        min={0}
+                        max={15}
+                        value={maxDistance}
+                        onChange={(e) => setMaxDistance(e.target.value)}
+                        className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
+                      />
+                    </div>
                   </div>
-                )}
+
+                  <div className="space-y-3">
+                    {isFetchingCustomerAround ? (
+                      <div className="py-12 flex flex-col items-center gap-4">
+                        <div className="w-8 h-8 border-4 border-green-600 border-t-transparent rounded-full animate-spin"></div>
+                        <p className="text-sm font-medium text-slate-500">
+                          Mencari customer terdekat...
+                        </p>
+                      </div>
+                    ) : customerAround?.data?.length === 0 ? (
+                      <div className="text-center py-8">
+                        <MapPin className="w-10 h-10 text-slate-300 mx-auto mb-2" />
+                        <p className="text-sm font-bold text-slate-500">
+                          Tidak ada customer ditemukan
+                        </p>
+                      </div>
+                    ) : (
+                      customerAround?.data?.map((customer) => (
+                        <div
+                          key={customer._id}
+                          onClick={() => {
+                            setSelectedCustomer(customer);
+                            document
+                              .getElementById("customer-option")
+                              .showModal();
+                          }}
+                          className="flex items-center gap-4 p-4 bg-white rounded-2xl border border-slate-100 hover:border-blue-200 hover:bg-blue-50 transition-all cursor-pointer shadow-sm group"
+                        >
+                          <div className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center text-slate-500 group-hover:bg-blue-600 group-hover:text-white transition-all">
+                            <Building2 className="w-5 h-5" />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <h3 className="text-sm font-bold text-slate-800 truncate">
+                              {customer.Name}
+                            </h3>
+                            <div className="flex items-center gap-2 mt-1">
+                              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">
+                                Distance
+                              </span>
+                              <span className="text-xs font-black text-blue-600">
+                                {customer.distanceFormatted}
+                              </span>
+                            </div>
+                          </div>
+                          <ChevronRight className="w-5 h-5 text-slate-300" />
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Quick Actions & Sidebar */}
+          <div className="space-y-8">
+            {/* Quick Actions Grid */}
+            <div className="premium-card p-6">
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-lg font-bold text-slate-800">Menu Utama</h2>
+                <div className="w-8 h-8 rounded-lg bg-slate-50 flex items-center justify-center text-slate-400">
+                  <LayoutDashboard className="w-4 h-4" />
+                </div>
               </div>
-            )}
+              <div className="grid grid-cols-2 gap-3">
+                {quickActions
+                  .filter((a) => !a.isHide)
+                  .map((action, index) => (
+                    <button
+                      key={index}
+                      onClick={() => navigate(action.path)}
+                      className="group relative flex flex-col items-center p-4 rounded-[20px] bg-slate-50 hover:bg-white border border-transparent hover:border-slate-100 transition-all shadow-none hover:shadow-xl hover:shadow-slate-200/50 overflow-hidden"
+                    >
+                      <div
+                        className={`w-12 h-12 rounded-[16px] bg-gradient-to-br ${action.color} flex items-center justify-center text-white mb-3 shadow-lg transition-transform group-hover:scale-110`}
+                      >
+                        {action.icon}
+                      </div>
+                      <span className="text-[11px] font-black text-slate-800 text-center leading-tight uppercase tracking-tighter">
+                        {action.title}
+                      </span>
+                    </button>
+                  ))}
+              </div>
+            </div>
+
+            {/* User Profile Summary */}
+            <div className="premium-card p-6 overflow-hidden relative group">
+              <div className="absolute top-0 right-0 p-8 bg-blue-500/5 rounded-full -mr-8 -mt-8 blur-3xl group-hover:bg-blue-500/10 transition-all"></div>
+              <div className="flex items-center gap-4 relative z-10">
+                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-slate-100 to-slate-200 flex items-center justify-center border-4 border-white shadow-md">
+                  <User className="w-7 h-7 text-slate-400" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-slate-900 leading-none">
+                    {userInfo?.displayName || userInfo?.username}
+                  </h3>
+                  <p className="text-xs text-blue-600 font-bold mt-1.5 uppercase tracking-widest">
+                    {userInfo?.description}
+                  </p>
+                </div>
+              </div>
+              <div className="mt-6 pt-6 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-slate-400 uppercase tracking-widest">
+                <span>Join Date</span>
+                <span className="text-slate-600">
+                  {new Date(userInfo?.createdAt).toLocaleDateString("id-ID", {
+                    month: "short",
+                    year: "numeric",
+                  })}
+                </span>
+              </div>
+            </div>
+          </div>
         </div>
 
-        {/* My Tasks Section - Enhanced Modern Design */}
+        {/* Tasks Section - Sophisticated Table */}
+        {/* Tasks Section - Sophisticated Table */}
         {!userInfo?.description.startsWith("SALES") && (
-          <div className="mb-8">
-            {/* Header Section */}
-            <div className="flex flex-col gap-4 mb-6">
-              <div className="flex items-center justify-between">
+          <section className="premium-card overflow-hidden animate-in">
+            <div className="p-6 border-b border-slate-50 bg-white space-y-6">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
-                  <h2 className="text-xl font-bold text-primary-content">
+                  <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
+                    <List className="w-5 h-5 text-blue-600" />
                     Tugas Anda
                   </h2>
-                  <p className="text-sm text-secondary-content mt-1">
+                  <p className="text-xs text-slate-500 font-medium mt-1">
                     Kelola tugas dan kunjungan
                   </p>
                 </div>
-                <div className="flex items-center gap-2 bg-blue-50 px-3 py-2 rounded-lg">
-                  <div className="relative">
-                    <div className="w-2 h-2 bg-blue-500 rounded-full animate-pulse"></div>
-                    <div className="w-2 h-2 bg-blue-500 rounded-full absolute top-0 left-0 animate-ping"></div>
-                  </div>
-                  <span className="text-sm font-semibold text-blue-700">
-                    {myTasksQuery?.data?.length || 0}
+
+                <div className="flex items-center gap-2 bg-blue-50 px-3 py-1.5 rounded-full">
+                  <div className="w-2 h-2 bg-blue-500 rounded-full animate-pulse"></div>
+                  <span className="text-xs font-bold text-blue-700">
+                    {myTasksQuery?.data?.length || 0} Tugas
                   </span>
                 </div>
               </div>
 
-              {/* Search Bar - Mobile First */}
-              <div className="relative grid gap-2  w-full  md:grid-cols-2 max-md:grid-cols-1 ">
-                <div className="flex relative">
-                  <Search
-                    size={20}
-                    className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
-                  />
+              {/* Filters Grid */}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+                {/* Search Task */}
+                <div className="relative group">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 group-focus-within:text-blue-500" />
                   <input
                     type="text"
                     placeholder="Cari tugas..."
-                    className="w-full pl-10 pr-4 py-3 bg-white border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border-none rounded-xl focus:ring-2 focus:ring-blue-500/20 text-sm font-medium"
                     onChange={(e) =>
                       setMyTaskfilter({
                         ...myTaskfilter,
@@ -910,49 +634,23 @@ const Home = () => {
                     value={myTaskfilter.searchKey}
                   />
                 </div>
-                <div className="flex relative max-md:flex-col">
-                  <Search
-                    size={20}
-                    className="absolute left-3 md:top-1/2 md:transform md:-translate-y-1/2 text-gray-400 translate-y-4"
-                  />
+
+                {/* Account Search */}
+                <div className="relative group lg:col-span-1">
+                  <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 group-focus-within:text-blue-500" />
                   <input
                     type="text"
-                    placeholder="Select multi account..."
-                    className="w-full pl-10 pr-4 py-3 bg-white border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    placeholder="Cari akun..."
+                    className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border-none rounded-xl focus:ring-2 focus:ring-blue-500/20 text-sm font-medium"
                     onChange={(e) => setSearchKeyAccount(e.target.value)}
                     value={searchKeyAccount}
                   />
-                  {myTaskfilter.selectedUsers.length > 0 && (
-                    <div className="flex  md:absolute md:right-2  md:top-1/2 md:transform  md:-translate-y-1/2 text-gray-400 gap-x-2 max-md:flex-wrap max-md:mt-2 max-md:gap-y-2 ">
-                      {myTaskfilter?.selectedUsers?.map((user) => (
-                        <div
-                          key={user.id}
-                          className="flex items-center gap-1 px-2 py-1 rounded-lg bg-gray-100 "
-                        >
-                          <span
-                            onClick={() => {
-                              setMyTaskfilter((prev) => ({
-                                ...prev,
-                                selectedUsers: prev.selectedUsers.filter(
-                                  (u) => u?.username !== user?.username,
-                                ),
-                              }));
-                            }}
-                            className="text-primary  font-serif flex items-center p-1 border border-gray-200 rounded-lg"
-                          >
-                            {user?.username}
-                            <X size={13} />
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
                   {accounts?.length > 0 && (
-                    <div className="absolute top-12 left-0 w-full bg-white border border-gray-200 rounded-xl max-h-[200px] overflow-y-auto">
-                      {accounts?.map((account) => (
-                        <div
+                    <div className="absolute top-full left-0 w-full mt-2 bg-white border border-slate-100 rounded-xl shadow-xl z-50 max-h-60 overflow-y-auto p-2 space-y-1">
+                      {accounts.map((account) => (
+                        <button
                           key={account.id}
-                          className="px-4 py-2 hover:bg-gray-100 cursor-pointer"
+                          className="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-50 text-sm font-medium text-slate-700 transition-colors"
                           onClick={() => {
                             setMyTaskfilter({
                               ...myTaskfilter,
@@ -964,512 +662,308 @@ const Home = () => {
                             setSearchKeyAccount("");
                           }}
                         >
-                          {account.username + " - " + account.description}
-                        </div>
+                          {account.username}
+                        </button>
                       ))}
                     </div>
                   )}
                 </div>
+
+                {/* Task Type Filter */}
+                <div className="relative">
+                  <select
+                    className="w-full pl-4 pr-10 py-2.5 bg-slate-50 border-none rounded-xl focus:ring-2 focus:ring-blue-500/20 text-sm font-medium appearance-none cursor-pointer"
+                    onChange={(e) =>
+                      setMyTaskfilter({ ...myTaskfilter, only: e.target.value })
+                    }
+                    value={myTaskfilter.only}
+                  >
+                    <option value="">Semua Tipe</option>
+                    <option value="noPutOrder">Kunjungan Saja</option>
+                    <option value="putOrder">Ada Put Order</option>
+                  </select>
+                  <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                </div>
+
+                {/* Vendor Filter */}
+                <div className="relative">
+                  <select
+                    className="w-full pl-4 pr-10 py-2.5 bg-slate-50 border-none rounded-xl focus:ring-2 focus:ring-blue-500/20 text-sm font-medium appearance-none cursor-pointer"
+                    onChange={(e) =>
+                      setMyTaskfilter({
+                        ...myTaskfilter,
+                        selectedVendor: e.target.value,
+                      })
+                    }
+                    value={myTaskfilter?.selectedVendor}
+                  >
+                    <option value="">Semua Vendor</option>
+                    {vendors?.map((vendor) => (
+                      <option key={vendor._id} value={vendor._id}>
+                        {vendor.name}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                </div>
               </div>
 
-              {/* Filter & Organization Row */}
-              <div className="grid grid-cols-1 md:grid-cols-3 max-md:grid-cols-1 gap-2">
-                <select
-                  className="flex-1 px-4 py-3 bg-white border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  onChange={(e) =>
-                    setMyTaskfilter({ ...myTaskfilter, only: e.target.value })
-                  }
-                  value={myTaskfilter.only}
-                >
-                  <option value="">Semua Tugas</option>
-                  <option value="noPutOrder">Kunjungan Saja</option>
-                  <option value="putOrder">Ada Put Order</option>
-                </select>
-                <select
-                  className="flex-1 px-4  py-3 bg-white border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  onChange={(e) =>
-                    setMyTaskfilter((prev) => ({
-                      ...prev,
-                      selectedVendor: e.target.value,
-                    }))
-                  }
-                  value={myTaskfilter?.selectedVendor?.name}
-                >
-                  <option value="">Semua Vendor</option>
-                  {vendors?.map((vendor) => (
-                    <option key={vendor._id} value={vendor?._id}>
-                      {vendor?.name}
-                    </option>
-                  ))}
-                </select>
-
-                {/* Tanggal Request */}
-                <div className="form-control w-full h-full">
+              {/* Second Row Filters */}
+              <div className="flex flex-wrap items-center gap-3">
+                {/* Date Filter */}
+                <div className="flex-1 md:flex-none">
                   <input
                     type="date"
-                    name="requestDate"
-                    value={myTaskfilter?.requestDate}
+                    className="w-full px-4 py-2 bg-slate-50 border-none rounded-xl focus:ring-2 focus:ring-blue-500/20 text-sm font-medium"
+                    value={myTaskfilter.requestDate || ""}
                     onChange={(e) =>
-                      setMyTaskfilter((prev) => ({
-                        ...prev,
+                      setMyTaskfilter({
+                        ...myTaskfilter,
                         requestDate: e.target.value,
-                      }))
+                      })
                     }
-                    className="input py-7 input-sm w-full bg-white"
                   />
                 </div>
+
+                {/* Selected Users Badges */}
+                {myTaskfilter.selectedUsers.length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {myTaskfilter.selectedUsers.map((user) => (
+                      <div
+                        key={user.username}
+                        className="flex items-center gap-1 px-3 py-1 bg-blue-50 text-blue-700 rounded-full text-xs font-bold border border-blue-100"
+                      >
+                        <span>{user.username}</span>
+                        <button
+                          onClick={() =>
+                            setMyTaskfilter({
+                              ...myTaskfilter,
+                              selectedUsers: myTaskfilter.selectedUsers.filter(
+                                (u) => u.username !== user.username,
+                              ),
+                            })
+                          }
+                          className="hover:text-blue-900 transition-colors"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
 
-            {/* Tasks Content */}
-            {isLoading ? (
-              <div className="flex flex-col items-center justify-center py-12 bg-white rounded-2xl border border-gray-200">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500 mb-3"></div>
-                <p className="text-gray-600 font-medium">Memuat tugas...</p>
-                <p className="text-sm text-gray-500 mt-1">
-                  Mohon tunggu sebentar
-                </p>
-              </div>
-            ) : !myTasksQuery?.data?.length ? (
-              <div className="text-center py-12 bg-white rounded-2xl border border-gray-200">
-                <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <Check className="h-8 w-8 text-green-600" />
-                </div>
-                <h3 className="text-lg font-semibold text-gray-800 mb-2">
-                  Semua Tuntas!
-                </h3>
-                <p className="text-gray-600 text-sm">
-                  Tidak ada tugas yang menunggu
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {/* Mobile Card View */}
-                <div className="md:hidden space-y-3">
-                  {myTasksQuery?.data?.map((task) => (
-                    <div
-                      key={task._id}
-                      onClick={() => {
-                        if (task.currentStatusTitle === "SO langsung") {
-                          setSelectedSalesOrder(task);
-                          document
-                            .getElementById("SalesOrderDetailModal")
-                            .showModal();
-                        } else {
-                          onGotoTask(task);
-                        }
-                      }}
-                      className="bg-white rounded-2xl border border-gray-200 p-4 hover:shadow-md transition-all duration-200 cursor-pointer"
-                    >
-                      <div className="flex items-start justify-between mb-3">
-                        <div className="flex-1">
-                          <div className="flex items-center gap-2 mb-2">
-                            <span className="inline-flex items-center px-2 py-1 bg-amber-100 text-amber-800 text-xs font-medium rounded-full">
-                              {task.currentStatusTitle}
-                            </span>
-                            <span className="text-xs text-gray-500 font-mono bg-gray-100 px-2 py-1 rounded">
-                              #{task.globalIndex}
-                            </span>
-                          </div>
-                          <h3 className="font-semibold text-gray-800 text-base mb-1">
-                            {task.instanceTitle || "Permintaan Tanpa Judul"}
-                          </h3>
-                          <p className="text-sm text-gray-600 mb-2">
-                            {task.flowTemplate?.title}
-                          </p>
-
-                          <div className="flex items-center justify-between text-sm text-gray-500">
-                            <span>{task.requestedByUsername}</span>
-                            <span>
-                              {new Date(task.createdAt).toLocaleDateString(
-                                "id-ID",
-                                {
-                                  day: "numeric",
-                                  month: "short",
-                                },
-                              )}
-                            </span>
-                          </div>
-                        </div>
-
-                        <div
-                          onClick={(e) => e.stopPropagation()}
-                          className="ml-3"
-                        >
-                          <input
-                            type="checkbox"
-                            checked={selectedFlowInstances.includes(task._id)}
-                            onChange={(e) => {
-                              e.stopPropagation();
-                              onSelect(task);
-                            }}
-                            className="checkbox checkbox-sm"
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                {/* Desktop Table View */}
-                <div className="hidden md:block bg-white rounded-2xl border border-gray-200 overflow-hidden">
-                  <div className="grid grid-cols-12 gap-4 px-6 py-4 bg-gray-50 border-b border-gray-200">
-                    <div className="col-span-2">
-                      <span className="text-xs font-semibold text-gray-700 uppercase">
-                        Tanggal
-                      </span>
-                    </div>
-                    <div className="col-span-4">
-                      <span className="text-xs font-semibold text-gray-700 uppercase">
-                        Judul Permintaan
-                      </span>
-                    </div>
-                    <div className="col-span-2">
-                      <span className="text-xs font-semibold text-gray-700 uppercase">
-                        Status
-                      </span>
-                    </div>
-                    <div className="col-span-2">
-                      <span className="text-xs font-semibold text-gray-700 uppercase">
-                        Requestor
-                      </span>
-                    </div>
-                    <div className="col-span-1">
-                      <span className="text-xs font-semibold text-gray-700 uppercase">
-                        ID
-                      </span>
-                    </div>
-                    <div className="col-span-1">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left">
+                <thead className="bg-slate-50/50">
+                  <tr className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
+                    <th className="px-6 py-4">Informasi Kunjungan</th>
+                    <th className="px-6 py-4">Status</th>
+                    <th className="px-6 py-4">Requestor</th>
+                    <th className="px-6 py-4">ID</th>
+                    <th className="px-6 py-4 text-center">
                       <input
                         type="checkbox"
+                        className="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
                         checked={
+                          selectedFlowInstances.length > 0 &&
                           selectedFlowInstances.length ===
-                          myTasksQuery.data.length
+                            myTasksQuery?.data?.length
                         }
                         onChange={() => {
                           if (
                             selectedFlowInstances.length ===
-                            myTasksQuery.data.length
-                          ) {
+                            myTasksQuery?.data?.length
+                          )
                             setSelectedFlowInstances([]);
-                          } else {
+                          else
                             setSelectedFlowInstances(
-                              myTasksQuery.data.map((task) => task._id),
+                              myTasksQuery.data.map((t) => t._id),
                             );
-                          }
                         }}
-                        className="checkbox checkbox-sm"
                       />
-                    </div>
-                  </div>
-
-                  <div className="divide-y divide-gray-100">
-                    {myTasksQuery.data.map((task) => (
-                      <div
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-50">
+                  {isLoading ? (
+                    <tr>
+                      <td colSpan="5" className="py-20 text-center">
+                        <div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-2"></div>
+                        <p className="text-sm font-medium text-slate-500">
+                          Memuat data...
+                        </p>
+                      </td>
+                    </tr>
+                  ) : myTasksQuery?.data?.length === 0 ? (
+                    <tr>
+                      <td colSpan="5" className="py-20 text-center">
+                        <p className="text-sm font-bold text-slate-400 uppercase tracking-widest">
+                          Tidak ada tugas pending
+                        </p>
+                      </td>
+                    </tr>
+                  ) : (
+                    myTasksQuery.data.map((task) => (
+                      <tr
                         key={task._id}
-                        onClick={() => {
-                          if (task.currentStatusTitle === "SO langsung") {
-                            setSelectedSalesOrder(task);
-                            document
-                              .getElementById("SalesOrderDetailModal")
-                              .showModal();
-                          } else {
-                            onGotoTask(task);
-                          }
-                        }}
-                        className="grid grid-cols-12 gap-4 px-6 py-4 items-center hover:bg-blue-50/30 transition-colors duration-200 cursor-pointer"
+                        onClick={() =>
+                          task.currentStatusTitle === "SO langsung"
+                            ? (setSelectedSalesOrder(task),
+                              document
+                                .getElementById("SalesOrderDetailModal")
+                                .showModal())
+                            : onGotoTask(task)
+                        }
+                        className="hover:bg-blue-50/30 transition-colors cursor-pointer group"
                       >
-                        <div className="col-span-2">
-                          <p className="text-sm font-medium text-gray-900">
-                            {new Date(task.createdAt).toLocaleDateString(
-                              "id-ID",
-                            )}
-                          </p>
-                          <p className="text-xs text-gray-500">
-                            {new Date(task.createdAt).toLocaleTimeString(
-                              "id-ID",
-                              { timeStyle: "short" },
-                            )}
-                          </p>
-                        </div>
-                        <div className="col-span-4">
-                          <p className="font-semibold text-gray-800">
+                        <td className="px-6 py-4">
+                          <p className="text-sm font-bold text-slate-800 group-hover:text-blue-700 transition-colors">
                             {task.instanceTitle}
                           </p>
-                          <p className="text-sm text-gray-600 mt-1">
-                            {task.flowTemplate?.title}
-                          </p>
-                        </div>
-                        <div className="col-span-2">
-                          <span className="inline-flex items-center px-3 py-1 bg-amber-100 text-amber-800 text-xs font-medium rounded-full">
+                          <div className="flex items-center gap-2 mt-1">
+                            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">
+                              {task.flowTemplate?.title}
+                            </span>
+                            <span className="w-1 h-1 rounded-full bg-slate-300"></span>
+                            <span className="text-[10px] font-bold text-slate-500">
+                              {new Date(task.createdAt).toLocaleDateString(
+                                "id-ID",
+                              )}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="px-6 py-4">
+                          <span className="px-2.5 py-1 bg-amber-50 text-amber-700 text-[10px] font-black uppercase tracking-widest rounded-lg border border-amber-100">
                             {task.currentStatusTitle}
                           </span>
-                        </div>
-                        <div className="col-span-2">
-                          <p className="text-sm text-gray-700">
-                            {task.requestedByUsername}
-                          </p>
-                        </div>
-                        <div className="col-span-1">
-                          <p className="text-sm font-mono text-gray-600">
-                            {task.globalIndex}
-                          </p>
-                        </div>
-                        <div
-                          className="col-span-1"
+                        </td>
+                        <td className="px-6 py-4">
+                          <div className="flex items-center gap-2">
+                            <div className="w-6 h-6 rounded-full bg-slate-100 flex items-center justify-center text-[10px] font-bold text-slate-500">
+                              {task.requestedByUsername?.[0]?.toUpperCase()}
+                            </div>
+                            <span className="text-xs font-bold text-slate-600">
+                              {task.requestedByUsername}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="px-6 py-4 text-xs font-mono font-bold text-slate-400">
+                          #{task.globalIndex}
+                        </td>
+                        <td
+                          className="px-6 py-4 text-center"
                           onClick={(e) => e.stopPropagation()}
                         >
                           <input
                             type="checkbox"
                             checked={selectedFlowInstances.includes(task._id)}
-                            onChange={(e) => {
-                              e.stopPropagation();
-                              onSelect(task);
-                            }}
-                            className="checkbox checkbox-sm"
+                            onChange={() => onSelect(task)}
+                            className="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
                           />
-                        </div>
-                        <div className="col-span-10 grid grid-cols-9 gap-1 gap-x-4 ">
-                          {(() => {
-                            const putOrderInput = (
-                              task.inputsDetail || []
-                            ).find((r) => r.tipe === "putOrder");
-                            if (!putOrderInput) return null;
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
 
-                            const putOrderInputStr = String(putOrderInput._id);
-                            const putOrderData =
-                              task.requestData?.[putOrderInputStr];
-
-                            // Handle both new structure (with tableData) and legacy (direct array)
-                            const tableData =
-                              putOrderData?.tableData ||
-                              (Array.isArray(putOrderData) ? putOrderData : []);
-
-                            // Filter rows that have valid values[0] (no field is not empty)
-                            const validRows = tableData.filter(
-                              (row) =>
-                                row &&
-                                row.values &&
-                                Array.isArray(row.values) &&
-                                row.values[0] &&
-                                String(row.values[0]).trim() !== "",
-                            );
-
-                            if (validRows.length === 0) return null;
-
-                            return validRows.map((row, i) => (
-                              <div key={i} className="border-b ">
-                                <span className="text-xs font-semibold">
-                                  {row.values[0]}
-                                </span>
-                                <span className="text-xs font-medium">:</span>
-                                <span className="text-xs font-medium px-2">
-                                  {row.values[3] || "error"}
-                                </span>
-                              </div>
-                            ));
-                          })()}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
+            {/* Bulk Actions Bar */}
+            {selectedFlowInstances.length > 0 && (
+              <div className="p-4 bg-blue-600 text-white flex items-center justify-between">
+                <p className="text-sm font-bold">
+                  {selectedFlowInstances.length} Tugas Terpilih
+                </p>
+                <div className="flex gap-2">
+                  <button
+                    onClick={() =>
+                      document.getElementById("modal_confirmation").showModal()
+                    }
+                    className="px-4 py-2 bg-white/20 hover:bg-white/30 rounded-xl text-xs font-bold uppercase tracking-widest transition-all"
+                  >
+                    Approve Massal
+                  </button>
                 </div>
-
-                {/* Bulk Action Footer */}
-                {selectedFlowInstances.length > 0 && (
-                  <div className="bg-blue-50 rounded-2xl p-4 border border-blue-200">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        <CheckCircle className="h-5 w-5 text-blue-600" />
-                        <span className="text-sm font-medium text-blue-800">
-                          {selectedFlowInstances.length} tugas terpilih
-                        </span>
-                      </div>
-                      <div className="flex gap-x-2 items-center">
-                        <button
-                          onClick={() => {
-                            const myTaskGetKunjunganIdSaja = myTasksQuery?.data
-                              ?.filter(
-                                (task) =>
-                                  task.currentStatusTitle !== "SO langsung",
-                              )
-                              .map((task) => task._id)
-                              .join(",");
-
-                            navigate(
-                              `/status/fulfillment/${selectedFlowInstances[0]}?toReview=${myTaskGetKunjunganIdSaja}`,
-                            );
-                          }}
-                          className="bg-green-600 hover:bg-green-700 text-white px-6 py-2 rounded-xl font-medium transition-colors flex items-center gap-x-3"
-                        >
-                          <Touchpad />
-                          Preview Kunjungan
-                        </button>
-
-                        <button
-                          onClick={() =>
-                            document
-                              .getElementById("modal_confirmation")
-                              .showModal()
-                          }
-                          className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-xl font-medium transition-colors flex items-center gap-x-3"
-                        >
-                          <IconStack />
-                          Approve Massal
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                )}
               </div>
             )}
-          </div>
+          </section>
         )}
-
-        {/* Quick Actions - Startup Style */}
-        <div className="mb-8">
-          <h2 className="text-xl font-semibold text-primary-content mb-6">
-            Aksi Cepat
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5 ">
-            <button
-              onClick={() => navigate("/management/flow")}
-              className={`${
-                userInfo?.description != "IT" ? "hidden" : ""
-              } p-5 backdrop rounded-sm border border-gray-200 hover:border-blue-300 transition-all text-left group hover:shadow-md`}
-            >
-              <div className="flex items-start gap-4">
-                <div className={`p-3 rounded-sm  transition-colors`}>
-                  <Crown className="w-5 h-5 text-blue-600" />
-                </div>
-                <div>
-                  <h3 className="font-semibold text-primary-content mb-1">
-                    Organization Owner
-                  </h3>
-                  <p className="text-sm text-primary-content line-clamp-2">
-                    {userInfo?.displayName || userInfo?.username}
-                  </p>
-                  <span className="inline-block mt-2 text-xs px-2 py-1 bg-blue-50 text-blue-600 rounded-sm">
-                    IT Only
-                  </span>
-                </div>
-              </div>
-            </button>
-
-            {quickActions
-              .filter((e) => e.isHide !== true)
-              .map((action, index) => (
-                <button
-                  key={index}
-                  onClick={() => navigate(action.path)}
-                  className=" p-5 backdrop rounded-sm border border-gray-200 hover:border-blue-300 transition-all text-left group hover:shadow-md"
-                >
-                  <div className="flex items-start gap-4">
-                    <div
-                      className={`p-3 rounded-sm ${action.color
-                        .replace("bg-", "bg-")
-                        .replace(
-                          "text-",
-                          "text-",
-                        )} bg-opacity-10 group-hover:bg-opacity-20 transition-colors`}
-                    >
-                      {action.icon}
-                    </div>
-                    <div>
-                      <h3 className="font-semibold text-primary-content mb-1">
-                        {action.title}
-                      </h3>
-                      <p className="text-sm text-primary-content line-clamp-2">
-                        {action.description}
-                      </p>
-                    </div>
-                  </div>
-                </button>
-              ))}
-          </div>
-        </div>
       </div>
+
+      {/* Modals & Dialogs */}
       <dialog id="customer-option" className="modal">
-        <div className="modal-box p-0 overflow-hidden">
-          {/* Header */}
-          <div className="bg-gradient-to-r from-gray-800 to-gray-900 text-white p-6">
-            <h3 className="font-bold text-xl">Customer Options</h3>
-            <p className="text-gray-300 text-sm mt-1">
-              Select an action for {selectedCustomer?.Name}
-            </p>
-          </div>
-
-          {/* Content */}
-          <div className="p-6">
-            <div className="grid grid-cols-1 gap-3">
-              <button
-                className="flex items-center justify-between p-4 rounded-lg border border-gray-200 hover:border-blue-500 hover:bg-blue-50 transition-all duration-200 group"
-                onClick={() => {
-                  navigate(`/kunjungan?customer=${selectedCustomer?.No}`);
-                }}
-              >
-                <div className="flex items-center">
-                  <div className="bg-blue-100 p-2 rounded-lg mr-3">
-                    <Rocket />
-                  </div>
-                  <div className="text-left">
-                    <p className="font-medium text-secondary">Buat Kunjungan</p>
-                    <p className="text-sm text-gray-500">Buat kunjungan baru</p>
-                  </div>
-                </div>
-                <ArrowRight />
-              </button>
-
-              <button
-                className="flex items-center justify-between p-4 rounded-lg border border-gray-200 hover:border-green-500 hover:bg-green-50 transition-all duration-200 group"
-                onClick={() =>
-                  navigate(`/customer-detail/${selectedCustomer?.No}`)
-                }
-              >
-                <div className="flex items-center">
-                  <div className="bg-green-100 p-2 rounded-lg mr-3">
-                    <Warehouse />
-                  </div>
-                  <div className="text-left">
-                    <p className="font-medium text-secondary">
-                      Customer Detail
-                    </p>
-                    <p className="text-sm text-gray-500">
-                      Pergi Ke Customer detail
-                    </p>
-                  </div>
-                </div>
-                <ArrowRight />
-              </button>
+        <div className="modal-box p-0 rounded-[32px] overflow-hidden max-w-sm">
+          <div className="bg-gradient-to-br from-slate-800 to-slate-900 p-8 text-white relative">
+            <div className="absolute top-0 right-0 p-12 bg-white/5 rounded-full -mr-8 -mt-8 blur-3xl"></div>
+            <div className="relative z-10">
+              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 mb-2">
+                Customer Option
+              </p>
+              <h3 className="text-2xl font-black leading-tight">
+                {selectedCustomer?.Name}
+              </h3>
             </div>
           </div>
-
-          {/* Footer */}
-          <div className="bg-gray-50 px-6 py-4 flex justify-end">
+          <div className="p-6 space-y-3">
+            <button
+              onClick={() =>
+                navigate(`/kunjungan?customer=${selectedCustomer?.No}`)
+              }
+              className="w-full flex items-center justify-between p-4 bg-slate-50 hover:bg-blue-50 hover:text-blue-700 rounded-2xl transition-all group"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-white shadow-sm flex items-center justify-center text-blue-600">
+                  <Rocket className="w-5 h-5" />
+                </div>
+                <span className="font-black text-sm uppercase tracking-widest">
+                  Buat Kunjungan
+                </span>
+              </div>
+              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+            </button>
+            <button
+              onClick={() =>
+                navigate(`/customer-detail/${selectedCustomer?.No}`)
+              }
+              className="w-full flex items-center justify-between p-4 bg-slate-50 hover:bg-emerald-50 hover:text-emerald-700 rounded-2xl transition-all group"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-white shadow-sm flex items-center justify-center text-emerald-600">
+                  <Warehouse className="w-5 h-5" />
+                </div>
+                <span className="font-black text-sm uppercase tracking-widest">
+                  Detail Customer
+                </span>
+              </div>
+              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+            </button>
+          </div>
+          <div className="p-4 bg-slate-50 text-center">
             <form method="dialog">
-              <button className="px-4 py-2 text-gray-600 hover:text-secondary hover:bg-gray-200 rounded-lg transition-colors">
+              <button className="text-xs font-black text-slate-400 uppercase tracking-widest hover:text-slate-600">
                 Close
               </button>
             </form>
           </div>
         </div>
-
-        {/* Modal backdrop */}
-        <form method="dialog" className="modal-backdrop">
+        <form
+          method="dialog"
+          className="modal-backdrop bg-slate-900/40 backdrop-blur-sm"
+        >
           <button>close</button>
         </form>
       </dialog>
+
       <ModalConfirmation
-        message={
-          "Anda akan approve kunjungan yang terpilih, jika ada put order didalam dan ini adalah approval terakhir maka order itu akan terkirim menjadi Sales Order"
-        }
+        message={"Konfirmasi bulk approval untuk tugas yang terpilih?"}
         onCancel={() => document.getElementById("modal_confirmation").close()}
         onConfirm={handleBulkApprove}
         title="Bulk Approve"
-        key="modal_confirmation"
       />
+
       <SalesOrderDetailModal
-        key={"salesOrderDetail"}
         selectedSalesOrder={selectedSalesOrder}
         requiringRefecth={refetchMyTaskQuery}
       />

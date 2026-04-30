@@ -1,5 +1,6 @@
 import axiosInstance from "@/api/axiosInstance";
 import PengelolaSideBarMenu from "@/components/PengelolasSideBarMenu";
+import { getFileUrl } from "@/api/constant";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ScanQrCode, Search } from "lucide-react";
 import React, { useState } from "react";
@@ -621,7 +622,7 @@ const CustomerManagement = () => {
           <div className="py-4">
             {qrData?.data?.qrImageUrl ? (
               <img
-                src={qrData.data.qrImageUrl}
+                src={getFileUrl(qrData.data.qrImageUrl)}
                 alt="Customer QR"
                 className="mx-auto"
               />

@@ -46,14 +46,33 @@ h1 {
   @apply bg-purple-300;
 }
 
-.rounded-lg {
-  @apply rounded-sm;
+/* Premium Design System Additions */
+:root {
+  --primary: #4F46E5;
+  --secondary: #9333EA;
+  --bg-main: #F8FAFC;
 }
 
-.rounded-xl {
-  @apply rounded-sm;
+body {
+  background-color: var(--bg-main);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
-.rounded-md {
-  @apply rounded-sm;
+.premium-card {
+  @apply bg-white rounded-[24px] shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-gray-50;
+}
+
+.glass {
+  @apply backdrop-blur-xl bg-white/70 border border-white/20;
+}
+
+/* Custom Utilities */
+.animate-in {
+  animation: animate-in 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes animate-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
 }

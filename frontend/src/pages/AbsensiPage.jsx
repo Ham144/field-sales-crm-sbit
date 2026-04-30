@@ -20,14 +20,17 @@ import {
   AlertCircle,
   SearchIcon,
   ChevronRight,
+  ChevronLeft,
+  Map as MapIcon,
+  StickyNote,
 } from "lucide-react";
 import Koordinat from "@/components/Koordinat";
+import CameraModal from "@/components/CameraModal";
 
 const AbsensiPage = () => {
   const { id: flowTemplateId } = useParams();
   const navigate = useNavigate();
   const { isInside, userPos } = useCoordinate();
-  //bawaan dari home
   const [searchParams] = useSearchParams();
   const customer = searchParams.get("customer");
 
@@ -40,6 +43,7 @@ const AbsensiPage = () => {
   const [noteClockIn, setNoteClockIn] = useState("");
   const [refreshLocation, setRefreshLocation] = useState(false);
   const [isScanning, setIsScanning] = useState(false);
+  const [isCameraOpen, setIsCameraOpen] = useState(false);
   const videoRef = useRef(null);
 
   const stopStream = () => {
@@ -121,7 +125,7 @@ const AbsensiPage = () => {
     }
 
     if (!noteClockIn) {
-      return toast.error("Clock-in tidak boleh kosong");
+      return toast.error("Catatan tidak boleh kosong");
     }
 
     if (!facePhoto) {
@@ -130,7 +134,6 @@ const AbsensiPage = () => {
     }
 
     try {
-      // Save absensi data
       await saveAbsensi({
         flowTemplateId,
         customer: selectedCustomer._id,
@@ -142,7 +145,6 @@ const AbsensiPage = () => {
         isInside: isInside,
       });
     } catch (error) {
-      // Hanya cancel image jika upload berhasil (ada url)
       toast.error(
         error?.response?.data?.message ||
           "Izinkan GPS dan Kamera untuk web ini",
@@ -150,12 +152,11 @@ const AbsensiPage = () => {
     }
   };
 
-  const handlePhotoCapture = (e) => {
-    const file = e.target.files?.[0];
+  const handlePhotoCapture = (file) => {
     if (!file) return;
 
     setIsUploading(true);
-    setFacePhoto(file); // UI update langsung
+    setFacePhoto(file);
 
     const formData = new FormData();
     formData.append("file", file);
@@ -176,11 +177,8 @@ const AbsensiPage = () => {
       .catch(async (err) => {
         try {
           await FileApi.cancelImage(url);
-        } catch (cancelError) {
-          // Ignore cancel error, tidak perlu menampilkan error tambahan
-        }
+        } catch (cancelError) {}
         console.error("Upload failed", err);
-        setUploadError(err?.response?.data?.message);
       })
       .finally(() => {
         setIsUploading(false);
@@ -211,68 +209,41 @@ const AbsensiPage = () => {
             if (code) {
               setIsScanning(false);
               stopStream();
-              try {
-                toast.loading("Memproses QR code...", {
-                  id: "qr-processing",
-                });
-                const res = await CustomerApi.scanQr(code);
-                toast.dismiss("qr-processing");
+              toast.loading("Memproses QR code...", { id: "qr-processing" });
+              const res = await CustomerApi.scanQr(code);
+              toast.dismiss("qr-processing");
 
-                if (res?.data?._id) {
-                  setSelectedCustomer(res.data);
-                  setSearchKey("");
-                  toast.success("Customer dipilih dari QR");
-                  return;
-                }
-                toast.error("QR tidak valid - data tidak ditemukan");
-                return;
-              } catch (qrError) {
-                toast.dismiss("qr-processing");
-                const errorMsg =
-                  qrError?.response?.data?.message ||
-                  qrError?.message ||
-                  "Gagal memproses QR";
-                toast.error(errorMsg);
+              if (res?.data?._id) {
+                setSelectedCustomer(res.data);
+                setSearchKey("");
+                toast.success("Customer dipilih dari QR");
                 return;
               }
+              toast.error("QR tidak valid - data tidak ditemukan");
             }
           } catch (detectError) {
-            toast.error(detectError?.message || "Gagal memproses QR");
+            console.error(detectError);
           }
           requestAnimationFrame(scanLoop);
         };
         requestAnimationFrame(scanLoop);
         return;
       }
-      // Fallback: paste payload
       const payload = window.prompt("Paste QR payload:");
       if (!payload) return;
-      try {
-        toast.loading("Memproses QR code...", {
-          id: "qr-processing-fallback",
-        });
-        const res = await CustomerApi.scanQr(payload);
-        toast.dismiss("qr-processing-fallback");
+      toast.loading("Memproses QR code...", { id: "qr-processing-fallback" });
+      const res = await CustomerApi.scanQr(payload);
+      toast.dismiss("qr-processing-fallback");
 
-        if (res?.data?._id) {
-          setSelectedCustomer(res.data);
-          setSearchKey("");
-          toast.success("Customer dipilih dari QR");
-        } else {
-          toast.error("QR tidak valid - data tidak ditemukan");
-        }
-      } catch (qrError) {
-        toast.dismiss("qr-processing-fallback");
-        const errorMsg =
-          qrError?.response?.data?.message ||
-          qrError?.message ||
-          "Gagal memproses QR";
-        toast.error(errorMsg);
+      if (res?.data?._id) {
+        setSelectedCustomer(res.data);
+        setSearchKey("");
+        toast.success("Customer dipilih dari QR");
+      } else {
+        toast.error("QR tidak valid");
       }
     } catch (e) {
-      const msg =
-        e?.response?.data?.message || e?.message || "Gagal memproses QR";
-      toast.error(msg);
+      toast.error("Gagal memproses QR");
       setIsScanning(false);
       stopStream();
     }
@@ -283,7 +254,6 @@ const AbsensiPage = () => {
       const interval = setInterval(() => {
         handleScanQR();
       }, 2000);
-
       return () => clearInterval(interval);
     }
   }, [isScanning]);
@@ -304,24 +274,21 @@ const AbsensiPage = () => {
         setSelectedCustomer(res?.data?.data);
       } catch (error) {
         console.error("Error getting customer:", error);
-        toast.error(
-          error?.response?.data?.message || "Gagal mengambil data customer",
-        );
       }
     }
   };
 
   useQuery({
-    queryKey: ["selected-customer", selectedCustomer],
-    enabled: !!selectedCustomer,
+    queryKey: ["selected-customer", selectedCustomer?.No],
+    enabled: !!selectedCustomer?.No,
     queryFn: async () => {
       const customerDetail = await CustomerApi.externalGetByNo(
         selectedCustomer.No,
       );
-      setSelectedCustomer({
-        ...selectedCustomer,
+      setSelectedCustomer((prev) => ({
+        ...prev,
         customerDetail: customerDetail?.data?.customer,
-      });
+      }));
       return customerDetail;
     },
   });
@@ -331,350 +298,342 @@ const AbsensiPage = () => {
   }, [customer]);
 
   return (
-    <div className="container mx-auto ">
-      <div className="max-w-6xl mx-auto p-4 md:p-6">
-        <div
-          className={`space-y-6 ${
-            selectedCustomer
-              ? "md:grid md:grid-cols-2 md:gap-6 md:space-y-0"
-              : ""
-          }`}
-        >
-          {/* Customer Selection - Mobile First */}
-          <div className="space-y-4">
-            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 md:p-6">
-              {/* Header dengan Scan QR */}
-              <div className="flex items-center justify-between mb-4">
-                <div className="flex items-center gap-2">
-                  <div className="p-2 bg-blue-50 rounded-lg">
-                    <Search className="w-5 h-5 text-blue-600" />
-                  </div>
-                  <h2 className="text-lg md:text-xl font-semibold text-gray-800">
-                    Pilih Customer
-                  </h2>
-                </div>
-                <button
-                  onClick={handleScanQR}
-                  className="btn btn-primary btn-sm md:btn-md gap-2 px-3 md:px-4"
-                >
-                  <QrCode className="w-4 h-4" />
-                  <span className="hidden md:inline">Scan QR</span>
-                </button>
-              </div>
+    <div className="min-h-screen bg-[#F8FAFC] pb-32">
+      {/* Header Mobile Style */}
+      <div className="sticky top-0 z-40 bg-white/80 backdrop-blur-xl border-b border-gray-100 px-4 py-4">
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => navigate(-1)}
+            className="p-2 hover:bg-gray-100 rounded-full transition-colors"
+          >
+            <ChevronLeft className="w-6 h-6 text-gray-700" />
+          </button>
+          <div>
+            <h1 className="text-xl font-bold text-gray-900 leading-tight">
+              Kunjungan
+            </h1>
+            <p className="text-xs text-gray-500 font-medium">
+              Absensi & Laporan
+            </p>
+          </div>
+        </div>
+      </div>
 
-              {/* Search Input */}
-              <div className="relative mb-4">
-                <SearchIcon className="absolute left-3 top-3.5 text-gray-400 w-4 h-4" />
-                <input
-                  type="text"
-                  onChange={(e) => setSearchKey(e.target.value)}
-                  value={searchKey}
-                  placeholder="Cari customer..."
-                  className="pl-10 pr-4 py-3 w-full border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm md:text-base"
-                />
+      <div className="max-w-md mx-auto p-4 space-y-6">
+        {/* Customer Search Section */}
+        <div className="bg-white rounded-[24px] shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-gray-50 p-5 space-y-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center text-blue-600">
+                <Building className="w-4 h-4" />
               </div>
+              <span className="font-bold text-gray-800">Pilih Customer</span>
+            </div>
+            {!selectedCustomer && (
+              <button
+                onClick={handleScanQR}
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-gray-50 hover:bg-gray-100 text-gray-700 rounded-full text-xs font-bold transition-all border border-gray-100"
+              >
+                <QrCode className="w-3.5 h-3.5" />
+                Scan QR
+              </button>
+            )}
+          </div>
 
-              {/* Customer Results */}
-              <div className="max-h-80 overflow-y-auto">
-                {isPendingCustomerList ? (
-                  <div className="text-center py-6">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500 mx-auto mb-2"></div>
-                    <p className="text-gray-500 text-sm">Memuat customer...</p>
-                  </div>
-                ) : customerList?.data && customerList.data.length > 0 ? (
-                  <div className="space-y-2">
-                    {customerList.data.map((customer) => (
-                      <div
-                        key={customer._id}
-                        className={`p-3 rounded-lg border-2 cursor-pointer transition-all ${
-                          selectedCustomer?._id === customer._id
-                            ? "bg-blue-50 border-blue-500 shadow-sm"
-                            : "bg-gray-50 border-gray-200 hover:border-blue-300 hover:bg-blue-25"
-                        }`}
-                        onClick={() => {
-                          setSelectedCustomer(customer);
-                          setSearchKey("");
-                        }}
-                      >
-                        <div className="flex items-center gap-3">
-                          <div className="p-2 bg-blue-100 rounded-lg flex-shrink-0">
-                            <Building className="w-4 h-4 text-blue-600" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-2 mb-1">
-                              <h3 className="font-semibold text-gray-900 text-sm truncate">
-                                {customer.Name}
-                              </h3>
-                              {customer?.visited && (
-                                <span className="bg-green-100 text-green-700 px-2 py-1 rounded-full text-xs font-medium">
-                                  Sudah dikunjungi
-                                </span>
-                              )}
-                            </div>
-                            {customer?.kondisiToko?.length > 0 && (
-                              <p className="text-xs text-gray-500 truncate mb-1">
-                                {customer.kondisiToko.join(", ")}
-                              </p>
-                            )}
-                            <p className="text-xs text-gray-500">
-                              No: {customer.No}
-                            </p>
-                          </div>
-                          <ChevronRight className="w-4 h-4 text-gray-400 flex-shrink-0" />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : searchKey ? (
-                  <div className="text-center py-8">
-                    <Search className="w-12 h-12 text-gray-300 mx-auto mb-3" />
-                    <p className="text-gray-500 text-sm">
-                      Tidak ada customer ditemukan
+          {!selectedCustomer ? (
+            <div className="relative group">
+              <SearchIcon className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4 group-focus-within:text-blue-500 transition-colors" />
+              <input
+                type="text"
+                onChange={(e) => setSearchKey(e.target.value)}
+                value={searchKey}
+                placeholder="Cari nama atau nomor customer..."
+                className="w-full pl-11 pr-4 py-3.5 bg-gray-50 border-none rounded-2xl focus:ring-2 focus:ring-blue-500/20 focus:bg-white transition-all text-sm font-medium"
+              />
+            </div>
+          ) : (
+            <div className="bg-gradient-to-br from-blue-600 to-indigo-700 rounded-2xl p-4 text-white shadow-lg relative overflow-hidden group">
+              <div className="absolute top-0 right-0 p-8 bg-white/10 rounded-full -mr-4 -mt-4 blur-2xl group-hover:bg-white/20 transition-all"></div>
+              <div className="relative z-10 space-y-3">
+                <div className="flex justify-between items-start">
+                  <div>
+                    <p className="text-blue-100 text-[10px] font-bold uppercase tracking-wider mb-0.5">
+                      Customer Terpilih
                     </p>
-                    <p className="text-gray-400 text-xs mt-1">"{searchKey}"</p>
+                    <h3 className="text-lg font-bold truncate max-w-[200px]">
+                      {selectedCustomer.Name}
+                    </h3>
                   </div>
-                ) : (
-                  !selectedCustomer && (
-                    <div className="text-center py-8">
-                      <Search className="w-12 h-12 text-gray-300 mx-auto mb-3" />
-                      <p className="text-gray-500 text-sm">
-                        Coba cari customer
-                      </p>
-                    </div>
-                  )
-                )}
-              </div>
-
-              {/* QR Scanner */}
-              {isScanning && (
-                <div className="mt-4 p-4 bg-gray-50 rounded-xl border">
-                  <video
-                    ref={videoRef}
-                    className="w-full h-64 md:h-80 rounded-lg border"
-                    muted
-                    playsInline
-                  ></video>
                   <button
-                    className="btn btn-outline btn-sm w-full mt-3"
-                    onClick={() => {
-                      setIsScanning(false);
-                      stopStream();
-                    }}
+                    onClick={() => setSelectedCustomer(null)}
+                    className="p-1.5 bg-white/20 hover:bg-white/30 rounded-lg transition-colors"
                   >
-                    Berhenti Scan
+                    <RefreshCw className="w-3.5 h-3.5" />
                   </button>
                 </div>
-              )}
-
-              {/* Selected Customer Preview */}
-              {selectedCustomer && (
-                <div className="mt-4 bg-gradient-to-r from-blue-50 to-cyan-50 rounded-xl border border-blue-200 p-4">
-                  <div className="flex items-center justify-between mb-3">
-                    <div className="flex items-center gap-2">
-                      <div className="p-2 bg-blue-100 rounded-lg">
-                        <User className="w-4 h-4 text-blue-600" />
-                      </div>
-                      <h3 className="font-semibold text-gray-800">
-                        Customer Terpilih
-                      </h3>
-                    </div>
-                    <button
-                      onClick={() =>
-                        navigate(`/customer-detail/${selectedCustomer.No}`)
-                      }
-                      className="text-blue-600 text-sm font-medium hover:text-blue-700"
-                    >
-                      Detail
-                    </button>
+                <div className="flex items-center gap-4 text-sm font-medium text-blue-50">
+                  <div className="flex items-center gap-1.5">
+                    <User className="w-3.5 h-3.5" />
+                    <span>{selectedCustomer.No}</span>
                   </div>
-
-                  <div className="space-y-2">
-                    <div className="bg-white rounded-lg p-3 border">
-                      <p className="text-xs text-gray-500 mb-1">
-                        Nama Customer
-                      </p>
-                      <p className="font-semibold text-gray-900">
-                        {selectedCustomer.Name}
-                      </p>
-                    </div>
-                    <div className="bg-white rounded-lg p-3 border">
-                      <p className="text-xs text-gray-500 mb-1">
-                        Nomor Customer
-                      </p>
-                      <p className="font-semibold text-gray-900">
-                        {selectedCustomer.No}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Info Alert */}
-              <div className="mt-4 bg-amber-50 border border-amber-200 rounded-xl p-3">
-                <div className="flex items-start gap-2">
-                  <AlertCircle className="w-4 h-4 text-amber-600 mt-0.5 flex-shrink-0" />
-                  <p className="text-amber-800 text-xs">
-                    Hanya info: Kamu tidak bisa mengunjungi customer yang sama
-                    dalam waktu terlalu dekat
-                  </p>
+                  <button
+                    onClick={() =>
+                      navigate(`/customer-detail/${selectedCustomer.No}`)
+                    }
+                    className="flex items-center gap-1 ml-auto text-xs bg-white/20 px-2.5 py-1 rounded-full hover:bg-white/30 transition-all"
+                  >
+                    Detail <ChevronRight className="w-3 h-3" />
+                  </button>
                 </div>
               </div>
             </div>
-          </div>
+          )}
 
-          {/* Right Column - Actions */}
-          {selectedCustomer && (
-            <div className="space-y-4">
-              {/* Photo Capture */}
-              <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 md:p-6">
-                <div className="flex items-center gap-2 mb-4">
-                  <div className="p-2 bg-orange-50 rounded-lg">
-                    <Camera className="w-5 h-5 text-orange-600" />
-                  </div>
-                  <h2 className="text-lg md:text-xl font-semibold text-gray-800">
-                    Foto Wajah
-                  </h2>
+          {/* Results Dropdown Style */}
+          {searchKey && !selectedCustomer && (
+            <div className="mt-2 space-y-2 animate-in fade-in slide-in-from-top-2 duration-300">
+              {isPendingCustomerList ? (
+                <div className="flex items-center justify-center py-8">
+                  <div className="w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
                 </div>
-
-                <label className="btn btn-primary w-full gap-2 h-12 text-base font-semibold cursor-pointer">
-                  <Camera className="w-5 h-5" />
-                  {facePhoto ? "Foto Sudah Diambil" : "Ambil Foto Wajah"}
-                  <input
-                    type="file"
-                    accept="image/*"
-                    capture="user"
-                    className="hidden"
-                    onChange={handlePhotoCapture}
-                  />
-                </label>
-
-                {facePhoto && (
-                  <div className="mt-3 p-3 bg-green-50 border border-green-200 rounded-lg">
-                    <div className="flex items-center gap-2">
-                      <CheckCircle className="w-4 h-4 text-green-600" />
-                      <span className="text-green-800 font-medium text-sm">
-                        Foto berhasil diambil
-                      </span>
-                    </div>
-                  </div>
-                )}
-              </div>
-              {/* Note Input */}
-              <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 md:p-6">
-                <div className="flex items-center gap-2 mb-4">
-                  <div className="p-2 bg-yellow-50 rounded-lg">
-                    <AlertCircle className="w-5 h-5 text-yellow-600" />
-                  </div>
-                  <h2 className="text-lg md:text-xl font-semibold text-gray-800">
-                    Catatan Kunjungan
-                  </h2>
-                </div>
-                <textarea
-                  className="textarea textarea-bordered w-full h-24 text-sm resize-none rounded-xl"
-                  placeholder="Tambahkan catatan atau rencana kunjungan..."
-                  value={noteClockIn}
-                  onChange={(e) => setNoteClockIn(e.target.value)}
-                />
-              </div>
-              {/* Location Map */}
-              {selectedCustomer.location?.coordinates?.length >= 2 ? (
-                <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 md:p-6">
-                  <div className="flex items-center justify-between mb-4">
-                    <div className="flex items-center gap-2">
-                      <div className="p-2 bg-purple-50 rounded-lg">
-                        <MapPin className="w-5 h-5 text-purple-600" />
-                      </div>
-                      <h2 className="text-lg md:text-xl font-semibold text-gray-800">
-                        Status Lokasi
-                      </h2>
-                    </div>
-                    <div className="flex gap-2">
-                      <button
-                        onClick={handleRefreshLocation}
-                        className="btn btn-outline btn-sm gap-1"
-                      >
-                        <RefreshCw className="w-4 h-4" />
-                        <span className="hidden md:inline">Refresh</span>
-                      </button>
-                    </div>
-                  </div>
+              ) : customerList?.data?.length > 0 ? (
+                customerList.data.map((item) => (
                   <button
+                    key={item._id}
                     onClick={() => {
-                      handleCreateUnconfirmLocation();
+                      setSelectedCustomer(item);
+                      setSearchKey("");
                     }}
-                    className="w-full mt-3 text-primary btn text-sm font-medium hover:text-blue-700 flex items-center justify-center gap-1"
+                    className="w-full flex items-center gap-3 p-3 bg-white hover:bg-blue-50 border border-gray-100 rounded-xl transition-all group"
                   >
-                    <MapPin className="w-4 h-4" />
-                    Perbarui dengan lokasi anda?
-                  </button>
-                  <div className="flex flex-col justify-between">
-                    <span>Alamat:</span>
-                    {
-                      <p className="font-semibold text-gray-900">
-                        {selectedCustomer.customerDetail?.Address}
-                      </p>
-                    }
-                  </div>
-
-                  <Koordinat
-                    key={`koordinat-${selectedCustomer._id}-${refreshLocation}`}
-                    refresh={refreshLocation}
-                    officeLat={
-                      selectedCustomer.location.coordinates[1] || userPos[0]
-                    }
-                    officeLng={
-                      selectedCustomer.location.coordinates[0] || userPos[1]
-                    }
-                    radius={50}
-                  />
-                </div>
-              ) : (
-                <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 md:p-6">
-                  <div className="flex items-center gap-2 mb-3">
-                    <div className="p-2 bg-red-50 rounded-lg">
-                      <MapPin className="w-5 h-5 text-red-600" />
+                    <div className="w-10 h-10 rounded-lg bg-blue-50 flex items-center justify-center text-blue-600 group-hover:bg-blue-600 group-hover:text-white transition-all">
+                      <Building className="w-5 h-5" />
                     </div>
-                    <h2 className="text-lg md:text-xl font-semibold text-gray-800">
-                      Status Lokasi
-                    </h2>
-                  </div>
-                  <div className="bg-red-50 border border-red-200 rounded-lg p-3">
-                    <p className="text-red-800 font-medium text-sm">
-                      ⚠️ Koordinat tidak valid
-                    </p>
-                    <p className="text-red-600 text-xs mt-1">
-                      Customer ini tidak memiliki data lokasi yang valid
-                    </p>
-                  </div>
-                </div>
-              )}
-              {/* Clock In Button */}
-              {selectedCustomer && facePhoto && (
-                <div className="fixed top-60 right-6 z-50">
-                  <div className="backdrop-blur-md rounded-2xl shadow-lg border border-gray-200/80 p-3">
-                    <button
-                      onClick={handleClockIn}
-                      disabled={isSaving}
-                      className="flex flex-col items-center justify-center gap-3 p-4 bg-gradient-to-b from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white rounded-xl min-h-[140px] w-16 transition-all duration-300 hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed group"
-                    >
-                      <div
-                        className={`transform transition-transform duration-300 ${
-                          isSaving ? "animate-spin" : "group-hover:scale-110"
-                        }`}
-                      >
-                        <Clock className="w-6 h-6" />
-                      </div>
-                      <span className="[writing-mode:vertical-rl] [text-orientation:mixed] text-sm font-semibold tracking-wide whitespace-nowrap transform rotate-180">
-                        {isSaving ? "Menyimpan..." : "Clock In Kunjungan"}
-                      </span>
-                    </button>
-                  </div>
+                    <div className="flex-1 text-left">
+                      <p className="text-sm font-bold text-gray-900 truncate">
+                        {item.Name}
+                      </p>
+                      <p className="text-[10px] text-gray-500 font-medium">
+                        No: {item.No}
+                      </p>
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-gray-300 group-hover:text-blue-500 transition-colors" />
+                  </button>
+                ))
+              ) : (
+                <div className="text-center py-8">
+                  <p className="text-sm text-gray-500 font-medium">
+                    Tidak ada hasil ditemukan
+                  </p>
                 </div>
               )}
             </div>
           )}
+
+          {isScanning && (
+            <div className="relative mt-4 overflow-hidden rounded-2xl bg-black aspect-square shadow-2xl">
+              <video
+                ref={videoRef}
+                className="w-full h-full object-cover"
+                muted
+                playsInline
+              />
+              <div className="absolute inset-0 border-[2px] border-blue-500/50 m-12 rounded-xl">
+                <div className="absolute inset-0 animate-pulse bg-blue-500/10"></div>
+              </div>
+              <button
+                onClick={() => {
+                  setIsScanning(false);
+                  stopStream();
+                }}
+                className="absolute bottom-4 left-1/2 -translate-x-1/2 px-6 py-2 bg-red-500 text-white text-xs font-bold rounded-full shadow-lg"
+              >
+                Batal Scan
+              </button>
+            </div>
+          )}
         </div>
+
+        {selectedCustomer && (
+          <div className="space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-500">
+            {/* Action Grid */}
+            <div className="grid grid-cols-1 gap-4">
+              {/* Photo Section */}
+              <div className="bg-white rounded-[24px] shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-gray-50 p-5">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="flex items-center gap-2">
+                    <div className="w-8 h-8 rounded-lg bg-orange-50 flex items-center justify-center text-orange-600">
+                      <Camera className="w-4 h-4" />
+                    </div>
+                    <span className="font-bold text-gray-800">Foto Bukti</span>
+                  </div>
+                  {facePhoto && (
+                    <div className="flex items-center gap-1 text-[10px] font-bold text-green-600 bg-green-50 px-2 py-0.5 rounded-full">
+                      <CheckCircle className="w-3 h-3" /> SIAP
+                    </div>
+                  )}
+                </div>
+
+                <button
+                  onClick={() => setIsCameraOpen(true)}
+                  className={`w-full group relative overflow-hidden rounded-2xl border-2 border-dashed transition-all aspect-video flex flex-col items-center justify-center gap-2 ${
+                    facePhoto
+                      ? "border-green-200 bg-green-50"
+                      : "border-gray-200 bg-gray-50 hover:bg-gray-100 hover:border-blue-300"
+                  }`}
+                >
+                  {facePhoto ? (
+                    <>
+                      <div className="w-12 h-12 rounded-full bg-green-500 flex items-center justify-center text-white shadow-lg">
+                        <Camera className="w-6 h-6" />
+                      </div>
+                      <span className="text-sm font-bold text-green-700">
+                        Ambil Ulang Foto
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <div className="w-12 h-12 rounded-full bg-white flex items-center justify-center text-gray-400 shadow-sm group-hover:scale-110 transition-transform">
+                        <Camera className="w-6 h-6" />
+                      </div>
+                      <span className="text-sm font-bold text-gray-500">
+                        Ambil Foto Wajah
+                      </span>
+                    </>
+                  )}
+                </button>
+
+                <CameraModal
+                  isOpen={isCameraOpen}
+                  onClose={() => setIsCameraOpen(false)}
+                  onCapture={handlePhotoCapture}
+                />
+              </div>
+
+              {/* Note Section */}
+              <div className="bg-white rounded-[24px] shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-gray-50 p-5">
+                <div className="flex items-center gap-2 mb-4">
+                  <div className="w-8 h-8 rounded-lg bg-amber-50 flex items-center justify-center text-amber-600">
+                    <StickyNote className="w-4 h-4" />
+                  </div>
+                  <span className="font-bold text-gray-800">Catatan</span>
+                </div>
+                <textarea
+                  className="w-full h-24 p-4 bg-gray-50 border-none rounded-2xl focus:ring-2 focus:ring-blue-500/20 focus:bg-white transition-all text-sm font-medium resize-none"
+                  placeholder="Ceritakan tentang kunjungan ini..."
+                  value={noteClockIn}
+                  onChange={(e) => setNoteClockIn(e.target.value)}
+                />
+              </div>
+
+              {/* Location Section */}
+              <div className="bg-white rounded-[24px] shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-gray-50 p-5 overflow-hidden">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="flex items-center gap-2">
+                    <div className="w-8 h-8 rounded-lg bg-purple-50 flex items-center justify-center text-purple-600">
+                      <MapIcon className="w-4 h-4" />
+                    </div>
+                    <span className="font-bold text-gray-800">
+                      Verifikasi Lokasi
+                    </span>
+                  </div>
+                  <button
+                    onClick={handleRefreshLocation}
+                    className="p-2 bg-gray-50 hover:bg-gray-100 rounded-lg transition-colors"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5 text-gray-600" />
+                  </button>
+                </div>
+
+                <div className="space-y-4">
+                  <div className="rounded-2xl overflow-hidden border border-gray-100 h-40 relative group">
+                    {selectedCustomer.location?.coordinates?.length >= 2 ? (
+                      <Koordinat
+                        key={`koordinat-${selectedCustomer._id}-${refreshLocation}`}
+                        refresh={refreshLocation}
+                        officeLat={
+                          selectedCustomer.location.coordinates[1] || userPos[0]
+                        }
+                        officeLng={
+                          selectedCustomer.location.coordinates[0] || userPos[1]
+                        }
+                        radius={50}
+                      />
+                    ) : (
+                      <div className="w-full h-full bg-red-50 flex flex-col items-center justify-center text-red-500 p-4 text-center">
+                        <AlertCircle className="w-8 h-8 mb-2" />
+                        <p className="text-xs font-bold">
+                          Koordinat tidak tersedia
+                        </p>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex flex-col gap-1.5">
+                    <div className="flex items-center gap-2">
+                      <div
+                        className={`w-2 h-2 rounded-full ${isInside ? "bg-green-500" : "bg-red-500"} animate-pulse`}
+                      ></div>
+                      <span className="text-xs font-bold text-gray-600">
+                        {isInside
+                          ? "Kamu berada di lokasi"
+                          : "Kamu di luar jangkauan"}
+                      </span>
+                    </div>
+                    <button
+                      onClick={handleCreateUnconfirmLocation}
+                      className="text-[10px] font-bold text-blue-600 hover:text-blue-700 flex items-center gap-1 bg-blue-50 px-2 py-1 rounded-md w-fit"
+                    >
+                      <MapPin className="w-3 h-3" />
+                      Perbarui koordinat toko ini?
+                    </button>
+                  </div>
+
+                  {selectedCustomer.customerDetail?.Address && (
+                    <div className="bg-gray-50 p-3 rounded-xl">
+                      <p className="text-[10px] text-gray-400 font-bold uppercase tracking-tight mb-1">
+                        Alamat Terdaftar
+                      </p>
+                      <p className="text-xs text-gray-700 font-medium leading-relaxed">
+                        {selectedCustomer.customerDetail.Address}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
+
+      {/* Floating Bottom Action Bar */}
+      {selectedCustomer && (
+        <div className="fixed bottom-12 left-0 right-0 p-4 bg-gradient-to-t from-white via-white to-transparent z-50">
+          <div className="max-w-md mx-auto">
+            <button
+              onClick={handleClockIn}
+              disabled={isSaving || !facePhoto || !noteClockIn}
+              className={`w-full py-4 rounded-2xl flex items-center justify-center gap-3 shadow-2xl transition-all active:scale-95 ${
+                isSaving || !facePhoto || !noteClockIn
+                  ? "bg-gray-200 text-gray-400 cursor-not-allowed"
+                  : "bg-gradient-to-r from-blue-600 to-indigo-700 text-white font-bold"
+              }`}
+            >
+              {isSaving ? (
+                <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+              ) : (
+                <>
+                  <Clock className="w-5 h-5" />
+                  <span>Clock In Kunjungan</span>
+                </>
+              )}
+            </button>
+            <p className="text-center text-[10px] text-gray-400 font-medium mt-3">
+              Pastikan foto dan catatan sudah sesuai sebelum submit
+            </p>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

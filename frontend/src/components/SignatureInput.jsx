@@ -1,6 +1,7 @@
 import React, { useRef, useEffect, useState } from "react";
 import SignatureCanvas from "react-signature-canvas";
 import { useResponseCollector } from "../store";
+import { getFileUrl } from "@/api/constant";
 
 const SignatureInput = ({
   input,
@@ -52,7 +53,7 @@ const SignatureInput = ({
       if (!sigRef.current.isEmpty()) {
         sigRef.current.clear();
       }
-      sigRef.current.fromDataURL(existingSignature);
+      sigRef.current.fromDataURL(getFileUrl(existingSignature));
     }
   }, [existingSignature, canvasDimensions]);
 

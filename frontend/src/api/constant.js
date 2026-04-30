@@ -2,7 +2,7 @@
 const hostname = window?.location?.hostname;
 
 export const NODE_ENV =
-  hostname === "s-bit.muara.co.id" ? "production" : "development";
+  hostname === "s-bit2.muara.co.id" ? "production" : "development";
 
 // export const NODE_ENV = "development";
 
@@ -12,6 +12,30 @@ export const NODE_ENV =
 
 //Final BASE_URL - selalu gunakan IP server karena backend hanya ada di sana
 export const BASE_URL = "";
+
+export const getFileUrl = (path) => {
+  if (!path) return "";
+  if (
+    path.startsWith("http") ||
+    path.startsWith("data:") ||
+    path.startsWith("blob:")
+  )
+    return path;
+
+  // Pastikan path diawali dengan satu slash
+  const cleanPath = path.startsWith("/") ? path : `/${path}`;
+
+  // Jika kita berada di domain s-bit2, arahkan ke backend s-bit
+  if (window?.location?.hostname === "s-bit2.muara.co.id") {
+    return `http://s-bit.muara.co.id${cleanPath}`;
+  }
+
+  // Selain itu, gunakan path absolut (root-relative)
+  // Ini akan secara otomatis menggunakan origin saat ini dan 
+  // menghindari masalah path relatif seperti /status/isOnlyPreview/uploads/...
+  return cleanPath;
+};
+
 export let siteKeyCloudflare = "0x4AAAAAABm0ajGlobtbdIIR";
 
 export const APP_NAME = "S-BIT";

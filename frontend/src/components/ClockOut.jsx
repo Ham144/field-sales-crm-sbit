@@ -8,16 +8,19 @@ import {
   RefreshCw,
 } from "lucide-react";
 import Koordinat from "./Koordinat";
+import CameraModal from "./CameraModal";
+
 
 const ClockOut = ({ selectedCustomer, setClockOutData, clockOutData }) => {
   const [refreshLocation, setRefreshLocation] = useState(false);
+  const [isCameraOpen, setIsCameraOpen] = useState(false);
+
 
   const handleRefreshLocation = () => {
     setRefreshLocation((prev) => !prev);
   };
 
-  const handlePhotoCapture = (e) => {
-    const file = e.target.files?.[0];
+  const handlePhotoCapture = (file) => {
     if (file) {
       setClockOutData((prev) => ({
         ...prev,
@@ -25,6 +28,7 @@ const ClockOut = ({ selectedCustomer, setClockOutData, clockOutData }) => {
       }));
     }
   };
+
 
   return (
     <>
@@ -38,19 +42,22 @@ const ClockOut = ({ selectedCustomer, setClockOutData, clockOutData }) => {
             <h2 className="text-xl font-semibold text-gray-800">Foto Wajah</h2>
           </div>
 
-          <label className="btn btn-primary btn-lg w-full gap-2 h-14 text-lg font-semibold cursor-pointer">
+          <button 
+            onClick={() => setIsCameraOpen(true)}
+            className="btn btn-primary btn-lg w-full gap-2 h-14 text-lg font-semibold"
+          >
             <CameraIcon className="w-5 h-5" />
             {clockOutData.faceClockOut
               ? "Foto Sudah Diambil"
               : "Ambil Foto Wajah"}
-            <input
-              type="file"
-              accept="image/*"
-              capture="user"
-              className="hidden"
-              onChange={handlePhotoCapture}
-            />
-          </label>
+          </button>
+
+          <CameraModal 
+            isOpen={isCameraOpen}
+            onClose={() => setIsCameraOpen(false)}
+            onCapture={handlePhotoCapture}
+          />
+
 
           {clockOutData.faceClockOut && (
             <div className="mt-4 p-3 bg-green-50 border border-green-200 rounded-lg">

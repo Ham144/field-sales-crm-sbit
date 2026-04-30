@@ -17,27 +17,16 @@ const upload = multer({ storage });
 
 router.post("/upload/img", upload.single("file"), async (req, res) => {
   try {
-    if (!req.file) {
-      return res.status(400).json({ message: "No file uploaded" });
-    }
-
-    const inputPath = req.file.path;
+    // ... proses sharp tetap sama ...
     const outputPath = `uploads/compressed-${req.file.filename}`;
-
-    // Resize/compress pakai sharp
-    await sharp(inputPath)
-      .jpeg({ quality: 70 }) // kompres ke 70%
-      .toFile(outputPath);
-
-    //  hapus file asli supaya hemat storage
+    await sharp(inputPath).jpeg({ quality: 70 }).toFile(outputPath);
     fs.unlinkSync(inputPath);
 
-    // const url = `${req.protocol}://${req.get("host")}/${outputPath}`;
-    const url = `${process.env.FRONTEND_BASE_URL}/${outputPath}`;
-
-    res.json({ url });
+    // Database simpan: "uploads/compressed-123.jpg"
+    res.json({
+      url: outputPath,
+    });
   } catch (err) {
-    console.error(err);
     res.status(500).json({ message: "Image processing failed" });
   }
 });
