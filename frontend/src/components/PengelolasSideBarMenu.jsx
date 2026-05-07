@@ -8,7 +8,6 @@ import {
   List,
   Users2,
   Crown,
-  Hotel,
   ShoppingBag,
   Package,
   Link2Icon,
@@ -17,7 +16,7 @@ import {
   Warehouse,
 } from "lucide-react";
 import { useUserInfo } from "@/store";
-import { IconBrandWhatsappFilled, IconHome } from "@tabler/icons-react";
+import { IconBrandWhatsappFilled } from "@tabler/icons-react";
 
 export default function PengelolaSideBarMenu({ children }) {
   const menuItems = [

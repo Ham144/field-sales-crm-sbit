@@ -69,6 +69,10 @@ const flowSchema = new mongoose.Schema(
       default: false,
       required: true,
     },
+    isClockOutRequired: {
+      type: Boolean,
+      default: true,
+    },
     org: {
       //_id only
       type: String,

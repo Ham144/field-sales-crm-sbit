@@ -136,7 +136,7 @@ const flowInstanceSchema = new mongoose.Schema(
       required: true,
     },
   },
-  { timestamps: true } // createdAt dan updatedAt untuk setiap permintaan
+  { timestamps: true }, // createdAt dan updatedAt untuk setiap permintaan
 );
 
 flowInstanceSchema.index({ coordsClockIn: "2dsphere" });

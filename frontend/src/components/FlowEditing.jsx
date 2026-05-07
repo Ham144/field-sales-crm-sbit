@@ -500,25 +500,35 @@ export default function FlowEditing() {
                               </div>
                               <input
                                 type="checkbox"
-                                checked={flow.allowedVendorToRequest?.includes(
-                                  dept._id.toString()
-                                )}
+                                checked={
+                                  Array.isArray(flow.allowedVendorToRequest) &&
+                                  flow.allowedVendorToRequest.includes(
+                                    dept._id.toString()
+                                  )
+                                }
                                 onChange={() => {
-                                  setFlow((prevFlow) => ({
-                                    ...prevFlow,
-                                    allowedVendorToRequest:
-                                      prevFlow.allowedVendorToRequest?.includes(
-                                        dept._id.toString()
-                                      )
-                                        ? prevFlow.allowedVendorToRequest?.filter(
+                                  setFlow((prevFlow) => {
+                                    const currentVendors = Array.isArray(
+                                      prevFlow.allowedVendorToRequest
+                                    )
+                                      ? prevFlow.allowedVendorToRequest
+                                      : [];
+                                    const isSelected = currentVendors.includes(
+                                      dept._id.toString()
+                                    );
+
+                                    return {
+                                      ...prevFlow,
+                                      allowedVendorToRequest: isSelected
+                                        ? currentVendors.filter(
                                             (id) => id !== dept._id.toString()
                                           )
                                         : [
-                                            ...(prevFlow.allowedVendorToRequest ||
-                                              []),
+                                            ...currentVendors,
                                             dept._id.toString(),
                                           ],
-                                  }));
+                                    };
+                                  });
                                 }}
                                 className="checkbox checkbox-primary"
                               />
@@ -584,6 +594,44 @@ export default function FlowEditing() {
                     Aktif
                   </span>
                 </div>
+              </div>
+            </label>
+          </div>
+          <div className="form-control">
+            <label className="cursor-pointer flex flex-col lg:flex-row lg:items-start gap-4 p-6 bg-gradient-to-br from-white to-blue-50 rounded-2xl border border-blue-100 hover:border-blue-200 transition-all duration-300 shadow-sm hover:shadow-md">
+              {/* Checkbox Section */}
+              <div className="flex items-center justify-center lg:justify-start">
+                <div className="relative">
+                  <input
+                    type="checkbox"
+                    checked={flow?.isClockOutRequired !== false} // default to true if undefined
+                    className="w-6 h-6 text-blue-600 bg-white border-2 border-blue-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-white transition-all duration-200 cursor-pointer checked:border-blue-600"
+                    onChange={() => {
+                      setFlow((prevFlow) => ({
+                        ...prevFlow,
+                        isClockOutRequired:
+                          prevFlow.isClockOutRequired === false ? true : false,
+                      }));
+                    }}
+                  />
+                </div>
+              </div>
+
+              {/* Content Section */}
+              <div className="flex-1 text-center lg:text-left">
+                <div className="flex items-center justify-center lg:justify-start gap-2 mb-2">
+                  <span className="text-lg font-semibold text-blue-900">
+                    Clock Out Required
+                  </span>
+                  <span className="px-2 py-1 bg-blue-100 text-blue-700 text-xs font-medium rounded-full border border-blue-200">
+                    isClockOutRequired
+                  </span>
+                </div>
+                <p className="text-blue-700/80 leading-relaxed">
+                  Jika diaktifkan, user{" "}
+                  <span className="font-medium text-blue-900">wajib</span> melakukan
+                  Clock Out (Ambil Foto & Lokasi) sebelum dapat menyelesaikan e-form ini.
+                </p>
               </div>
             </label>
           </div>

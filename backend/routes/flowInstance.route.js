@@ -70,9 +70,10 @@ router.post("/request/new", async (req, res) => {
 
   try {
     const userId = req.user._id;
-    const vendorNameHint = req?.user?.description
-      ? req.user.description.split("_")[1]
-      : null;
+    const fullDesc = req.user?.description?.toUpperCase() || "";
+    const vendorDescParts = fullDesc.split("_");
+    const vendorNameHint = vendorDescParts.length > 1 ? vendorDescParts[1] : fullDesc;
+    const vendorNameHintFull = fullDesc;
     // build requestedBy snapshot from token or service
     const requestedBySnapshot = req?.user?.username
       ? {
@@ -91,10 +92,15 @@ router.post("/request/new", async (req, res) => {
       "members._id": String(userId),
     });
 
-    if (!myvendor && vendorNameHint) {
+    if (!myvendor && (vendorNameHint || vendorNameHintFull)) {
       myvendor = await Vendor.findOne({
         org: req.user.org,
-        name: vendorNameHint,
+        $or: [
+          { name: vendorNameHint },
+          { name: vendorNameHintFull },
+          { name: vendorNameHint?.toUpperCase() },
+          { name: vendorNameHintFull?.toUpperCase() },
+        ],
       });
     }
 
@@ -376,6 +382,17 @@ router.put("/edit/:instanceId", async (req, res) => {
     // Update hanya field yang tidak undefined
     Object.keys(updatedData).forEach((key) => {
       if (updatedData[key] !== undefined) {
+        // Defensive check for image fields to prevent CastError
+        if (
+          (key === "faceClockIn" || key === "faceClockOut") &&
+          typeof updatedData[key] !== "string"
+        ) {
+          console.warn(
+            `Attempted to set ${key} with non-string value:`,
+            updatedData[key],
+          );
+          return; // Skip this field
+        }
         flowInstance[key] = updatedData[key];
       }
     });
@@ -395,6 +412,21 @@ router.put("/edit/:instanceId", async (req, res) => {
 
       if (!template) {
         return res.status(404).json({ message: "Flow template not found" });
+      }
+
+      // Validasi Clock Out jika diwajibkan
+      if (template.isClockOutRequired !== false) {
+        if (
+          !flowInstance.timeClockOut ||
+          !flowInstance.faceClockOut ||
+          !flowInstance.coordsClockOut
+        ) {
+          flowInstance.isRequestFinished = false; // Reset status jika belum clock out
+          return res.status(400).json({
+            message:
+              "Clock Out (Ambil Foto & Lokasi) wajib dilakukan sebelum menyelesaikan e-form ini.",
+          });
+        }
       }
 
       // Validasi required fields
@@ -2874,19 +2906,25 @@ router.post("/create-absensi", async (req, res) => {
       });
     }
 
-    const vendorNameHint =
-      typeof req?.user?.description === "string"
-        ? req.user.description.split("_")[1] || req.user.description
-        : null;
+    const fullDesc = req.user?.description?.toUpperCase() || "";
+    const vendorDescParts = fullDesc.split("_");
+    const vendorNameHint = vendorDescParts.length > 1 ? vendorDescParts[1] : fullDesc;
+    const vendorNameHintFull = fullDesc;
 
     let vendorDoc = await Vendor.findOne({
       org: req.user.org,
       "members._id": String(req.user._id),
     });
 
-    if (!vendorDoc && vendorNameHint) {
+    if (!vendorDoc && (vendorNameHint || vendorNameHintFull)) {
       vendorDoc = await Vendor.findOne({
-        name: vendorNameHint,
+        org: req.user.org,
+        $or: [
+          { name: vendorNameHint },
+          { name: vendorNameHintFull },
+          { name: vendorNameHint?.toUpperCase() },
+          { name: vendorNameHintFull?.toUpperCase() },
+        ],
       });
     }
 
@@ -2971,11 +3009,10 @@ router.post("/create-absensi", async (req, res) => {
       });
     }
 
-    const myVendor = vendorNameHint;
     const isVendorInclude = await FlowAndPoint.findOne({
       _id: flowTemplateId,
       org: req.user.org,
-      "allowedSpecificVendorToRequest.name": myVendor,
+      allowedVendorToRequest: { $in: [vendorDoc?._id] },
     }).lean();
 
     const isUserPrivateInclude = await FlowAndPoint.findOne({

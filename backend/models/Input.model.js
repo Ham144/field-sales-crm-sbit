@@ -22,6 +22,7 @@ export const InputSchema = new mongoose.Schema({
       "textArea",
       "helper",
       "putOrder",
+      "star",
     ],
   },
   sourceData: {

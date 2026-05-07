@@ -1,9 +1,7 @@
 import React, { useState } from "react";
 import {
   History,
-  Crown,
   MapPin,
-  CheckCircle,
   Rocket,
   ArrowRight,
   Warehouse,
@@ -11,25 +9,20 @@ import {
   ShoppingBag,
   Package2,
   CheckCircle2,
-  Check,
   Search,
   Target,
   Calendar,
   Map,
   List,
-  Clock,
   User,
   AlertCircle,
   Building2,
   ChevronDown,
   X,
-  Touchpad,
   LayoutDashboard,
-  Bell,
-  MoreHorizontal,
   ChevronRight,
+  Cog,
 } from "lucide-react";
-import { APP_DESC } from "@/api/constant";
 import { useNavigate } from "react-router-dom";
 import { useUserInfo } from "@/store";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -241,6 +234,14 @@ const Home = () => {
       color: "from-red-500 to-rose-600",
       path: "/overdue/list",
       isHide: userInfo?.description.startsWith("SALES"),
+    },
+    {
+      title: "IT Management",
+      description: "Manage Configuration and format",
+      icon: <Cog className="w-5 h-5" />,
+      color: "from-blue-500 to-violet-600",
+      path: "/management/flow",
+      isHide: !userInfo?.description.includes("IT"),
     },
   ];
 

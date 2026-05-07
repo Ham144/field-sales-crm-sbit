@@ -12,6 +12,7 @@ import {
   FileUp,
   RectangleEllipsis,
   Ruler,
+  Star,
 } from "lucide-react"; // Assuming you have lucide-react for icons
 
 export default function ModalShowTips() {
@@ -102,6 +103,13 @@ export default function ModalShowTips() {
       description:
         "Gunakan tipe helper hanya untuk memberitahukan sesuatu ditengah pengisian, ini gunanya untuk helper pengisian atau anotasi pengingat bagi si pengisi",
       example: "Contoh: anotasi, pengingat, informasi tambahan",
+    },
+    {
+      name: "Star",
+      icon: <Star className="w-6 h-6 text-yellow-500" />,
+      description:
+        "Memberikan penilaian dalam bentuk bintang dari skala 1 sampai 10. Cocok untuk rating kepuasan, kualitas layanan, atau performa.",
+      example: "Contoh: Rating Kunjungan, Skor Kepuasan Pelanggan.",
     },
   ];
 

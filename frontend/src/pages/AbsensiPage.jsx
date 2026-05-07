@@ -9,7 +9,6 @@ import { toast } from "sonner";
 import CustomerApi from "@/api/CustomerApi";
 import {
   Clock,
-  Search,
   Building,
   Camera,
   MapPin,

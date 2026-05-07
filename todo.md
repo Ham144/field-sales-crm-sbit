@@ -170,3 +170,6 @@ small update 2026-01-30
 [x] add: bisa lihat address customer
 
 CSI-2026-12255 = ilang pas testing production
+[x] add: tipe star
+[x] add: opsi isClockOutRequired
+[x] fix: menu IT hilang di home dan mungkin yg lain juga (@pengelolasidebarmemu:menuItems)

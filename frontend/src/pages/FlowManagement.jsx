@@ -131,7 +131,7 @@ export default function FlowManagement() {
                         </div>
                       </td>
                       <td className="p-4 sm:p-5 text-white">
-                        {flow.allowedVendorToRequest?.length > 0 ? (
+                        {Array.isArray(flow.allowedVendorToRequest) && flow.allowedVendorToRequest.length > 0 ? (
                           flow.allowedVendorToRequest.map((vendor) => (
                             <span
                               key={vendor._id}

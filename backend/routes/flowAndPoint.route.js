@@ -21,6 +21,7 @@ router.post("/createFlow", async (req, res) => {
     mode,
     logics, //todo
     noApprovalNeeded,
+    isClockOutRequired,
   } = req.body;
 
   if (!title || !desc) {
@@ -57,7 +58,7 @@ router.post("/createFlow", async (req, res) => {
       const { _id, ...rest } = input; // buang _id
       if (input.tipe === "table") {
         const selectTipeIndex = input?.table.keysType.findIndex(
-          (key) => key === "select"
+          (key) => key === "select",
         );
 
         if (selectTipeIndex !== -1 && input.table.sourceDataList.length === 0) {
@@ -114,7 +115,7 @@ router.post("/createFlow", async (req, res) => {
 
       //cegah authorized tidak terdaftar & build snapshots
       const authorizedFound = await userService.findManyByIds(
-        statusItem?.authorized
+        statusItem?.authorized,
       );
       if (authorizedFound?.length != statusItem?.authorized.length) {
         return res.status(400).json({
@@ -188,16 +189,12 @@ router.post("/createFlow", async (req, res) => {
     ) {
       newFlowAndPoint.isAllowanceModeRequest = isAllowanceModeRequest;
 
-      if (
-        allowedVendorToRequest?.length > 1 &&
-        allowedSpecificUserToRequest?.length > 1
-      ) {
-        return res
-          .status(400)
-          .json({ error: "Terdapat kejanggalan, terdapat 2 mode bertumpukan" });
-      }
-
-      if (allowedVendorToRequest && allowedVendorToRequest.length > 0) {
+      if (mode == "vendor") {
+        if (!allowedVendorToRequest || allowedVendorToRequest.length === 0) {
+          return res.status(400).json({
+            error: "Jika Mode vendor aktiv, setidaknya pilih satu vendor",
+          });
+        }
         // Validasi bahwa semua isi adalah ObjectId valid
         const validVendor = await Vendor.find({
           _id: { $in: allowedVendorToRequest },
@@ -210,20 +207,20 @@ router.post("/createFlow", async (req, res) => {
         }
 
         newFlowAndPoint.allowedVendorToRequest = allowedVendorToRequest;
-      }
-      if (mode == "vendor" && allowedVendorToRequest?.length == 0) {
-        return res.status(400).json({
-          error: "Jika Mode vendor aktiv, setidaknya pilih satu vendor",
-        });
-      }
-
-      if (
-        allowedSpecificUserToRequest &&
-        allowedSpecificUserToRequest.length > 0
-      ) {
+        newFlowAndPoint.allowedSpecificUserToRequest = [];
+      } else if (mode == "private") {
+        if (
+          !allowedSpecificUserToRequest ||
+          allowedSpecificUserToRequest.length === 0
+        ) {
+          return res.status(400).json({
+            error:
+              "Jika Mode private aktiv, setidaknya pilih satu spesifik user",
+          });
+        }
         // Validasi & build snapshots
         const validUsers = await userService.findManyByIds(
-          allowedSpecificUserToRequest
+          allowedSpecificUserToRequest,
         );
 
         if (validUsers.length !== allowedSpecificUserToRequest.length) {
@@ -237,13 +234,15 @@ router.post("/createFlow", async (req, res) => {
           org: String(u.org),
           description: u.description,
         }));
+        newFlowAndPoint.allowedVendorToRequest = [];
+      } else {
+        newFlowAndPoint.allowedVendorToRequest = [];
+        newFlowAndPoint.allowedSpecificUserToRequest = [];
       }
-
-      if (mode == "private" && allowedSpecificUserToRequest?.length == 0) {
-        return res.status(400).json({
-          error: "Jika Mode private aktiv, setidaknya pilih satu spesifik user",
-        });
-      }
+    } else {
+      newFlowAndPoint.isAllowanceModeRequest = false;
+      newFlowAndPoint.allowedVendorToRequest = [];
+      newFlowAndPoint.allowedSpecificUserToRequest = [];
     }
 
     // Set data final
@@ -254,6 +253,7 @@ router.post("/createFlow", async (req, res) => {
     newFlowAndPoint.status = statuses;
     newFlowAndPoint.logics = logics;
     newFlowAndPoint.noApprovalNeeded = noApprovalNeeded;
+    newFlowAndPoint.isClockOutRequired = isClockOutRequired;
     const userId = req.user._id;
 
     if (!userId) return res.status(401).json({ message: "Unauthorized" });
@@ -265,7 +265,7 @@ router.post("/createFlow", async (req, res) => {
       description: req.user.description,
     };
     const existing = newFlowAndPoint.designedBy?.findIndex(
-      (d) => String(d?._id) === String(userId)
+      (d) => String(d?._id) === String(userId),
     );
     if (existing == -1) {
       newFlowAndPoint.designedBy.push(meSnapshot);
@@ -309,7 +309,7 @@ router.get("/list/forOwner", authorize, async (req, res) => {
 
     const rawList = await FlowAndPoint.find(query)
       .select(
-        "title desc isAllowanceModeRequest designedBy mode allowedVendorToRequest status"
+        "title desc isAllowanceModeRequest designedBy mode allowedVendorToRequest status",
       )
       .populate("allowedVendorToRequest", "_id name")
       .sort({ createdAt: -1 })
@@ -351,32 +351,42 @@ router.get("/list/forRequest", async (req, res) => {
 
     const rawList = await FlowAndPoint.find(query)
       .select(
-        "title desc isAllowanceModeRequest designedBy mode allowedVendorToRequest allowedSpecificUserToRequest status noApprovalNeeded"
+        "title desc isAllowanceModeRequest designedBy mode allowedVendorToRequest allowedSpecificUserToRequest status noApprovalNeeded",
       )
-      .populate("allowedVendorToRequest", "_id name")
+      .populate("allowedVendorToRequest", "_id name members")
       .sort({ createdAt: -1 })
       .lean();
 
     const flowListFiltered = rawList.filter((template) => {
       const userId = req.user?._id?.toString();
-      const vendor = req.user?.description?.split("_")[1] || "";
+      const fullDesc = req.user?.description?.toUpperCase() || "";
+      const vendorDescParts = fullDesc.split("_");
+      const vendorCandidates = [fullDesc];
+      if (vendorDescParts.length > 1) {
+        vendorCandidates.push(vendorDescParts[1]);
+      }
 
       if (template.mode === "private") {
         return (
           Array.isArray(template.allowedSpecificUserToRequest) &&
           template.allowedSpecificUserToRequest.some(
-            (u) => u?._id?.toString() === userId
+            (u) => u?._id?.toString() === userId,
           )
         );
       }
 
       if (template.mode === "vendor") {
-        const vendorName = vendor?.toString?.();
         return (
           Array.isArray(template.allowedVendorToRequest) &&
-          template.allowedVendorToRequest.some(
-            (ven) => ven?.name?.toString() === vendorName
-          )
+          template.allowedVendorToRequest.some((ven) => {
+            const matchesName = vendorCandidates.includes(
+              ven?.name?.toString().toUpperCase(),
+            );
+            const matchesMember = ven?.members?.some(
+              (m) => m?._id?.toString() === userId,
+            );
+            return matchesName || matchesMember;
+          })
         );
       }
 
@@ -486,6 +496,7 @@ router.put("/update/:id", async (req, res) => {
     mode,
     logics,
     noApprovalNeeded,
+    isClockOutRequired,
   } = req.body;
 
   // Validasi input dasar
@@ -528,24 +539,25 @@ router.put("/update/:id", async (req, res) => {
       isAllowanceModeRequest !== null &&
       isAllowanceModeRequest
     ) {
-      if (mode == "vendor" && allowedVendorToRequest.length === 0) {
-        return res.status(400).json({
-          message: "jika mode vendor aktif: setidaknya pilih satu divisi",
-        });
-      } else {
+      if (mode == "vendor") {
+        if (allowedVendorToRequest.length === 0) {
+          return res.status(400).json({
+            message: "jika mode vendor aktif: setidaknya pilih satu divisi",
+          });
+        }
         existingFlow.isAllowanceModeRequest = isAllowanceModeRequest;
         existingFlow.allowedVendorToRequest = allowedVendorToRequest;
-      }
-
-      if (mode == "private" && allowedSpecificUserToRequest.length === 0) {
-        return res.status(400).json({
-          message:
-            "jika mode private aktif: setidaknya pilih satu specific user",
-        });
-      } else {
+        existingFlow.allowedSpecificUserToRequest = [];
+      } else if (mode == "private") {
+        if (allowedSpecificUserToRequest.length === 0) {
+          return res.status(400).json({
+            message:
+              "jika mode private aktif: setidaknya pilih satu specific user",
+          });
+        }
         //get object of allowedSpecificUserToRequest
         const allowedSpecificUserToRequestObj = await userService.findManyByIds(
-          allowedSpecificUserToRequest
+          allowedSpecificUserToRequest,
         );
         if (
           allowedSpecificUserToRequestObj.length !==
@@ -564,12 +576,20 @@ router.put("/update/:id", async (req, res) => {
           }));
         existingFlow.isAllowanceModeRequest = isAllowanceModeRequest;
         existingFlow.allowedVendorToRequest = [];
+      } else {
+        existingFlow.isAllowanceModeRequest = false;
+        existingFlow.allowedVendorToRequest = [];
+        existingFlow.allowedSpecificUserToRequest = [];
       }
+    } else {
+      existingFlow.isAllowanceModeRequest = false;
+      existingFlow.allowedVendorToRequest = [];
+      existingFlow.allowedSpecificUserToRequest = [];
     }
 
     // Validasi: user saat ini adalah salah satu desainer
     const youAreTheDesigner = existingFlow.designedBy.find(
-      (d) => String(d?._id) === String(req.user._id)
+      (d) => String(d?._id) === String(req.user._id),
     );
     // Buang _id hanya kalau _id memang tidak valid (misal berasal dari frontend bodoh)
     const sanitizedInputs = [];
@@ -579,7 +599,7 @@ router.put("/update/:id", async (req, res) => {
 
       if (input.tipe === "table") {
         const selectTipeIndex = input?.table.keysType.findIndex(
-          (key) => key === "select"
+          (key) => key === "select",
         );
 
         if (selectTipeIndex !== -1 && input.table.sourceDataList.length === 0) {
@@ -599,7 +619,7 @@ router.put("/update/:id", async (req, res) => {
             ...restInput,
             updatedAt: new Date(),
           },
-          { new: true }
+          { new: true },
         );
         sanitizedInputs.push(_id); // langsung pakai
       } else {
@@ -638,7 +658,7 @@ router.put("/update/:id", async (req, res) => {
 
         if (requirement.tipe === "table") {
           const selectTipeIndex = requirement?.table.keysType.findIndex(
-            (key) => key === "select"
+            (key) => key === "select",
           );
 
           if (
@@ -661,7 +681,7 @@ router.put("/update/:id", async (req, res) => {
               ...restReq,
               updatedAt: new Date(),
             },
-            { new: true }
+            { new: true },
           );
           requirementIds.push(_id);
         } else {
@@ -691,6 +711,7 @@ router.put("/update/:id", async (req, res) => {
     existingFlow.status = updatedStatuses;
     existingFlow.logics = logics;
     existingFlow.noApprovalNeeded = noApprovalNeeded;
+    existingFlow.isClockOutRequired = isClockOutRequired;
 
     // Tambahkan desainer baru jika belum ada
     if (!youAreTheDesigner) {
@@ -793,7 +814,7 @@ router.post("/clone-from-other-org/:id", async (req, res) => {
   try {
     const existingFlow = await FlowAndPoint.findOne({ _id: id })
       .select(
-        "title desc isAllowanceModeRequest allowedVendorToRequest mode designedBy request status org"
+        "title desc isAllowanceModeRequest allowedVendorToRequest mode designedBy request status org",
       )
       .populate({
         path: "status.requirements",
@@ -827,7 +848,7 @@ router.post("/clone-from-other-org/:id", async (req, res) => {
           org: req.user.org,
         });
         return newInput._id;
-      })
+      }),
     );
 
     const statuses = await Promise.all(
@@ -850,7 +871,7 @@ router.post("/clone-from-other-org/:id", async (req, res) => {
               org: req.user.org,
             });
             return newRequirement._id;
-          })
+          }),
         );
 
         return {
@@ -860,7 +881,7 @@ router.post("/clone-from-other-org/:id", async (req, res) => {
           authorized: [], // kosongkan saat cloning
           requirements: requirementsIds,
         };
-      })
+      }),
     );
 
     await FlowAndPoint.create({

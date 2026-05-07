@@ -1,5 +1,5 @@
 import React, { useRef, useState, useEffect } from "react";
-import { Camera, X, RefreshCw, AlertCircle } from "lucide-react";
+import { Camera, X, AlertCircle } from "lucide-react";
 
 const CameraModal = ({ isOpen, onClose, onCapture }) => {
   const videoRef = useRef(null);
@@ -37,7 +37,7 @@ const CameraModal = ({ isOpen, onClose, onCapture }) => {
       }
     } catch (err) {
       setError(
-        "Gagal mengakses kamera. Pastikan Anda memberikan izin kamera dan menggunakan HTTPS."
+        "Gagal mengakses kamera. Pastikan Anda memberikan izin kamera dan menggunakan HTTPS.",
       );
       console.error(err);
     }
@@ -56,19 +56,19 @@ const CameraModal = ({ isOpen, onClose, onCapture }) => {
 
     const video = videoRef.current;
     const canvas = document.createElement("canvas");
-    
+
     // Set canvas dimensions to match video stream
     canvas.width = video.videoWidth;
     canvas.height = video.videoHeight;
-    
+
     const ctx = canvas.getContext("2d");
-    
+
     // Flip horizontal if using front camera for a more natural selfie look
     ctx.translate(canvas.width, 0);
     ctx.scale(-1, 1);
-    
+
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-    
+
     canvas.toBlob(
       (blob) => {
         if (blob) {
@@ -80,7 +80,7 @@ const CameraModal = ({ isOpen, onClose, onCapture }) => {
         }
       },
       "image/jpeg",
-      0.85
+      0.85,
     );
   };
 
@@ -133,7 +133,9 @@ const CameraModal = ({ isOpen, onClose, onCapture }) => {
                 <div className="absolute inset-0 flex items-center justify-center bg-neutral-900">
                   <div className="flex flex-col items-center gap-3">
                     <span className="loading loading-spinner loading-lg text-blue-500"></span>
-                    <p className="text-white/70 text-sm">Menyiapkan kamera...</p>
+                    <p className="text-white/70 text-sm">
+                      Menyiapkan kamera...
+                    </p>
                   </div>
                 </div>
               )}
@@ -143,25 +145,35 @@ const CameraModal = ({ isOpen, onClose, onCapture }) => {
                   <div className="w-[70%] h-[60%] border-2 border-white/30 rounded-[100px] border-dashed shadow-[0_0_0_9999px_rgba(0,0,0,0.4)]"></div>
                 </div>
               )}
+
+              {/* Shutter Button Overlay */}
+              {isReady && (
+                <div className="absolute bottom-8 left-0 right-0 flex flex-col items-center z-10">
+                  <button
+                    onClick={capturePhoto}
+                    className="group relative flex items-center justify-center"
+                  >
+                    {/* Outer Ring */}
+                    <div className="absolute -inset-3 rounded-full border-4 border-white/30 animate-pulse"></div>
+                    {/* Capture Button */}
+                    <div className="w-20 h-20 rounded-full bg-white shadow-2xl flex items-center justify-center active:scale-90 transition-all duration-200">
+                      <div className="w-16 h-16 rounded-full border-2 border-gray-200 flex items-center justify-center">
+                        <Camera size={32} className="text-gray-800" />
+                      </div>
+                    </div>
+                  </button>
+                </div>
+              )}
             </>
           )}
         </div>
 
-        {/* Footer Actions */}
-        <div className="p-8 flex flex-col items-center bg-gray-50">
-          <button
-            onClick={capturePhoto}
-            disabled={!isReady}
-            className="group relative flex items-center justify-center"
-          >
-            {/* Outer Ring */}
-            <div className="absolute -inset-2 rounded-full border-2 border-blue-200 animate-pulse group-hover:border-blue-400 transition-colors"></div>
-            {/* Capture Button */}
-            <div className="w-20 h-20 rounded-full bg-blue-600 border-4 border-white shadow-xl flex items-center justify-center active:scale-90 transition-all duration-200 disabled:opacity-50 disabled:grayscale">
-              <Camera size={36} className="text-white" />
-            </div>
-          </button>
-          <p className="mt-4 text-xs text-gray-500 font-medium">
+        {/* Footer Info */}
+        <div className="p-6 flex flex-col items-center bg-gray-900 text-white">
+          <p className="text-xs font-bold uppercase tracking-widest opacity-60">
+            Selfie Capture
+          </p>
+          <p className="mt-2 text-[10px] opacity-40">
             Posisikan wajah Anda di dalam area kotak
           </p>
         </div>

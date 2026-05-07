@@ -61,6 +61,7 @@ export const tipeInputs = [
   "textArea",
   "helper",
   "putOrder",
+  "star",
 ];
 
 export const bulan = [

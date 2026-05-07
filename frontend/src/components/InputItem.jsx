@@ -27,6 +27,7 @@ import {
   ListPlus,
   AlertCircle,
   Eye,
+  Star,
 } from "lucide-react"; // Impor ikon dari Lucide React
 import ModalCreateSourceData from "./ModalCreateSourceData";
 import LogicModal from "./LogicModal";
@@ -99,6 +100,8 @@ function InputItem({
         return <CheckSquare size={18} />;
       case "put order":
         return <ShoppingCart size={18} />;
+      case "star":
+        return <Star size={18} />;
       default:
         return <FileText size={18} />;
     }

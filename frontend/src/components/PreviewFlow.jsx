@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import FileApi from "@/api/fileApi";
 import PutOrderInput from "./PutOrderInput";
+import StarInput from "./StarInput";
 
 export const renderHelpText = (input) => (
   <div className="mb-1 flex items-center gap-2">
@@ -491,6 +492,17 @@ export default function PreviewFlow({
             statusIndex={statusIndex}
             setBaseProps={setBaseProps}
             isForRequest={isForRequest}
+          />
+        );
+      case "star":
+        return (
+          <StarInput
+            key={input._id}
+            input={input}
+            inputRefs={inputRefs}
+            baseProps={baseProps}
+            statusIndex={statusIndex}
+            isRequirementInput={isRequirementInput}
           />
         );
 

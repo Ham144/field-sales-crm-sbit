@@ -92,21 +92,28 @@ export default function RequestStartCreatePage() {
       }
 
       //masukkan data clockout terbaru ke clouckout
-      clockOutData.coordsClockOut = {
-        type: "Point",
-        coordinates: [userPos[1], userPos[0]], // [lat, lng] -> [lng, lat] untuk GeoJSON
+      const finalClockOutData = {
+        ...clockOutData,
+        coordsClockOut: {
+          type: "Point",
+          coordinates: [userPos[1], userPos[0]], // [lat, lng] -> [lng, lat] untuk GeoJSON
+        },
+        faceClockOut:
+          uploadRes?.url ||
+          (typeof clockOutData.faceClockOut === "string"
+            ? clockOutData.faceClockOut
+            : ""),
+        isInside: isInside,
+        timeClockOut: new Date().toISOString(),
       };
-      clockOutData.faceClockOut = uploadRes?.url || clockOutData.faceClockOut;
-      clockOutData.isInside = isInside;
-      clockOutData.timeClockOut = new Date().toISOString();
 
       const res = await flowInstanceApi.editRequestFlowInstance({
         instanceId,
         instanceTitle,
         overallStatus,
         requestData,
-        clockOutData,
-        faceClockIn: url,
+        clockOutData: finalClockOutData,
+        faceClockIn: url || "",
         forceFinished,
       });
       return res;
@@ -259,15 +266,19 @@ export default function RequestStartCreatePage() {
             isForRequest={true}
             key={"request-form"}
           />
-          <div className="divider divide-white bg-white text-primary rounded-sm p-4 font-bold">
-            Clock-out (Tidak Wajib Diisi)
-          </div>
+          {flowData?.data?.isClockOutRequired !== false && (
+            <>
+              <div className="divider divide-white bg-white text-primary rounded-sm p-4 font-bold">
+                Clock-out (Wajib Diisi)
+              </div>
 
-          <ClockOut
-            selectedCustomer={flowInstanceData?.data?.customer}
-            setClockOutData={setClockOutData}
-            clockOutData={clockOutData}
-          />
+              <ClockOut
+                selectedCustomer={flowInstanceData?.data?.customer}
+                setClockOutData={setClockOutData}
+                clockOutData={clockOutData}
+              />
+            </>
+          )}
         </div>
       </div>
     </div>

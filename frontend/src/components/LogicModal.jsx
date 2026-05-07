@@ -231,7 +231,7 @@ export default function LogicModal({
             <label className="label">
               <span className="label-text font-medium">Nilai Pembanding</span>
             </label>
-            {["text", "number", "textArea", "checkbox", "table"].includes(
+            {["text", "number", "textArea", "checkbox", "table", "star"].includes(
               input.tipe
             ) && (
               <input
