@@ -211,7 +211,7 @@ const AbsensiPage = () => {
               toast.loading("Memproses QR code...", { id: "qr-processing" });
               const res = await CustomerApi.scanQr(code);
               toast.dismiss("qr-processing");
-
+              
               if (res?.data?._id) {
                 setSelectedCustomer(res.data);
                 setSearchKey("");

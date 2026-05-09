@@ -72,7 +72,8 @@ router.post("/request/new", async (req, res) => {
     const userId = req.user._id;
     const fullDesc = req.user?.description?.toUpperCase() || "";
     const vendorDescParts = fullDesc.split("_");
-    const vendorNameHint = vendorDescParts.length > 1 ? vendorDescParts[1] : fullDesc;
+    const vendorNameHint =
+      vendorDescParts.length > 1 ? vendorDescParts[1] : fullDesc;
     const vendorNameHintFull = fullDesc;
     // build requestedBy snapshot from token or service
     const requestedBySnapshot = req?.user?.username
@@ -259,21 +260,13 @@ router.put("/edit/:instanceId", async (req, res) => {
       forceFinished,
     } = req.body;
 
-    // Validasi: jika ada clockOutData tapi faceClockOut kosong
-    if (clockOutData && !clockOutData.faceClockOut) {
-      return res.status(400).json({
-        message:
-          "Foto wajah Clock Out tidak ditemukan, silahkan ambil foto wajah saat clock out",
-      });
-    }
-
     // Validasi instanceId
     if (!instanceId) {
       return res.status(400).json({
         message: "Instance ID diperlukan",
       });
     }
-
+    
     // Validasi format ObjectId
     if (!mongoose.isValidObjectId(instanceId)) {
       return res.status(400).json({
@@ -2908,7 +2901,8 @@ router.post("/create-absensi", async (req, res) => {
 
     const fullDesc = req.user?.description?.toUpperCase() || "";
     const vendorDescParts = fullDesc.split("_");
-    const vendorNameHint = vendorDescParts.length > 1 ? vendorDescParts[1] : fullDesc;
+    const vendorNameHint =
+      vendorDescParts.length > 1 ? vendorDescParts[1] : fullDesc;
     const vendorNameHintFull = fullDesc;
 
     let vendorDoc = await Vendor.findOne({

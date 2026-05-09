@@ -59,8 +59,8 @@ export default function SelectInput({
     <>
       {tipe === "external" &&
         (requestData?.[input._id] ? (
-          <div className="flex items-center justify-between bg-gray-100 p-3 rounded-lg  shadow-sm border border-gray-200">
-            <p className="text-sm font-medium text-gray-700 truncate">
+          <div className="flex items-center justify-between bg-gray-100 py-2.5 px-4 rounded-lg shadow-sm border border-gray-200 min-h-[3rem]">
+            <p className="text-sm font-medium text-gray-700 truncate leading-relaxed">
               {requestData[input._id]}
             </p>
             <button
@@ -122,10 +122,10 @@ export default function SelectInput({
       {tipe === "internal" && (
         <select
           {...baseProps}
-          className={`p-4 rounded-md  w-full ${
+          className={`select select-bordered w-full h-auto min-h-[3rem] py-2 px-4 rounded-md ${
             baseProps.disabled
-              ? "bg-white font-bold text-black"
-              : "input input-bordered"
+              ? "bg-gray-100 font-bold text-black opacity-100 cursor-default"
+              : ""
           }`}
           style={disabledStyle}
           value={

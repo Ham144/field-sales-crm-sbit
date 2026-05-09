@@ -4,7 +4,7 @@ const vendorAutoCreate = async (userInfo) => {
   if (!userInfo) return true;
   const vendorUpperCase = userInfo?.description?.split("_")[1]
     ? userInfo?.description?.split("_")[1].toUpperCase()
-    : userInfo?.description;
+    : userInfo?.description?.toUpperCase();
 
   if (!vendorUpperCase) {
     console.log("Vendor name tidak ditemukan di description");
