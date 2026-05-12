@@ -25,9 +25,9 @@ export const getFileUrl = (path) => {
   // Pastikan path diawali dengan satu slash
   const cleanPath = path.startsWith("/") ? path : `/${path}`;
 
-  // Jika kita berada di domain s-bit2, arahkan ke backend s-bit
+  // Jika kita berada di domain s-bit2, arahkan ke backend s-bit (via proxy s-bit2)
   if (window?.location?.hostname === "s-bit2.muara.co.id") {
-    return `http://s-bit.muara.co.id${cleanPath}`;
+    return `https://s-bit2.muara.co.id${cleanPath}`;
   }
 
   // Selain itu, gunakan path absolut (root-relative)

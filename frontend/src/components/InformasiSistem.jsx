@@ -22,7 +22,6 @@ const InformasiSistem = ({ flowInstanceData }) => {
           {/* Basic Info */}
           <p className="font-medium">Requested By:</p>
           <p>{flowInstanceData?.data?.requestedBy?.username || "-"}</p>
-
           <p className="font-medium">Customer:</p>
           <p>
             {flowInstanceData?.data?.customer?.Name || "-"}{" "}
