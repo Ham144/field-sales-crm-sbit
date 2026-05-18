@@ -14,7 +14,7 @@ export const loginApp = async (body) => {
 export const register = async (body) => {
   const response = await axiosInstance.post(
     "/so/api/auth/multi-tenant/register",
-    body
+    body,
   );
   return response?.data;
 };
@@ -38,10 +38,18 @@ export const getUserInfo = async () => {
 };
 
 //ini banyak yang gunain hati hati, edit update user saja
-
 export const getAllAccount = async (searchKey) => {
+  const params = {};
+  if (typeof searchKey === "object" && searchKey !== null) {
+    Object.keys(searchKey).forEach((key) => {
+      params[`searchKey[${key}]`] = searchKey[key];
+    });
+  } else {
+    params.searchKey = searchKey;
+  }
+
   const response = await axiosInstance.get(`/so/api/auth/getAllAccount`, {
-    params: { searchKey },
+    params,
   });
   return response.data;
 };
@@ -65,7 +73,7 @@ export const updateUser = async (body) => {
 export const updateMyProfile = async (body) => {
   const response = await axiosInstance.put(
     `/so/api/auth/update/my-profile`,
-    body
+    body,
   );
   return response.data;
 };
@@ -92,7 +100,7 @@ export const resetPassword = async (body) => {
 
 export const deleteAppUser = async (id) => {
   const response = await axiosInstance.delete(
-    `/so/api/auth/deleteAppUser/${id}`
+    `/so/api/auth/deleteAppUser/${id}`,
   );
   return response.data;
 };
@@ -100,7 +108,7 @@ export const deleteAppUser = async (id) => {
 export const verifyOTPwhatsapp = async (body) => {
   const response = await axiosInstance.post(
     `/so/api/auth/verify/whatsapp`,
-    body
+    body,
   );
   return response.data;
 };
@@ -108,7 +116,7 @@ export const verifyOTPwhatsapp = async (body) => {
 export const resendOtpWhatsapp = async (body) => {
   const response = await axiosInstance.post(
     "/so/api/auth/resendOtpWhatsapp",
-    body
+    body,
   );
   return response.data;
 };
@@ -147,7 +155,7 @@ export const completeWhatsappOTPLogin = async ({ otp, pendingToken }) => {
     {
       otp,
       pendingToken,
-    }
+    },
   );
   return response; // ✅ Return full response object, not just response.data
 };

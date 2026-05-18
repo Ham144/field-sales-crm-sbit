@@ -47,6 +47,7 @@ import IndividuTargetPage from "./pages/IndividuTargetPage";
 import MyCustomerManagePage from "./pages/MyCustomerManagePage";
 import VendorManagement from "./pages/VendorManagement";
 import BookVisitPage from "./pages/BookVisitPage";
+import CronSchedulePage from "./pages/CronSchedulePage";
 // import RegisterPage from "./pages/RegisterPage";
 
 const router = createBrowserRouter(
@@ -138,6 +139,10 @@ const router = createBrowserRouter(
         <Route
           path="/management/LibraryManagement"
           element={<LibraryManagement />}
+        />
+        <Route
+          path="/management/cron-schedule"
+          element={<CronSchedulePage />}
         />
       </Route>
       <Route index={true} path="/login" element={<Login />} />

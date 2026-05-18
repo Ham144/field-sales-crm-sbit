@@ -4,7 +4,6 @@ import { useResponseCollector } from "@/store";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useParams } from "react-router";
-import { Save, Trash, ChevronUp, ChevronDown } from "lucide-react";
 import InformasiSistem from "@/components/InformasiSistem";
 
 export default function OnlyPreview() {
@@ -39,7 +38,7 @@ export default function OnlyPreview() {
         flowInstanceData.data.statuses.map((status, index) => ({
           ...status,
           ...flowInstanceData?.data.flowTemplate?.status[index],
-        }))
+        })),
       );
       setCurrentStatusIndex(flowInstanceData.data.currentStatusIndex);
     }

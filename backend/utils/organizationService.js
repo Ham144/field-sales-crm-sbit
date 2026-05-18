@@ -69,4 +69,12 @@ export const organizationService = {
       throw error.response?.data || error;
     }
   },
+  async updateConfig(id, body) {
+    try {
+      const res = await client.put(`/updateConfig/${id}`, body);
+      return res.data;
+    } catch (err) {
+      throw err.response?.data || err;
+    }
+  },
 };

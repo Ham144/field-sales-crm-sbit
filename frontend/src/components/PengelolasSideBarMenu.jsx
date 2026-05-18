@@ -14,6 +14,7 @@ import {
   Settings2Icon,
   Handshake,
   Warehouse,
+  CalendarClock,
 } from "lucide-react";
 import { useUserInfo } from "@/store";
 import { IconBrandWhatsappFilled } from "@tabler/icons-react";
@@ -55,6 +56,11 @@ export default function PengelolaSideBarMenu({ children }) {
       name: "developer.integration",
       path: "/developer.integration",
       icon: Link2Icon,
+    },
+    {
+      name: "Cron Auto-Kirim",
+      path: "/management/cron-schedule",
+      icon: CalendarClock,
     },
   ];
 

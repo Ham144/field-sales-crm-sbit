@@ -10,11 +10,9 @@ import {
 import Koordinat from "./Koordinat";
 import CameraModal from "./CameraModal";
 
-
 const ClockOut = ({ selectedCustomer, setClockOutData, clockOutData }) => {
   const [refreshLocation, setRefreshLocation] = useState(false);
   const [isCameraOpen, setIsCameraOpen] = useState(false);
-
 
   const handleRefreshLocation = () => {
     setRefreshLocation((prev) => !prev);
@@ -29,7 +27,6 @@ const ClockOut = ({ selectedCustomer, setClockOutData, clockOutData }) => {
     }
   };
 
-
   return (
     <>
       {/* Photo Capture */}
@@ -42,7 +39,7 @@ const ClockOut = ({ selectedCustomer, setClockOutData, clockOutData }) => {
             <h2 className="text-xl font-semibold text-gray-800">Foto Wajah</h2>
           </div>
 
-          <button 
+          <button
             onClick={() => setIsCameraOpen(true)}
             className="btn btn-primary btn-lg w-full gap-2 h-14 text-lg font-semibold"
           >
@@ -52,12 +49,11 @@ const ClockOut = ({ selectedCustomer, setClockOutData, clockOutData }) => {
               : "Ambil Foto Wajah"}
           </button>
 
-          <CameraModal 
+          <CameraModal
             isOpen={isCameraOpen}
             onClose={() => setIsCameraOpen(false)}
             onCapture={handlePhotoCapture}
           />
-
 
           {clockOutData.faceClockOut && (
             <div className="mt-4 p-3 bg-green-50 border border-green-200 rounded-lg">

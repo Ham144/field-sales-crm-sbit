@@ -21,6 +21,8 @@ import IndividuTargetRoutes from "./routes/individuTarget.route.js";
 import myCustomerRoutes from "./routes/myCustomer.route.js";
 import vendorRoutes from "./routes/vendor.route.js";
 import customerVisitBookRoutes from "./routes/customerVisitBook.route.js";
+import cronScheduleRoutes, { initializeCronSchedules } from "./routes/cronSchedule.route.js";
+import configRoutes from "./routes/config.route.js";
 
 //initilize /uploads dir because its needed
 const uploadPath = path.join(process.cwd(), "uploads");
@@ -48,7 +50,10 @@ app.use(
 );
 
 //database
-connectDB();
+connectDB().then(() => {
+  // Initialize cron schedules setelah DB siap
+  initializeCronSchedules();
+});
 
 //public seutuhnya || kalau sebagian, tambah ke noAuthOriginalUrl js
 app.get("/", async (req, res) => {
@@ -71,6 +76,8 @@ app.use("/api/applicationSettings", authenticate, applicationSetttingsRoutes);
 app.use("/api/individu-target", authenticate, IndividuTargetRoutes);
 app.use("/api/my-customer", authenticate, myCustomerRoutes);
 app.use("/api/customer-book", authenticate, customerVisitBookRoutes);
+app.use("/api/cron-schedule", authenticate, cronScheduleRoutes);
+app.use("/api/config", authenticate, configRoutes);
 
 // Izinkan CORS untuk static uploads (jika frontend beda origin/port)
 app.use("/uploads", (req, res, next) => {
