@@ -1282,7 +1282,7 @@ router.post("/submitStatusFulfillment/:instanceId", async (req, res) => {
             }
           } else {
             return res.status(400).json({
-              message: "SO Gagal dibuat",
+              message: "SO Gagal dikirim",
             });
           }
         } else {

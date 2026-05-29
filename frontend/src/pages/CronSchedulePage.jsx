@@ -886,9 +886,10 @@ export default function CronSchedulePage() {
             <Info size={18} className="text-blue-500 shrink-0 mt-0.5" />
             <div className="text-blue-700">
               <strong>Cara kerja:</strong> Setiap jadwal akan otomatis generate
-              file Excel dari flow template yang dipilih, mengambil data{" "}
-              <strong>7 hari terakhir</strong>, lalu dikirim via email SMTP ke
-              semua penerima. Format file sama persis dengan{" "}
+              file Excel dari flow template yang dipilih, mengambil data sejak{" "}
+              <strong>cron terakhir</strong> (maks. interval jadwal, mis. 7
+              hari untuk jadwal mingguan), lalu dikirim via email SMTP ke semua
+              penerima. Format file sama persis dengan{" "}
               <em>Download Detail (Table Column)</em>.
             </div>
           </div>

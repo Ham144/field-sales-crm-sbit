@@ -21,7 +21,9 @@ import IndividuTargetRoutes from "./routes/individuTarget.route.js";
 import myCustomerRoutes from "./routes/myCustomer.route.js";
 import vendorRoutes from "./routes/vendor.route.js";
 import customerVisitBookRoutes from "./routes/customerVisitBook.route.js";
-import cronScheduleRoutes, { initializeCronSchedules } from "./routes/cronSchedule.route.js";
+import cronScheduleRoutes, {
+  initializeCronSchedules,
+} from "./routes/cronSchedule.route.js";
 import configRoutes from "./routes/config.route.js";
 
 //initilize /uploads dir because its needed
@@ -46,7 +48,7 @@ app.use(
   cors({
     origin: corsOrigin,
     credentials: true,
-  })
+  }),
 );
 
 //database
@@ -95,10 +97,10 @@ app.use(
       // Optional: kalau gambar di-embed dari origin lain
       res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
     },
-  })
+  }),
 );
 
 const port = process.env.PORT;
 app.listen(port, "0.0.0.0", () =>
-  console.log(`Server Berjalan di port ${port} pada semua interface`)
+  console.log(`Server Berjalan di port ${port} pada semua interface`),
 );

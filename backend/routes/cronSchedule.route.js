@@ -358,7 +358,7 @@ router.delete("/:id", async (req, res) => {
   }
 });
 
-// POST trigger manual (kirim sekarang, data 7 hari terakhir)
+// POST trigger manual (kirim sekarang, data sejak cron terakhir / interval cron)
 router.post("/:id/trigger", async (req, res) => {
   try {
     const schedule = await CronSchedule.findOne({
@@ -383,22 +383,70 @@ router.post("/:id/trigger", async (req, res) => {
 
 // ─── Core execution logic ─────────────────────────────────────────────────────
 
+/** Estimasi interval cron (hari) untuk batas atas rentang data laporan. */
+function getLookbackDaysFromCron(cronExpression) {
+  const parts = (cronExpression || "").trim().split(/\s+/);
+  if (parts.length < 5) return 7;
+
+  const [, , dom, month, dow] = parts;
+
+  if (dom !== "*" && dom !== "?" && (month === "*" || month === "?")) {
+    return 31;
+  }
+
+  if (dow !== "*" && dow !== "?") {
+    return 7;
+  }
+
+  if (dom === "*" && (dow === "*" || dow === "?")) {
+    return 1;
+  }
+
+  return 7;
+}
+
+/**
+ * Rentang data laporan: sejak lastRunAt (cron terakhir), dibatasi maksimal
+ * lookbackDays ke belakang — bukan seluruh data dari awal.
+ */
+function getReportDateRange(schedule) {
+  const lookbackDays = getLookbackDaysFromCron(schedule.cronExpression);
+  const now = new Date();
+  const endDate = new Date(now);
+  endDate.setHours(23, 59, 59, 999);
+
+  const maxStartDate = new Date(endDate);
+  maxStartDate.setDate(maxStartDate.getDate() - lookbackDays);
+  maxStartDate.setHours(0, 0, 0, 0);
+
+  let startDate;
+  if (schedule.lastRunAt) {
+    startDate = new Date(schedule.lastRunAt);
+    startDate.setHours(0, 0, 0, 0);
+    if (startDate < maxStartDate) {
+      startDate = maxStartDate;
+    }
+  } else {
+    startDate = maxStartDate;
+  }
+
+  if (startDate > endDate) {
+    startDate = maxStartDate;
+  }
+
+  return { startDate, endDate, lookbackDays };
+}
+
 /**
  * Jalankan satu CronSchedule: generate Excel per flow template, kirim email ke semua recipient.
- * Rentang data: 7 hari terakhir (Senin 00:00 s/d Minggu 23:59).
+ * Rentang data: sejak cron terakhir (lastRunAt), maksimal interval cron ke belakang.
  */
 export async function executeSchedule(schedule) {
   try {
     const org = await organizationService.findById(schedule.org);
     if (!org) throw new Error(`Organization ${schedule.org} tidak ditemukan`);
 
-    // Rentang waktu: 7 hari terakhir
-    const now = new Date();
-    const endDate = new Date(now);
-    endDate.setHours(23, 59, 59, 999);
-    const startDate = new Date(now);
-    startDate.setDate(startDate.getDate() - 7);
-    startDate.setHours(0, 0, 0, 0);
+    const { startDate, endDate, lookbackDays } = getReportDateRange(schedule);
 
     const weekLabel = `${startDate.toLocaleDateString("id-ID")}_${endDate.toLocaleDateString("id-ID")}`;
 
@@ -438,7 +486,7 @@ export async function executeSchedule(schedule) {
       // Update status tetap (tidak ada data)
       await CronSchedule.findByIdAndUpdate(schedule._id, {
         lastRunAt: new Date(),
-        lastErrorMessage: "Tidak ada data untuk minggu ini",
+        lastErrorMessage: `Tidak ada data untuk ${lookbackDays} hari terakhir`,
       });
       return { success: true, recipientCount: 0, note: "Tidak ada data" };
     }
@@ -451,7 +499,7 @@ export async function executeSchedule(schedule) {
         <h2>📊 Laporan Mingguan</h2>
         <p>Halo,</p>
         <p>Berikut ini adalah laporan mingguan untuk jadwal <strong>${schedule.name}</strong>.</p>
-        <p>Rentang data: <strong>${startDate.toLocaleDateString("id-ID")}</strong> s/d <strong>${endDate.toLocaleDateString("id-ID")}</strong></p>
+        <p>Rentang data: <strong>${startDate.toLocaleDateString("id-ID")}</strong> s/d <strong>${endDate.toLocaleDateString("id-ID")}</strong> (maks. ${lookbackDays} hari sejak cron terakhir)</p>
         <p>File terlampir:</p>
         <ul>${attachments.map((a) => `<li>${a.filename}</li>`).join("")}</ul>
         <p>Terima kasih.</p>

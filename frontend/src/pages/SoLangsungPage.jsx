@@ -147,14 +147,14 @@ const SoLangsungPage = () => {
     if (e.key === "ArrowDown") {
       e.preventDefault();
       setActiveCustomerOptionIdx((prev) =>
-        prev < customerList.data.length - 1 ? prev + 1 : 0
+        prev < customerList.data.length - 1 ? prev + 1 : 0,
       );
     }
 
     if (e.key === "ArrowUp") {
       e.preventDefault();
       setActiveCustomerOptionIdx((prev) =>
-        prev > 0 ? prev - 1 : customerList.data.length - 1
+        prev > 0 ? prev - 1 : customerList.data.length - 1,
       );
     }
 
@@ -213,8 +213,7 @@ const SoLangsungPage = () => {
       toast.success("SO berhasil dibuat");
       navigate("/so-terkirim?isPending=true");
     },
-    onError: (err) =>
-      toast.error(err?.response?.data?.message || "SO gagal dibuat"),
+    onError: (err) => toast.error(JSON.stringify(err?.response?.data?.message)),
   });
 
   const addProduct = (prod) => {
@@ -225,7 +224,7 @@ const SoLangsungPage = () => {
           //jika anda tambahi quantity nya
           ...prev,
           products: prev.products?.map((p) =>
-            p.No === prod.No ? { ...p, qty: p.qty + 1 } : p
+            p.No === prod.No ? { ...p, qty: p.qty + 1 } : p,
           ),
         };
 
@@ -244,7 +243,7 @@ const SoLangsungPage = () => {
           acc[key.toUpperCase()] = value;
           return acc;
         },
-        {}
+        {},
       );
 
       let matchedPrice = normalizedProduct[targetKey];
@@ -281,7 +280,7 @@ const SoLangsungPage = () => {
     setSalesOrder((prev) => ({
       ...prev,
       products: (prev.products || []).map((p) =>
-        p.No === sku ? { ...p, qty: Math.max(1, p.qty + delta) } : p
+        p.No === sku ? { ...p, qty: Math.max(1, p.qty + delta) } : p,
       ),
     }));
 
@@ -293,7 +292,7 @@ const SoLangsungPage = () => {
     setSalesOrder((prev) => ({
       ...prev,
       products: (prev.products || []).map((p) =>
-        p.No === productNo ? { ...p, qty: newQty } : p
+        p.No === productNo ? { ...p, qty: newQty } : p,
       ),
     }));
 
@@ -408,7 +407,7 @@ const SoLangsungPage = () => {
                     {typeof salesOrder.customer.Balance === "string"
                       ? salesOrder.customer.Balance
                       : `Rp ${new Intl.NumberFormat("id-ID").format(
-                          parseInt(salesOrder.customer.Balance || "0")
+                          parseInt(salesOrder.customer.Balance || "0"),
                         )}`}
                   </p>
                 </div>
@@ -418,7 +417,7 @@ const SoLangsungPage = () => {
                     {typeof salesOrder.customer.Balance_Due === "string"
                       ? salesOrder.customer.Balance_Due
                       : `Rp ${new Intl.NumberFormat("id-ID").format(
-                          parseInt(salesOrder.customer.Balance_Due || "0")
+                          parseInt(salesOrder.customer.Balance_Due || "0"),
                         )}`}
                   </p>
                 </div>
@@ -428,7 +427,7 @@ const SoLangsungPage = () => {
                     {typeof salesOrder.customer.Credit_Limit_LCY === "string"
                       ? salesOrder.customer.Credit_Limit_LCY
                       : `Rp ${new Intl.NumberFormat("id-ID").format(
-                          parseInt(salesOrder.customer.Credit_Limit_LCY || "0")
+                          parseInt(salesOrder.customer.Credit_Limit_LCY || "0"),
                         )}`}
                   </p>
                 </div>
@@ -460,7 +459,7 @@ const SoLangsungPage = () => {
                 <tbody className="divide-y divide-indigo-100">
                   {pembayaranTertunda.map((item, i) => {
                     const formattedDate = new Date(
-                      item.Due_Date
+                      item.Due_Date,
                     ).toLocaleDateString("id-ID", {
                       day: "2-digit",
                       month: "2-digit",
@@ -474,7 +473,7 @@ const SoLangsungPage = () => {
                         <td className="p-3">{item?.AR}</td>
                         <td className="p-3 text-right font-semibold text-red-500">
                           {new Intl.NumberFormat("id-ID").format(
-                            parseInt(item.Remaining_Amount)
+                            parseInt(item.Remaining_Amount),
                           )}
                         </td>
                       </tr>

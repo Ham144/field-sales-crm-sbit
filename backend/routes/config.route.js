@@ -23,10 +23,9 @@ router.put("/all", authenticate, async (req, res) => {
     const result = await organizationService.updateConfig(req.user.org, req.body);
     return res.json({ message: "Konfigurasi berhasil diperbarui", data: result });
   } catch (err) {
-    console.error("Update config error:", err);
-    return res.status(500).json({ 
-      message: err.message || "Gagal memperbarui konfigurasi",
-      error: err 
+    console.error("Update config error:", err?.message || err);
+    return res.status(500).json({
+      message: err?.message || "Gagal memperbarui konfigurasi",
     });
   }
 });

@@ -4,7 +4,7 @@ const SalesOrderApi = {
   requestSalesOrder: async (body) => {
     const response = await axiosInstance.post(
       `/so/api/v1/salesOrder/new`,
-      body
+      body,
     );
     return response;
   },
@@ -23,19 +23,19 @@ const SalesOrderApi = {
   createTempSO: async (body) => {
     const response = await axiosInstance.put(
       `/so/api/v1/salesOrder/temp/create`,
-      body
+      body,
     );
     return response;
   },
   getTempSO: async (customerId) => {
     const response = await axiosInstance.get(
-      `/so/api/v1/salesOrder/temp/collect?customerId=${customerId}`
+      `/so/api/v1/salesOrder/temp/collect?customerId=${customerId}`,
     );
     return response.data;
   },
   getById: async (id) => {
     const response = await axiosInstance.get(
-      `/so/api/v1/salesOrder/getById/${id}`
+      `/so/api/v1/salesOrder/getById/${id}`,
     );
     return response;
   },
@@ -49,13 +49,13 @@ const SalesOrderApi = {
       `/so/api/v1/salesOrder/SOHistoryByCustomerNo/${no}`,
       {
         params: searchParams,
-      }
+      },
     );
     return res.data;
   },
   tempDeleteById: async (id) => {
     const response = await axiosInstance.delete(
-      `/so/api/v1/salesOrder/temp/delete/${id}`
+      `/so/api/v1/salesOrder/temp/delete/${id}`,
     );
     // Some backends return 204 No Content for DELETE, which axios exposes as ""
     // Normalize to a useful result so callers don't have to special-case empty strings
@@ -71,7 +71,7 @@ const SalesOrderApi = {
       "/so/api/v1/salesOrder/statusNav",
       {
         params,
-      }
+      },
     );
     return response?.data;
   },

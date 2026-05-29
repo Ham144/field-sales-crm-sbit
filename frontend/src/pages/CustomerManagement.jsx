@@ -10,7 +10,6 @@ import CustomerApi from "@/api/CustomerApi";
 import ModalConfirmation from "@/components/ModalConfirmation";
 import { useNavigate } from "react-router";
 import PrinterDialog from "@/components/PrinterDialog";
-import axios from "axios";
 
 //setup coordinate
 const CustomerManagement = () => {

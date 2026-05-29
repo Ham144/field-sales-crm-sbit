@@ -29,21 +29,26 @@ export default function Config() {
     SOAP_PEMBAYARANTERTUNDA_USERNAME: "",
     SOAP_PEMBAYARANTERTUNDA_PASSWORD: "",
     SOAP_PEMBAYARANTERTUNDA_SOAPACTION: "",
-
     SOAP_CHECKSTATUSNAV_URL: "",
     SOAP_CHECKSTATUSNAV_USERNAME: "",
     SOAP_CHECKSTATUSNAV_PASSWORD: "",
     SOAP_CHECKSTATUSNAV_SOAPACTION: "",
     SOAP_CHECKSTATUSNAV_XMLNS: "",
+    SOAP_SALESORDER_AUTORELEASED_URL: "",
+    SOAP_SALESORDER_AUTORELEASED_USERNAME: "",
+    SOAP_SALESORDER_AUTORELEASED_PASSWORD: "",
+    SOAP_SALESORDER_AUTORELEASED_SOAPACTION: "",
+    SOAP_SALESORDER_AUTORELEASED_XMLNS: "",
   });
 
   const services = [
     "Product Service",
     "Stock Service",
     "Customer Service",
-    "Transaction Service",
+    "Sales Order Pending Service",
     "Pembayaran Tertunda Service",
     "Check Status NAV Service",
+    "Sales Order Auto Released Service",
   ];
 
   const { mutateAsync: handleTestEmail, isPending: loadingSendingEmail } =
@@ -102,6 +107,7 @@ export default function Config() {
     "SOAP_TRANSACTION_",
     "SOAP_PEMBAYARANTERTUNDA_",
     "SOAP_CHECKSTATUSNAV_",
+    "SOAP_SALESORDER_AUTORELEASED_",
   ];
 
   const suffixMap = {
@@ -131,7 +137,7 @@ export default function Config() {
   // getter untuk value (dipakai di JSX)
   function getSoapValue(name) {
     const key = buildKey(name, openIndex);
-    return key ? form[key] ?? "" : "";
+    return key ? (form[key] ?? "") : "";
   }
 
   const fields = [
@@ -139,7 +145,7 @@ export default function Config() {
     { label: "Username", type: "text", name: "Username" },
     { label: "Password", type: "password", name: "Password" },
     { label: "SOAP Action", type: "text", name: "SOAPAction" },
-    { label: "XMLNS", type: "text", name: "XMLNS" },
+    { label: "XMLNS Header", type: "text", name: "XMLNS" },
   ];
 
   useEffect(() => {
