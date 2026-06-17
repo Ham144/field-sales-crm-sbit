@@ -1,5 +1,5 @@
-import nodemailer from "nodemailer";
 import { organizationService } from "./organizationService.js";
+import { createOrgTransporter } from "./smtpTransport.js";
 
 /**
  * Sends an email notification.
@@ -10,7 +10,8 @@ import { organizationService } from "./organizationService.js";
  */
 async function sendEmail(to, subject, html, flowInstance) {
   try {
-    const org = await organizationService.findById(flowInstance.org._id);
+    const orgId = flowInstance.org?._id || flowInstance.org;
+    const org = await organizationService.getSmtpConfig(orgId);
     if (!org) {
       console.error(
         "Organization not found for flow instance:",
@@ -19,22 +20,7 @@ async function sendEmail(to, subject, html, flowInstance) {
       return;
     }
 
-    const transportOptions = {
-      host: org.EMAIL_HOST,
-      port: org.EMAIL_PORT,
-      secure: org.EMAIL_SECURE,
-      auth: {
-        user: org.EMAIL_USER,
-        pass: org.EMAIL_PASS,
-      },
-      tls: {
-        rejectUnauthorized: false,
-      },
-      connectionTimeout: 10000,
-      family: 4,
-    };
-
-    const transporter = nodemailer.createTransport(transportOptions);
+    const transporter = createOrgTransporter(org);
 
     const mailOptions = {
       from: org.EMAIL_USER,
@@ -149,6 +135,7 @@ export async function sendSkippedUserNotification(
 
 export async function sendSummaryToday({
   organization,
+  orgId,
   csvBinary,
   to,
   subject,
@@ -156,22 +143,12 @@ export async function sendSummaryToday({
   attachmentPath,
 }) {
   try {
-    const transportOptions = {
-      host: organization.EMAIL_HOST,
-      port: organization.EMAIL_PORT,
-      secure: organization.EMAIL_SECURE,
-      auth: {
-        user: organization.EMAIL_USER,
-        pass: organization.EMAIL_PASS,
-      },
-      tls: {
-        rejectUnauthorized: false,
-      },
-      connectionTimeout: 10000,
-      family: 4,
-    };
+    const smtpOrg =
+      organization?.EMAIL_PASS != null
+        ? organization
+        : await organizationService.getSmtpConfig(orgId || organization?._id);
 
-    const transporter = nodemailer.createTransport(transportOptions);
+    const transporter = createOrgTransporter(smtpOrg);
 
     const attachments = [];
     if (attachmentPath) {
@@ -187,7 +164,7 @@ export async function sendSummaryToday({
     }
 
     const mailOptions = {
-      from: organization.EMAIL_USER,
+      from: smtpOrg.EMAIL_USER,
       to,
       subject,
       html: `<p>Terlampir file summary hari ini.</p>`,
@@ -195,7 +172,7 @@ export async function sendSummaryToday({
     };
 
     await transporter.sendMail(mailOptions);
-    console.log("today's summary " + organization.organizationName + " sent");
+    console.log("today's summary " + smtpOrg.organizationName + " sent");
   } catch (error) {
     console.log(error);
     throw error.response?.data || error;

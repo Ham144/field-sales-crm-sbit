@@ -3,7 +3,7 @@ import CronSchedule from "../models/CronSchedule.model.js";
 import FlowAndPoint from "../models/FlowAndPoint.model.js";
 import FlowInstance from "../models/FlowInstance.model.js";
 import { organizationService } from "../utils/organizationService.js";
-import { sendSummaryToday } from "../utils/emailService.js";
+import { createOrgTransporter } from "../utils/smtpTransport.js";
 import ExcelJS from "exceljs";
 import { indonesianTime } from "./flowInstance.route.js";
 
@@ -443,7 +443,7 @@ function getReportDateRange(schedule) {
  */
 export async function executeSchedule(schedule) {
   try {
-    const org = await organizationService.findById(schedule.org);
+    const org = await organizationService.getSmtpConfig(schedule.org);
     if (!org) throw new Error(`Organization ${schedule.org} tidak ditemukan`);
 
     const { startDate, endDate, lookbackDays } = getReportDateRange(schedule);
@@ -506,17 +506,7 @@ export async function executeSchedule(schedule) {
       </div>
     `;
 
-    // Kirim menggunakan SMTP dari org
-    const nodemailer = (await import("nodemailer")).default;
-    const transporter = nodemailer.createTransport({
-      host: org.EMAIL_HOST,
-      port: org.EMAIL_PORT,
-      secure: org.EMAIL_SECURE,
-      auth: { user: org.EMAIL_USER, pass: org.EMAIL_PASS },
-      tls: { rejectUnauthorized: false },
-      connectionTimeout: 10000,
-      family: 4,
-    });
+    const transporter = createOrgTransporter(org, schedule.org);
 
     await transporter.sendMail({
       from: org.EMAIL_USER,
