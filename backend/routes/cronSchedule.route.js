@@ -19,28 +19,36 @@ function normalizeTableRows(tableData, keys) {
   return tableData.map((row) => {
     if (Array.isArray(row)) {
       const obj = {};
-      cols.forEach((k, i) => { obj[k] = row[i] !== undefined ? row[i] : ""; });
+      cols.forEach((k, i) => {
+        obj[k] = row[i] !== undefined ? row[i] : "";
+      });
       return obj;
     }
     if (row && typeof row === "object") {
       const rowKeys = Object.keys(row);
       const hasAnyKey = cols.some((k) =>
-        Object.prototype.hasOwnProperty.call(row, k)
+        Object.prototype.hasOwnProperty.call(row, k),
       );
       if (hasAnyKey) {
         const obj = {};
-        cols.forEach((k) => { obj[k] = row[k] !== undefined ? row[k] : ""; });
+        cols.forEach((k) => {
+          obj[k] = row[k] !== undefined ? row[k] : "";
+        });
         return obj;
       }
       if (rowKeys.length === 1) {
         const val = row[rowKeys[0]];
         if (Array.isArray(val)) {
           const obj = {};
-          cols.forEach((k, i) => { obj[k] = val[i] !== undefined ? val[i] : ""; });
+          cols.forEach((k, i) => {
+            obj[k] = val[i] !== undefined ? val[i] : "";
+          });
           return obj;
         }
         const obj = {};
-        cols.forEach((k, i) => { obj[k] = i === 0 ? val : ""; });
+        cols.forEach((k, i) => {
+          obj[k] = i === 0 ? val : "";
+        });
         return obj;
       }
       const obj = {};
@@ -48,14 +56,17 @@ function normalizeTableRows(tableData, keys) {
         const foundKey =
           rowKeys.find((rk) => rk === k) ||
           rowKeys.find((rk) =>
-            rk.toString().toLowerCase().includes(k.toString().toLowerCase())
-          ) || null;
+            rk.toString().toLowerCase().includes(k.toString().toLowerCase()),
+          ) ||
+          null;
         obj[k] = foundKey ? row[foundKey] : "";
       });
       return obj;
     }
     const fallback = {};
-    cols.forEach((k, i) => { fallback[k] = i === 0 ? row : ""; });
+    cols.forEach((k, i) => {
+      fallback[k] = i === 0 ? row : "";
+    });
     return fallback;
   });
 }
@@ -69,10 +80,12 @@ function filterImageColumnsFromTable(tableData, keys = [], keysType = []) {
       const kt = Array.isArray(keysType) ? keysType[idx] : undefined;
       const value = row[key];
       if (kt === "image") {
-        filtered[key] = typeof value === "string" && value.startsWith("http") ? value : "";
+        filtered[key] =
+          typeof value === "string" && value.startsWith("http") ? value : "";
       } else {
         if (value === undefined || value === null) filtered[key] = "";
-        else if (typeof value === "object") filtered[key] = JSON.stringify(value);
+        else if (typeof value === "object")
+          filtered[key] = JSON.stringify(value);
         else filtered[key] = String(value);
       }
     });
@@ -83,8 +96,11 @@ function filterImageColumnsFromTable(tableData, keys = [], keysType = []) {
 function formatValue(tipe, val, keys = [], keysType = []) {
   if (val === undefined || val === null) return "";
   if (tipe === "date") {
-    try { return new Date(val).toLocaleDateString("id-ID"); }
-    catch { return String(val); }
+    try {
+      return new Date(val).toLocaleDateString("id-ID");
+    } catch {
+      return String(val);
+    }
   }
   if (tipe === "table") {
     const filtered = filterImageColumnsFromTable(val, keys, keysType);
@@ -136,18 +152,28 @@ async function generateExcelBuffer(flowTemplate, instances) {
         idStr: inputId,
         title: reqInput.title || `req_${inputId}`,
         keys: Array.isArray(reqInput.table?.keys) ? reqInput.table.keys : [],
-        keysType: Array.isArray(reqInput.table?.keysType) ? reqInput.table.keysType : [],
+        keysType: Array.isArray(reqInput.table?.keysType)
+          ? reqInput.table.keysType
+          : [],
         source: "request",
       });
     } else {
-      columns.push({ header: reqInput.title || `req_${inputId}`, key: `req_${inputId}`, width: 24 });
+      columns.push({
+        header: reqInput.title || `req_${inputId}`,
+        key: `req_${inputId}`,
+        width: 24,
+      });
     }
   }
 
   for (let i = 0; i < (flowTemplate.status || []).length; i++) {
     const stTpl = flowTemplate.status[i];
     columns.push({ header: stTpl.title, key: `st_${i}_title`, width: 24 });
-    columns.push({ header: `Authorized for ${stTpl.title}`, key: `st_${i}_authorized`, width: 30 });
+    columns.push({
+      header: `Authorized for ${stTpl.title}`,
+      key: `st_${i}_authorized`,
+      width: 30,
+    });
     for (const req of stTpl.requirements || []) {
       const rId = idToStr(req._id);
       if (req.tipe === "table") {
@@ -155,12 +181,18 @@ async function generateExcelBuffer(flowTemplate, instances) {
           idStr: rId,
           title: req.title || `st_${i}_req_${rId}`,
           keys: Array.isArray(req.table?.keys) ? req.table.keys : [],
-          keysType: Array.isArray(req.table?.keysType) ? req.table.keysType : [],
+          keysType: Array.isArray(req.table?.keysType)
+            ? req.table.keysType
+            : [],
           source: "status",
           statusIndex: i,
         });
       } else {
-        columns.push({ header: req.title || `st_${i}_req_${rId}`, key: `st_${i}_req_${rId}`, width: 24 });
+        columns.push({
+          header: req.title || `st_${i}_req_${rId}`,
+          key: `st_${i}_req_${rId}`,
+          width: 24,
+        });
       }
     }
   }
@@ -178,7 +210,11 @@ async function generateExcelBuffer(flowTemplate, instances) {
 
   worksheet.columns = columns;
   worksheet.getRow(1).font = { bold: true };
-  worksheet.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "2cd451" } };
+  worksheet.getRow(1).fill = {
+    type: "pattern",
+    pattern: "solid",
+    fgColor: { argb: "2cd451" },
+  };
 
   for (const inst of instances) {
     const baseMeta = {
@@ -187,11 +223,17 @@ async function generateExcelBuffer(flowTemplate, instances) {
       meta_instanceTitle: inst.instanceTitle,
       meta_customer: inst.customer?.Name || "",
       meta_coordsClockIn: inst.coordsClockIn?.coordinates
-        ? `[${inst.coordsClockIn.coordinates[0]}, ${inst.coordsClockIn.coordinates[1]}]` : "",
+        ? `[${inst.coordsClockIn.coordinates[0]}, ${inst.coordsClockIn.coordinates[1]}]`
+        : "",
       meta_coordsClockOut: inst.coordsClockOut?.coordinates
-        ? `[${inst.coordsClockOut.coordinates[0]}, ${inst.coordsClockOut.coordinates[1]}]` : "",
-      meta_timeClockIn: inst.timeClockIn ? indonesianTime(inst.timeClockIn) : "",
-      meta_timeClockOut: inst.timeClockOut ? indonesianTime(inst.timeClockOut) : "",
+        ? `[${inst.coordsClockOut.coordinates[0]}, ${inst.coordsClockOut.coordinates[1]}]`
+        : "",
+      meta_timeClockIn: inst.timeClockIn
+        ? indonesianTime(inst.timeClockIn)
+        : "",
+      meta_timeClockOut: inst.timeClockOut
+        ? indonesianTime(inst.timeClockOut)
+        : "",
       meta_faceClockIn: inst.faceClockIn || "",
       meta_faceClockOut: inst.faceClockOut || "",
       meta_noteClockIn: inst.noteClockIn || "",
@@ -203,37 +245,55 @@ async function generateExcelBuffer(flowTemplate, instances) {
       meta_requestedBy: inst.requestedBy?.username || "",
       meta_createdAt: new Date(inst.createdAt).toLocaleDateString("id-ID"),
       meta_overallStatus: inst.overallStatus,
-      meta_currentStatusIndex: inst.currentStatusIndex + 1 + "/" + inst.statuses.length,
+      meta_currentStatusIndex:
+        inst.currentStatusIndex + 1 + "/" + inst.statuses.length,
     };
 
     for (const reqInput of flowTemplate.request || []) {
       if (reqInput.tipe === "table") continue;
       const inputIdStr = idToStr(reqInput._id);
       const rawVal = inst.requestData?.[inputIdStr];
-      baseMeta[`req_${inputIdStr}`] = formatValue(reqInput.tipe, rawVal, reqInput.table?.keys, reqInput.table?.keysType);
+      baseMeta[`req_${inputIdStr}`] = formatValue(
+        reqInput.tipe,
+        rawVal,
+        reqInput.table?.keys,
+        reqInput.table?.keysType,
+      );
     }
 
     for (let i = 0; i < (flowTemplate.status || []).length; i++) {
       const stTpl = flowTemplate.status[i];
       const stInst = inst.statuses?.[i] || {};
       baseMeta[`st_${i}_title`] = stTpl.title;
-      baseMeta[`st_${i}_authorized`] = (stTpl.authorized || []).map((u) => u?.username).filter(Boolean).join(", ");
+      baseMeta[`st_${i}_authorized`] = (stTpl.authorized || [])
+        .map((u) => u?.username)
+        .filter(Boolean)
+        .join(", ");
       for (const req of stTpl.requirements || []) {
         if (req.tipe === "table") continue;
         const rIdStr = idToStr(req._id);
         const rawVal = stInst?.requirementsData?.[rIdStr];
-        baseMeta[`st_${i}_req_${rIdStr}`] = formatValue(req.tipe, rawVal, req.table?.keys, req.table?.keysType);
+        baseMeta[`st_${i}_req_${rIdStr}`] = formatValue(
+          req.tipe,
+          rawVal,
+          req.table?.keys,
+          req.table?.keysType,
+        );
       }
     }
 
     const tableRowsPerInput = tableInputs.map((t) => {
       let rawVal;
       if (t.source === "request") rawVal = inst.requestData?.[t.idStr];
-      else if (t.source === "status") rawVal = inst.statuses?.[t.statusIndex]?.requirementsData?.[t.idStr];
+      else if (t.source === "status")
+        rawVal = inst.statuses?.[t.statusIndex]?.requirementsData?.[t.idStr];
       return filterImageColumnsFromTable(rawVal || [], t.keys, t.keysType);
     });
 
-    const maxRows = Math.max(1, ...tableRowsPerInput.map((r) => (Array.isArray(r) ? r.length : 0)));
+    const maxRows = Math.max(
+      1,
+      ...tableRowsPerInput.map((r) => (Array.isArray(r) ? r.length : 0)),
+    );
 
     for (let ri = 0; ri < maxRows; ri++) {
       const rowObj = {};
@@ -279,7 +339,8 @@ router.get("/:id", async (req, res) => {
       _id: req.params.id,
       org: req.user.org,
     }).populate("flowTemplateIds", "title desc");
-    if (!schedule) return res.status(404).json({ message: "Jadwal tidak ditemukan" });
+    if (!schedule)
+      return res.status(404).json({ message: "Jadwal tidak ditemukan" });
     return res.json({ data: schedule });
   } catch (err) {
     console.error(err);
@@ -289,11 +350,25 @@ router.get("/:id", async (req, res) => {
 
 // POST buat jadwal baru
 router.post("/", async (req, res) => {
-  const { name, flowTemplateIds, recipients, cronExpression, cronDescription, isActive } = req.body;
+  const {
+    name,
+    flowTemplateIds,
+    recipients,
+    cronExpression,
+    cronDescription,
+    isActive,
+    collectDataFrom,
+  } = req.body;
 
-  if (!name || !flowTemplateIds?.length || !recipients?.length || !cronExpression) {
+  if (
+    !name ||
+    !flowTemplateIds?.length ||
+    !recipients?.length ||
+    !cronExpression
+  ) {
     return res.status(400).json({
-      message: "name, flowTemplateIds, recipients, dan cronExpression wajib diisi.",
+      message:
+        "name, flowTemplateIds, recipients, dan cronExpression wajib diisi.",
     });
   }
 
@@ -306,13 +381,16 @@ router.post("/", async (req, res) => {
       cronExpression,
       cronDescription: cronDescription || cronExpression,
       isActive: isActive !== undefined ? isActive : true,
+      collectDataFrom,
       createdBy: req.user.username || req.user._id,
     });
 
     // Reload cron jobs di runtime
     await reloadCronJobs();
 
-    return res.status(201).json({ message: "Jadwal berhasil dibuat", data: schedule });
+    return res
+      .status(201)
+      .json({ message: "Jadwal berhasil dibuat", data: schedule });
   } catch (err) {
     console.error(err);
     return res.status(500).json({ message: "Internal Server Error" });
@@ -321,15 +399,32 @@ router.post("/", async (req, res) => {
 
 // PUT update jadwal
 router.put("/:id", async (req, res) => {
-  const { name, flowTemplateIds, recipients, cronExpression, cronDescription, isActive } = req.body;
+  const {
+    name,
+    flowTemplateIds,
+    recipients,
+    cronExpression,
+    cronDescription,
+    isActive,
+    collectDataFrom,
+  } = req.body;
 
   try {
     const schedule = await CronSchedule.findOneAndUpdate(
       { _id: req.params.id, org: req.user.org },
-      { name, flowTemplateIds, recipients, cronExpression, cronDescription, isActive },
-      { new: true, runValidators: true }
+      {
+        name,
+        flowTemplateIds,
+        recipients,
+        cronExpression,
+        cronDescription,
+        isActive,
+        collectDataFrom,
+      },
+      { new: true, runValidators: true },
     );
-    if (!schedule) return res.status(404).json({ message: "Jadwal tidak ditemukan" });
+    if (!schedule)
+      return res.status(404).json({ message: "Jadwal tidak ditemukan" });
 
     await reloadCronJobs();
 
@@ -347,7 +442,8 @@ router.delete("/:id", async (req, res) => {
       _id: req.params.id,
       org: req.user.org,
     });
-    if (!schedule) return res.status(404).json({ message: "Jadwal tidak ditemukan" });
+    if (!schedule)
+      return res.status(404).json({ message: "Jadwal tidak ditemukan" });
 
     await reloadCronJobs();
 
@@ -358,14 +454,15 @@ router.delete("/:id", async (req, res) => {
   }
 });
 
-// POST trigger manual (kirim sekarang, data sejak cron terakhir / interval cron)
+// POST trigger manual (kirim sekarang, data sesuai periode collectDataFrom)
 router.post("/:id/trigger", async (req, res) => {
   try {
     const schedule = await CronSchedule.findOne({
       _id: req.params.id,
       org: req.user.org,
     });
-    if (!schedule) return res.status(404).json({ message: "Jadwal tidak ditemukan" });
+    if (!schedule)
+      return res.status(404).json({ message: "Jadwal tidak ditemukan" });
 
     const result = await executeSchedule(schedule);
 
@@ -383,70 +480,60 @@ router.post("/:id/trigger", async (req, res) => {
 
 // ─── Core execution logic ─────────────────────────────────────────────────────
 
-/** Estimasi interval cron (hari) untuk batas atas rentang data laporan. */
-function getLookbackDaysFromCron(cronExpression) {
-  const parts = (cronExpression || "").trim().split(/\s+/);
-  if (parts.length < 5) return 7;
+/** Awal periode kalender berdasarkan collectDataFrom (timezone server). */
+function getStartDateFromCollectPeriod(collectDataFrom, referenceDate = new Date()) {
+  const start = new Date(referenceDate);
 
-  const [, , dom, month, dow] = parts;
-
-  if (dom !== "*" && dom !== "?" && (month === "*" || month === "?")) {
-    return 31;
+  switch (collectDataFrom) {
+    case "current day":
+      start.setHours(0, 0, 0, 0);
+      break;
+    case "current week": {
+      const day = start.getDay();
+      const diffToMonday = day === 0 ? -6 : 1 - day;
+      start.setDate(start.getDate() + diffToMonday);
+      start.setHours(0, 0, 0, 0);
+      break;
+    }
+    case "current year":
+      start.setMonth(0, 1);
+      start.setHours(0, 0, 0, 0);
+      break;
+    case "current month":
+    default:
+      start.setDate(1);
+      start.setHours(0, 0, 0, 0);
+      break;
   }
 
-  if (dow !== "*" && dow !== "?") {
-    return 7;
-  }
-
-  if (dom === "*" && (dow === "*" || dow === "?")) {
-    return 1;
-  }
-
-  return 7;
+  return start;
 }
 
 /**
- * Rentang data laporan: sejak lastRunAt (cron terakhir), dibatasi maksimal
- * lookbackDays ke belakang — bukan seluruh data dari awal.
+ * Rentang data laporan berdasarkan collectDataFrom pada schedule.
+ * createdAt >= startDate && createdAt <= endDate (hari ini).
  */
 function getReportDateRange(schedule) {
-  const lookbackDays = getLookbackDaysFromCron(schedule.cronExpression);
+  const collectDataFrom = schedule.collectDataFrom || "current month";
   const now = new Date();
   const endDate = new Date(now);
   endDate.setHours(23, 59, 59, 999);
 
-  const maxStartDate = new Date(endDate);
-  maxStartDate.setDate(maxStartDate.getDate() - lookbackDays);
-  maxStartDate.setHours(0, 0, 0, 0);
+  const startDate = getStartDateFromCollectPeriod(collectDataFrom, now);
 
-  let startDate;
-  if (schedule.lastRunAt) {
-    startDate = new Date(schedule.lastRunAt);
-    startDate.setHours(0, 0, 0, 0);
-    if (startDate < maxStartDate) {
-      startDate = maxStartDate;
-    }
-  } else {
-    startDate = maxStartDate;
-  }
-
-  if (startDate > endDate) {
-    startDate = maxStartDate;
-  }
-
-  return { startDate, endDate, lookbackDays };
+  return { startDate, endDate, collectDataFrom };
 }
 
 /**
  * Jalankan satu CronSchedule: generate Excel per flow template, kirim email ke semua recipient.
- * Rentang data: sejak cron terakhir (lastRunAt), maksimal interval cron ke belakang.
+ * Rentang data: sesuai collectDataFrom (hari/minggu/bulan/tahun berjalan).
  */
 export async function executeSchedule(schedule) {
   try {
     const org = await organizationService.getSmtpConfig(schedule.org);
     if (!org) throw new Error(`Organization ${schedule.org} tidak ditemukan`);
 
-    const { startDate, endDate, lookbackDays } = getReportDateRange(schedule);
+    const { startDate, endDate, collectDataFrom } = getReportDateRange(schedule);
 
     const weekLabel = `${startDate.toLocaleDateString("id-ID")}_${endDate.toLocaleDateString("id-ID")}`;
 
@@ -454,10 +541,17 @@ export async function executeSchedule(schedule) {
     const attachments = [];
 
     for (const templateId of schedule.flowTemplateIds) {
-      const flowTemplate = await FlowAndPoint.findOne({ _id: templateId, org: schedule.org })
+      const flowTemplate = await FlowAndPoint.findOne({
+        _id: templateId,
+        org: schedule.org,
+      })
         .populate({ path: "request", model: "Input" })
         .populate({ path: "status.requirements", model: "Input" })
-        .populate({ path: "status.authorized", model: "UserRefrensi", select: "_id username" })
+        .populate({
+          path: "status.authorized",
+          model: "UserRefrensi",
+          select: "_id username",
+        })
         .lean();
 
       if (!flowTemplate) continue;
@@ -475,7 +569,10 @@ export async function executeSchedule(schedule) {
       if (!instances.length) continue;
 
       const buffer = await generateExcelBuffer(flowTemplate, instances);
-      const safeName = (flowTemplate.title || String(templateId)).replace(/[^a-zA-Z0-9\-_]/g, "_");
+      const safeName = (flowTemplate.title || String(templateId)).replace(
+        /[^a-zA-Z0-9\-_]/g,
+        "_",
+      );
       attachments.push({
         filename: `laporan_${safeName}_${weekLabel}.xlsx`,
         content: Buffer.from(buffer),
@@ -486,7 +583,7 @@ export async function executeSchedule(schedule) {
       // Update status tetap (tidak ada data)
       await CronSchedule.findByIdAndUpdate(schedule._id, {
         lastRunAt: new Date(),
-        lastErrorMessage: `Tidak ada data untuk ${lookbackDays} hari terakhir`,
+        lastErrorMessage: `Tidak ada data untuk periode ${collectDataFrom}`,
       });
       return { success: true, recipientCount: 0, note: "Tidak ada data" };
     }
@@ -499,7 +596,7 @@ export async function executeSchedule(schedule) {
         <h2>📊 Laporan Mingguan</h2>
         <p>Halo,</p>
         <p>Berikut ini adalah laporan mingguan untuk jadwal <strong>${schedule.name}</strong>.</p>
-        <p>Rentang data: <strong>${startDate.toLocaleDateString("id-ID")}</strong> s/d <strong>${endDate.toLocaleDateString("id-ID")}</strong> (maks. ${lookbackDays} hari sejak cron terakhir)</p>
+        <p>Rentang data: <strong>${startDate.toLocaleDateString("id-ID")}</strong> s/d <strong>${endDate.toLocaleDateString("id-ID")}</strong> (periode: ${collectDataFrom})</p>
         <p>File terlampir:</p>
         <ul>${attachments.map((a) => `<li>${a.filename}</li>`).join("")}</ul>
         <p>Terima kasih.</p>
@@ -542,7 +639,9 @@ const activeTasks = new Map(); // scheduleId (string) => cron.Task
 export async function initializeCronSchedules() {
   try {
     const schedules = await CronSchedule.find({ isActive: true });
-    console.log(`[CronSchedule] Initializing ${schedules.length} active schedules...`);
+    console.log(
+      `[CronSchedule] Initializing ${schedules.length} active schedules...`,
+    );
     for (const schedule of schedules) {
       startTask(schedule);
     }
@@ -561,17 +660,23 @@ function startTask(schedule) {
   }
 
   if (!cron.validate(schedule.cronExpression)) {
-    console.warn(`[CronSchedule] Invalid cron expression for ${id}: ${schedule.cronExpression}`);
+    console.warn(
+      `[CronSchedule] Invalid cron expression for ${id}: ${schedule.cronExpression}`,
+    );
     return;
   }
 
   const task = cron.schedule(schedule.cronExpression, async () => {
-    console.log(`[CronSchedule] Running: ${schedule.name} (${id})`);
-    await executeSchedule(schedule);
+    const fresh = await CronSchedule.findById(id);
+    if (!fresh?.isActive) return;
+    console.log(`[CronSchedule] Running: ${fresh.name} (${id})`);
+    await executeSchedule(fresh);
   });
 
   activeTasks.set(id, task);
-  console.log(`[CronSchedule] Registered: ${schedule.name} — "${schedule.cronExpression}"`);
+  console.log(
+    `[CronSchedule] Registered: ${schedule.name} — "${schedule.cronExpression}"`,
+  );
 }
 
 export async function reloadCronJobs() {

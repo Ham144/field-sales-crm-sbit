@@ -102,5 +102,5 @@ app.use(
 
 const port = process.env.PORT;
 app.listen(port, "0.0.0.0", () =>
-  console.log(`Server Berjalan di port ${port} pada semua interface`),
+  console.log(`Server Berjalan di port ${port}`),
 );

@@ -31,7 +31,7 @@ export const getFileUrl = (path) => {
   }
 
   // Selain itu, gunakan path absolut (root-relative)
-  // Ini akan secara otomatis menggunakan origin saat ini dan 
+  // Ini akan secara otomatis menggunakan origin saat ini dan
   // menghindari masalah path relatif seperti /status/isOnlyPreview/uploads/...
   return cleanPath;
 };
@@ -77,4 +77,11 @@ export const bulan = [
   "oct",
   "nov",
   "dec",
+];
+
+export const collectDataFromForCron = [
+  "current month",
+  "current week",
+  "current day",
+  "current year",
 ];

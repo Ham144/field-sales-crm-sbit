@@ -74,13 +74,19 @@ const cronScheduleSchema = new mongoose.Schema(
       default: null,
     },
 
+    collectDataFrom: {
+      type: String,
+      enum: ["current month", "current week", "current day", "current year"],
+      default: "current month",
+    },
+
     // Siapa yang membuat/mengubah jadwal ini
     createdBy: {
       type: String,
       default: "",
     },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 const CronSchedule = mongoose.model("CronSchedule", cronScheduleSchema);

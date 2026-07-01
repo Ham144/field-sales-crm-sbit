@@ -44,11 +44,6 @@ export default function PengelolaSideBarMenu({ children }) {
       path: "/management/app/preference",
       icon: Settings2Icon,
     },
-    {
-      name: "Whatsapp Session",
-      path: "/management/config/whatsapp/session",
-      icon: IconBrandWhatsappFilled,
-    },
     { name: "supertenant", path: "/supertenant/management", icon: Crown },
     { name: "Product", path: "/management/product", icon: Package },
     { name: "Account", path: "/management/account", icon: Users2 },

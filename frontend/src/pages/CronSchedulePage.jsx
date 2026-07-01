@@ -25,6 +25,7 @@ import cronScheduleApi from "@/api/cronScheduleApi";
 import flowApi from "@/api/flowApi";
 import { getAllAccount } from "@/api/authApi";
 import PengelolaSideBarMenu from "@/components/PengelolasSideBarMenu";
+import { collectDataFromForCron } from "@/api/constant";
 
 // ─── Preset cron options ──────────────────────────────────────────────────────
 const DAY_OPTIONS = [
@@ -360,15 +361,18 @@ function ScheduleModal({ initial, flowList, onClose, onSave, isLoading }) {
   const isEdit = !!initial?._id;
 
   const [name, setName] = useState(initial?.name || "");
+  const [collectDataFrom, setCollectDataFrom] = useState(
+    initial?.collectDataFrom || "current month",
+  );
   const [selectedFlowIds, setSelectedFlowIds] = useState(
-    initial?.flowTemplateIds?.map((f) => f._id || f) || []
+    initial?.flowTemplateIds?.map((f) => f._id || f) || [],
   );
   const [recipients, setRecipients] = useState(initial?.recipients || []);
   const [cronExpression, setCronExpression] = useState(
-    initial?.cronExpression || "0 0 * * 1"
+    initial?.cronExpression || "0 0 * * 1",
   );
   const [cronDescription, setCronDescription] = useState(
-    initial?.cronDescription || "Setiap Senin jam 07:00 WIB"
+    initial?.cronDescription || "Setiap Senin jam 07:00 WIB",
   );
   const [isActive, setIsActive] = useState(initial?.isActive !== false);
   const [showAdvanced, setShowAdvanced] = useState(false);
@@ -377,6 +381,10 @@ function ScheduleModal({ initial, flowList, onClose, onSave, isLoading }) {
     e.preventDefault();
     if (!name.trim()) {
       toast.error("Nama jadwal wajib diisi");
+      return;
+    }
+    if (!collectDataFrom) {
+      toast.error("Pilih periode data yang diambil");
       return;
     }
     if (!selectedFlowIds.length) {
@@ -398,6 +406,7 @@ function ScheduleModal({ initial, flowList, onClose, onSave, isLoading }) {
       cronExpression,
       cronDescription,
       isActive,
+      collectDataFrom,
     });
   };
 
@@ -514,6 +523,28 @@ function ScheduleModal({ initial, flowList, onClose, onSave, isLoading }) {
             )}
           </div>
 
+          {/* Collect Data From */}
+          <div className="bg-gray-50/50 p-4 rounded-2xl border border-gray-100">
+            <label className="text-sm font-bold text-gray-800 mb-3 flex items-center gap-2">
+              <div className="w-6 h-6 rounded-lg bg-blue-100 flex items-center justify-center text-blue-600">
+                <CalendarClock size={14} />
+              </div>
+              periode data yang diambil
+            </label>
+
+            <select
+              className="w-full bg-white border border-gray-200 rounded-xl px-3 py-2.5 text-sm appearance-none focus:outline-none focus:ring-2 focus:ring-blue-400/20 focus:border-blue-400 transition-all cursor-pointer"
+              value={collectDataFrom}
+              onChange={(e) => setCollectDataFrom(e.target.value)}
+            >
+              {collectDataFromForCron.map((o) => (
+                <option key={o} value={o}>
+                  {o}
+                </option>
+              ))}
+            </select>
+          </div>
+
           {/* Toggle aktif */}
           <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
             <span className="text-sm font-medium text-gray-700">
@@ -556,7 +587,6 @@ function ScheduleModal({ initial, flowList, onClose, onSave, isLoading }) {
 }
 
 // ─── Schedule Card ────────────────────────────────────────────────────────────
-
 function ScheduleCard({
   schedule,
   onEdit,
@@ -592,6 +622,16 @@ function ScheduleCard({
             <p className="text-xs text-gray-500 mt-0.5 flex items-center gap-1">
               <Clock size={11} />{" "}
               {schedule.cronDescription || schedule.cronExpression}
+              {schedule.collectDataFrom && (
+                <>
+                  <span className="text-xs text-gray-500">
+                    collect data from:{" "}
+                  </span>
+                  <span className="text-xs text-gray-500">
+                    {schedule.collectDataFrom}
+                  </span>
+                </>
+              )}
             </p>
           </div>
 
@@ -829,6 +869,7 @@ export default function CronSchedulePage() {
         name: schedule.name,
         flowTemplateIds: schedule.flowTemplateIds?.map((f) => f._id || f),
         recipients: schedule.recipients,
+        collectDataFrom: schedule.collectDataFrom,
         cronExpression: schedule.cronExpression,
         cronDescription: schedule.cronDescription,
         isActive: !schedule.isActive,
@@ -887,8 +928,8 @@ export default function CronSchedulePage() {
             <div className="text-blue-700">
               <strong>Cara kerja:</strong> Setiap jadwal akan otomatis generate
               file Excel dari flow template yang dipilih, mengambil data sejak{" "}
-              <strong>cron terakhir</strong> (maks. interval jadwal, mis. 7
-              hari untuk jadwal mingguan), lalu dikirim via email SMTP ke semua
+              <strong>cron terakhir</strong> (maks. interval jadwal, mis. 7 hari
+              untuk jadwal mingguan), lalu dikirim via email SMTP ke semua
               penerima. Format file sama persis dengan{" "}
               <em>Download Detail (Table Column)</em>.
             </div>
