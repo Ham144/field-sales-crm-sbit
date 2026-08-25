@@ -24,10 +24,25 @@ export default defineConfig({
         secure: false,
       },
     },
-    https: {
-      key: fs.readFileSync("./192.168.169.12-key.pem"),
-      cert: fs.readFileSync("./192.168.169.12.pem"),
-    },
+    https: (() => {
+      const keyPath = "./192.168.169.12-key.pem";
+      const certPath = "./192.168.169.12.pem";
+      if (fs.existsSync(keyPath) && fs.existsSync(certPath)) {
+        return {
+          key: fs.readFileSync(keyPath),
+          cert: fs.readFileSync(certPath),
+        };
+      }
+      const altKeyPath = "./certs/selfsigned.key";
+      const altCertPath = "./certs/selfsigned.crt";
+      if (fs.existsSync(altKeyPath) && fs.existsSync(altCertPath)) {
+        return {
+          key: fs.readFileSync(altKeyPath),
+          cert: fs.readFileSync(altCertPath),
+        };
+      }
+      return false; // Fallback to HTTP if certificates are missing
+    })(),
     host: "0.0.0.0",
     port: "1991",
     historyApiFallback: true,

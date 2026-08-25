@@ -1,2 +1,8 @@
 /node_modules
 /uploads
+
+# SSL certificates and private keys
+*.pem
+*.key
+*.crt
+/certs/
