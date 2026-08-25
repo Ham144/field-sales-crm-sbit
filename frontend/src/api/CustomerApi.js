@@ -136,6 +136,10 @@ const CustomerApi = {
     );
     return res.data;
   },
+  deleteCustomer: async ({ No }) => {
+    const res = await axiosInstance.delete(`/api/customer/delete/${No}`);
+    return res.data;
+  },
 };
 
 export default CustomerApi;

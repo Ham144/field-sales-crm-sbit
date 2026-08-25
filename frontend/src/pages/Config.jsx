@@ -39,6 +39,11 @@ export default function Config() {
     SOAP_SALESORDER_AUTORELEASED_PASSWORD: "",
     SOAP_SALESORDER_AUTORELEASED_SOAPACTION: "",
     SOAP_SALESORDER_AUTORELEASED_XMLNS: "",
+    SOAP_INVENTORY_URL: "",
+    SOAP_INVENTORY_USERNAME: "",
+    SOAP_INVENTORY_PASSWORD: "",
+    SOAP_INVENTORY_SOAPACTION: "",
+    SOAP_INVENTORY_XMLNS: "",
   });
 
   const services = [
@@ -49,6 +54,7 @@ export default function Config() {
     "Pembayaran Tertunda Service",
     "Check Status NAV Service",
     "Sales Order Auto Released Service",
+    "Inventory Service",
   ];
 
   const { mutateAsync: handleTestEmail, isPending: loadingSendingEmail } =
@@ -108,6 +114,7 @@ export default function Config() {
     "SOAP_PEMBAYARANTERTUNDA_",
     "SOAP_CHECKSTATUSNAV_",
     "SOAP_SALESORDER_AUTORELEASED_",
+    "SOAP_INVENTORY_",
   ];
 
   const suffixMap = {

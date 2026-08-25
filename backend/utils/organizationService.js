@@ -171,7 +171,7 @@ function unwrapOrgPayload(payload) {
   if (payload == null || typeof payload !== "object" || Array.isArray(payload)) {
     return null;
   }
-
+  
   if (
     payload.data &&
     typeof payload.data === "object" &&

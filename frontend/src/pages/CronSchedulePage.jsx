@@ -20,63 +20,55 @@ import {
   Users,
   Info,
   Search,
+  Calendar,
+  CalendarDays,
+  Repeat,
+  Send,
+  UserPlus,
 } from "lucide-react";
 import cronScheduleApi from "@/api/cronScheduleApi";
 import flowApi from "@/api/flowApi";
 import { getAllAccount } from "@/api/authApi";
 import PengelolaSideBarMenu from "@/components/PengelolasSideBarMenu";
-import { collectDataFromForCron } from "@/api/constant";
 
-// ─── Preset cron options ──────────────────────────────────────────────────────
-const DAY_OPTIONS = [
-  { label: "Senin", value: "1" },
-  { label: "Selasa", value: "2" },
-  { label: "Rabu", value: "3" },
-  { label: "Kamis", value: "4" },
-  { label: "Jumat", value: "5" },
-  { label: "Sabtu", value: "6" },
-  { label: "Minggu", value: "0" },
-];
-
+// ─── Preset options ───────────────────────────────────────────────────────────
 const HOUR_OPTIONS = Array.from({ length: 24 }, (_, i) => ({
   label: `${String(i).padStart(2, "0")}:00 WIB`,
   value: String(i),
 }));
-
-const DAY_LABELS = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
 function StatusBadge({ isActive, lastRunAt, lastErrorAt }) {
   if (!isActive) {
     return (
-      <span className="inline-flex items-center gap-1 text-xs bg-gray-100 text-gray-500 px-2 py-0.5 rounded-full font-medium">
+      <span className="inline-flex items-center gap-1 text-xs bg-gray-100 text-gray-500 px-2.5 py-1 rounded-full font-medium">
         <ToggleLeft size={13} /> Nonaktif
       </span>
     );
   }
-  if (lastErrorAt && (!lastRunAt || lastErrorAt > lastRunAt)) {
+  if (lastErrorAt && (!lastRunAt || new Date(lastErrorAt) > new Date(lastRunAt))) {
     return (
-      <span className="inline-flex items-center gap-1 text-xs bg-red-50 text-red-600 px-2 py-0.5 rounded-full font-medium">
+      <span className="inline-flex items-center gap-1 text-xs bg-red-50 text-red-600 px-2.5 py-1 rounded-full font-medium border border-red-200">
         <AlertCircle size={13} /> Error
       </span>
     );
   }
   if (lastRunAt) {
     return (
-      <span className="inline-flex items-center gap-1 text-xs bg-emerald-50 text-emerald-600 px-2 py-0.5 rounded-full font-medium">
+      <span className="inline-flex items-center gap-1 text-xs bg-emerald-50 text-emerald-600 px-2.5 py-1 rounded-full font-medium border border-emerald-200">
         <CheckCircle2 size={13} /> Aktif
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 text-xs bg-blue-50 text-blue-600 px-2 py-0.5 rounded-full font-medium">
-      <Clock size={13} /> Belum pernah jalan
+    <span className="inline-flex items-center gap-1 text-xs bg-blue-50 text-blue-600 px-2.5 py-1 rounded-full font-medium border border-blue-200">
+      <Clock size={13} /> Siap Berjalan
     </span>
   );
 }
 
-// Cari user dari /so/api/auth/getAllAccount dengan debounce
+// Search user or add direct email
 function UserSearchInput({ recipients, onChange }) {
   const [search, setSearch] = useState("");
   const [results, setResults] = useState([]);
@@ -85,11 +77,11 @@ function UserSearchInput({ recipients, onChange }) {
   const debounceRef = useRef(null);
   const wrapperRef = useRef(null);
 
-  // Tutup dropdown jika klik di luar
   useEffect(() => {
     const handler = (e) => {
-      if (wrapperRef.current && !wrapperRef.current.contains(e.target))
+      if (wrapperRef.current && !wrapperRef.current.contains(e.target)) {
         setOpen(false);
+      }
     };
     document.addEventListener("mousedown", handler);
     return () => document.removeEventListener("mousedown", handler);
@@ -106,11 +98,7 @@ function UserSearchInput({ recipients, onChange }) {
     debounceRef.current = setTimeout(async () => {
       setLoading(true);
       try {
-        // getAllAccount di authApi membungkus argumennya dalam params: { searchKey }
-        // Jadi passing { username: val } akan menghasilkan ?searchKey[username]=val
         const res = await getAllAccount({ username: val });
-
-        // SO return bisa [{...}] atau { data: [{...}] }
         const userArray = res?.data || (Array.isArray(res) ? res : []);
         setResults(userArray);
         setOpen(true);
@@ -120,20 +108,38 @@ function UserSearchInput({ recipients, onChange }) {
       } finally {
         setLoading(false);
       }
-    }, 450);
+    }, 400);
   };
 
   const add = (user) => {
     const email = user.email;
     if (!email) {
-      toast.error(`User ${user.username} tidak punya email`);
+      toast.error(`User ${user.username} tidak memiliki email`);
       return;
     }
-    if (recipients.some((r) => r.email === email)) {
-      toast.error("Sudah ada");
+    if (recipients.some((r) => r.email.toLowerCase() === email.toLowerCase())) {
+      toast.error("Email sudah ada di daftar penerima");
       return;
     }
     onChange([...recipients, { email, label: user.username }]);
+    setSearch("");
+    setResults([]);
+    setOpen(false);
+  };
+
+  const handleAddDirectEmail = () => {
+    const trimmed = search.trim();
+    if (!trimmed) return;
+    const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed);
+    if (!isEmail) {
+      toast.error("Format email tidak valid (contoh: nama@domain.com)");
+      return;
+    }
+    if (recipients.some((r) => r.email.toLowerCase() === trimmed.toLowerCase())) {
+      toast.error("Email sudah ada di daftar penerima");
+      return;
+    }
+    onChange([...recipients, { email: trimmed, label: "Email" }]);
     setSearch("");
     setResults([]);
     setOpen(false);
@@ -144,51 +150,71 @@ function UserSearchInput({ recipients, onChange }) {
 
   return (
     <div className="space-y-2" ref={wrapperRef}>
-      {/* Search input */}
-      <div className="relative">
-        <Search
-          size={14}
-          className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-        />
-        <input
-          type="text"
-          className="w-full border border-gray-300 rounded-lg pl-8 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
-          placeholder="Cari username..."
-          value={search}
-          onChange={(e) => handleSearch(e.target.value)}
-          onFocus={() => results.length && setOpen(true)}
-        />
-        {loading && (
-          <span className="absolute right-3 top-1/2 -translate-y-1/2 loading loading-spinner loading-xs text-blue-400" />
+      <div className="relative flex gap-2">
+        <div className="relative flex-1">
+          <Search
+            size={15}
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+          />
+          <input
+            type="text"
+            className="w-full border border-gray-300 rounded-xl pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+            placeholder="Cari username atau ketik email..."
+            value={search}
+            onChange={(e) => handleSearch(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                handleAddDirectEmail();
+              }
+            }}
+            onFocus={() => results.length > 0 && setOpen(true)}
+          />
+          {loading && (
+            <span className="absolute right-3 top-1/2 -translate-y-1/2 loading loading-spinner loading-xs text-blue-500" />
+          )}
+        </div>
+        {search.trim() && (
+          <button
+            type="button"
+            onClick={handleAddDirectEmail}
+            className="px-3 py-2 bg-blue-50 hover:bg-blue-100 text-blue-600 rounded-xl text-xs font-semibold flex items-center gap-1 transition-colors border border-blue-200"
+          >
+            <UserPlus size={14} /> Tambah Email
+          </button>
         )}
       </div>
 
-      {/* Dropdown hasil */}
+      {/* Dropdown search results */}
       {open && results.length > 0 && (
-        <div className="border border-gray-200 rounded-lg shadow-lg bg-white max-h-44 overflow-y-auto z-10 relative">
+        <div className="border border-gray-200 rounded-xl shadow-lg bg-white max-h-44 overflow-y-auto z-20 absolute w-full left-0 mt-1">
           {results.map((user) => {
-            const already = recipients.some((r) => r.email === user.email);
+            const already = recipients.some(
+              (r) => r.email?.toLowerCase() === user.email?.toLowerCase()
+            );
             return (
               <button
                 key={user._id || user.username}
                 type="button"
                 disabled={already}
                 onClick={() => add(user)}
-                className={`w-full flex items-center gap-2.5 px-3 py-2 text-sm hover:bg-blue-50 transition-colors text-left ${
-                  already ? "opacity-40 cursor-not-allowed" : ""
+                className={`w-full flex items-center gap-2.5 px-3 py-2.5 text-sm hover:bg-blue-50 transition-colors text-left border-b border-gray-50 last:border-0 ${
+                  already ? "opacity-40 cursor-not-allowed bg-gray-50" : ""
                 }`}
               >
-                <div className="w-7 h-7 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 text-xs font-bold shrink-0">
+                <div className="w-7 h-7 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold text-xs shrink-0">
                   {(user.username || "?")[0].toUpperCase()}
                 </div>
-                <div className="min-w-0">
-                  <p className="font-medium truncate">{user.username}</p>
-                  <p className="text-xs text-gray-400 truncate">
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold text-gray-800 text-xs truncate">
+                    {user.username}
+                  </p>
+                  <p className="text-[11px] text-gray-500 truncate">
                     {user.email || "Tidak ada email"}
                   </p>
                 </div>
                 {already && (
-                  <span className="ml-auto text-xs text-gray-400">Sudah</span>
+                  <span className="text-[11px] text-gray-400 font-medium">Sudah ada</span>
                 )}
               </button>
             );
@@ -196,22 +222,24 @@ function UserSearchInput({ recipients, onChange }) {
         </div>
       )}
 
-      {/* Chips penerima terpilih */}
-      <div className="flex flex-wrap gap-1.5">
+      {/* Recipient tags */}
+      <div className="flex flex-wrap gap-1.5 pt-1">
         {recipients.map((r) => (
           <span
             key={r.email}
             className="inline-flex items-center gap-1.5 bg-blue-50 text-blue-700 text-xs px-2.5 py-1 rounded-full border border-blue-200"
           >
-            <Mail size={11} />
-            {r.label && <span className="font-medium">{r.label}:</span>}
-            {r.email}
+            <Mail size={12} className="text-blue-500" />
+            {r.label && r.label !== "Email" && (
+              <span className="font-semibold">{r.label}:</span>
+            )}
+            <span>{r.email}</span>
             <button
               type="button"
               onClick={() => remove(r.email)}
-              className="hover:text-red-500 transition-colors"
+              className="hover:text-red-500 transition-colors ml-0.5"
             >
-              <X size={11} />
+              <X size={12} />
             </button>
           </span>
         ))}
@@ -228,28 +256,30 @@ function FlowMultiSelect({ flowList, selected, onChange }) {
         return (
           <label
             key={flow._id}
-            className={`flex items-center gap-2.5 p-2.5 rounded-lg border cursor-pointer transition-all ${
+            className={`flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-all ${
               checked
-                ? "border-blue-400 bg-blue-50 text-blue-800"
-                : "border-gray-200 bg-white hover:border-gray-300"
+                ? "border-blue-500 bg-blue-50/60 text-blue-900 shadow-sm"
+                : "border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50/50"
             }`}
           >
             <input
               type="checkbox"
-              className="accent-blue-500"
+              className="w-4 h-4 rounded text-blue-600 accent-blue-500 cursor-pointer"
               checked={checked}
               onChange={(e) =>
                 onChange(
                   e.target.checked
                     ? [...selected, flow._id]
-                    : selected.filter((id) => id !== flow._id),
+                    : selected.filter((id) => id !== flow._id)
                 )
               }
             />
-            <div>
-              <p className="text-sm font-medium leading-tight">{flow.title}</p>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-gray-800 leading-tight truncate">
+                {flow.title}
+              </p>
               {flow.desc && (
-                <p className="text-xs text-gray-500 leading-tight">
+                <p className="text-xs text-gray-500 leading-tight mt-0.5 truncate">
                   {flow.desc}
                 </p>
               )}
@@ -261,121 +291,69 @@ function FlowMultiSelect({ flowList, selected, onChange }) {
   );
 }
 
-function SimpleWeeklyPicker({ value, onChange }) {
-  // Cron: "0 {hour_utc} * * {day}"
-  // Kita asumsikan server UTC, jadi WIB (GMT+7) dikurangi 7 jam
-  const parseCron = (cron) => {
-    const parts = cron.split(" ");
-    if (parts.length < 5) return { day: "1", hour: "0" };
-    const hourUtc = parseInt(parts[1]);
-    const dayUtc = parseInt(parts[4]);
-
-    // UTC to WIB
-    let hourWib = hourUtc + 7;
-    let dayWib = dayUtc;
-
-    if (hourWib >= 24) {
-      hourWib -= 24;
-      dayWib = (dayUtc + 1) % 7;
-    }
-    return { day: String(dayWib), hour: String(hourWib) };
-  };
-
-  const { day, hour } = parseCron(value || "0 0 * * 1");
-
-  const update = (newDay, newHour) => {
-    const d = parseInt(newDay ?? day);
-    const h = parseInt(newHour ?? hour);
-
-    // WIB to UTC
-    let hUtc = h - 7;
-    let dUtc = d;
-
-    if (hUtc < 0) {
-      hUtc += 24;
-      dUtc = (d - 1 + 7) % 7;
-    }
-
-    const cron = `0 ${hUtc} * * ${dUtc}`;
-    const dayLabel = DAY_OPTIONS.find((o) => parseInt(o.value) === d)?.label;
-    const hourLabel = HOUR_OPTIONS.find((o) => parseInt(o.value) === h)?.label;
-    onChange(cron, `Setiap ${dayLabel} jam ${hourLabel}`);
-  };
-
-  return (
-    <div className="space-y-3">
-      <div className="grid grid-cols-2 gap-3">
-        <div className="space-y-1.5">
-          <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider ml-1">
-            Hari Pengiriman
-          </label>
-          <div className="relative">
-            <select
-              className="w-full bg-white border border-gray-200 rounded-xl px-3 py-2.5 text-sm appearance-none focus:outline-none focus:ring-2 focus:ring-blue-400/20 focus:border-blue-400 transition-all cursor-pointer"
-              value={day}
-              onChange={(e) => update(e.target.value, null)}
-            >
-              {DAY_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
-            <ChevronDown
-              size={14}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
-            />
-          </div>
-        </div>
-
-        <div className="space-y-1.5">
-          <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider ml-1">
-            Waktu (WIB)
-          </label>
-          <div className="relative">
-            <select
-              className="w-full bg-white border border-gray-200 rounded-xl px-3 py-2.5 text-sm appearance-none focus:outline-none focus:ring-2 focus:ring-blue-400/20 focus:border-blue-400 transition-all cursor-pointer"
-              value={hour}
-              onChange={(e) => update(null, e.target.value)}
-            >
-              {HOUR_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
-            <Clock
-              size={14}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
-            />
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ─── Modal Form (create / edit) ───────────────────────────────────────────────
+// ─── Modal Form (Create / Edit) ───────────────────────────────────────────────
 
 function ScheduleModal({ initial, flowList, onClose, onSave, isLoading }) {
   const isEdit = !!initial?._id;
 
+  // Determine schedule type (weekly vs monthly)
+  const isMonthlyInitial =
+    initial?.collectDataFrom === "last_month" ||
+    initial?.collectDataFrom === "monthly" ||
+    initial?.collectDataFrom === "current month" ||
+    initial?.cronExpression?.includes("1 * *");
+
   const [name, setName] = useState(initial?.name || "");
-  const [collectDataFrom, setCollectDataFrom] = useState(
-    initial?.collectDataFrom || "current month",
+  const [scheduleType, setScheduleType] = useState(
+    isMonthlyInitial ? "monthly" : "weekly"
   );
+
+  // Parse initial hour in WIB
+  const getInitialHourWib = () => {
+    if (!initial?.cronExpression) return "7";
+    const parts = initial.cronExpression.split(" ");
+    if (parts.length >= 2 && !isNaN(parts[1])) {
+      const hUtc = parseInt(parts[1], 10);
+      return String((hUtc + 7) % 24);
+    }
+    return "7";
+  };
+
+  const [hourWib, setHourWib] = useState(getInitialHourWib());
   const [selectedFlowIds, setSelectedFlowIds] = useState(
-    initial?.flowTemplateIds?.map((f) => f._id || f) || [],
+    initial?.flowTemplateIds?.map((f) => f._id || f) || []
   );
   const [recipients, setRecipients] = useState(initial?.recipients || []);
-  const [cronExpression, setCronExpression] = useState(
-    initial?.cronExpression || "0 0 * * 1",
-  );
-  const [cronDescription, setCronDescription] = useState(
-    initial?.cronDescription || "Setiap Senin jam 07:00 WIB",
-  );
   const [isActive, setIsActive] = useState(initial?.isActive !== false);
+
   const [showAdvanced, setShowAdvanced] = useState(false);
+  const [customCron, setCustomCron] = useState(initial?.cronExpression || "");
+  const [customDesc, setCustomDesc] = useState(initial?.cronDescription || "");
+
+  // Generate cron expression and description based on choices
+  const getComputedSchedule = () => {
+    const h = parseInt(hourWib, 10);
+    const hUtc = (h - 7 + 24) % 24;
+    const hourLabel =
+      HOUR_OPTIONS.find((o) => parseInt(o.value, 10) === h)?.label ||
+      `${String(h).padStart(2, "0")}:00 WIB`;
+
+    if (scheduleType === "weekly") {
+      return {
+        cronExpression: `0 ${hUtc} * * 1`,
+        cronDescription: `Setiap Senin jam ${hourLabel} (Data: 7 Hari Senin-Minggu)`,
+        collectDataFrom: "last_week",
+      };
+    } else {
+      return {
+        cronExpression: `0 ${hUtc} 1 * *`,
+        cronDescription: `Setiap Tanggal 1 jam ${hourLabel} (Data: 1 Bulan Lalu)`,
+        collectDataFrom: "last_month",
+      };
+    }
+  };
+
+  const computed = getComputedSchedule();
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -383,60 +361,61 @@ function ScheduleModal({ initial, flowList, onClose, onSave, isLoading }) {
       toast.error("Nama jadwal wajib diisi");
       return;
     }
-    if (!collectDataFrom) {
-      toast.error("Pilih periode data yang diambil");
-      return;
-    }
     if (!selectedFlowIds.length) {
       toast.error("Pilih minimal 1 flow template");
       return;
     }
     if (!recipients.length) {
-      toast.error("Tambahkan minimal 1 penerima");
+      toast.error("Tambahkan minimal 1 penerima email");
       return;
     }
-    if (!cronExpression) {
-      toast.error("Pilih jadwal pengiriman");
-      return;
-    }
+
+    const finalCron = showAdvanced && customCron ? customCron : computed.cronExpression;
+    const finalDesc = showAdvanced && customDesc ? customDesc : computed.cronDescription;
+
     onSave({
       name,
       flowTemplateIds: selectedFlowIds,
       recipients,
-      cronExpression,
-      cronDescription,
+      cronExpression: finalCron,
+      cronDescription: finalDesc,
       isActive,
-      collectDataFrom,
+      collectDataFrom: computed.collectDataFrom,
     });
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-xl max-h-[90vh] overflow-y-auto">
+    <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-xl max-h-[92vh] overflow-y-auto border border-gray-100 flex flex-col">
         {/* Header */}
-        <div className="flex items-center justify-between p-5 border-b border-gray-100">
-          <h3 className="text-lg font-bold text-gray-800 flex items-center gap-2">
-            <CalendarClock size={20} className="text-blue-500" />
-            {isEdit ? "Edit Jadwal" : "Jadwal Baru"}
-          </h3>
+        <div className="flex items-center justify-between p-5 border-b border-gray-100 sticky top-0 bg-white z-10">
+          <div>
+            <h3 className="text-lg font-bold text-gray-900 flex items-center gap-2">
+              <CalendarClock size={22} className="text-blue-500" />
+              {isEdit ? "Edit Jadwal Laporan" : "Buat Jadwal Laporan Baru"}
+            </h3>
+            <p className="text-xs text-gray-500 mt-0.5">
+              Laporan Excel akan otomatis dibuat & dikirim via email
+            </p>
+          </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg hover:bg-gray-100 transition-colors"
+            className="p-2 rounded-xl text-gray-400 hover:bg-gray-100 hover:text-gray-600 transition-colors"
           >
             <X size={18} />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-5 space-y-5">
-          {/* Nama */}
+        <form onSubmit={handleSubmit} className="p-5 space-y-5 flex-1">
+          {/* Nama Jadwal */}
           <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-1.5">
-              Nama Jadwal
+            <label className="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1.5">
+              Nama Jadwal Laporan <span className="text-red-500">*</span>
             </label>
             <input
               type="text"
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
-              placeholder="Contoh: Laporan Mingguan Tim Sales"
+              className="w-full border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400 transition-all font-medium text-gray-800"
+              placeholder="Contoh: Laporan Kunjungan Sales Mingguan"
               value={name}
               onChange={(e) => setName(e.target.value)}
             />
@@ -444,10 +423,10 @@ function ScheduleModal({ initial, flowList, onClose, onSave, isLoading }) {
 
           {/* Flow Templates */}
           <div>
-            <label className="text-sm font-semibold text-gray-700 mb-1.5 flex items-center gap-1.5">
-              <FileSpreadsheet size={14} /> Flow Template (bisa multi)
+            <label className="text-xs font-bold uppercase tracking-wider text-gray-500 mb-1.5 flex items-center gap-1.5">
+              <FileSpreadsheet size={14} className="text-purple-500" /> Flow Template (Bisa Pilih Banyak) <span className="text-red-500">*</span>
             </label>
-            <div className="max-h-44 overflow-y-auto border border-gray-200 rounded-lg p-2 space-y-1">
+            <div className="max-h-44 overflow-y-auto border border-gray-200 rounded-xl p-2 bg-gray-50/50">
               {flowList?.length ? (
                 <FlowMultiSelect
                   flowList={flowList}
@@ -455,129 +434,205 @@ function ScheduleModal({ initial, flowList, onClose, onSave, isLoading }) {
                   onChange={setSelectedFlowIds}
                 />
               ) : (
-                <p className="text-sm text-gray-400 text-center py-4">
-                  Tidak ada flow template
+                <p className="text-sm text-gray-400 text-center py-6">
+                  Tidak ada flow template tersedia
                 </p>
               )}
             </div>
           </div>
 
-          {/* Penerima */}
+          {/* Penerima Email */}
           <div>
-            <label className="text-sm font-semibold text-gray-700 mb-1.5 flex items-center gap-1.5">
-              <Users size={14} /> Penerima Email
+            <label className="text-xs font-bold uppercase tracking-wider text-gray-500 mb-1.5 flex items-center gap-1.5">
+              <Users size={14} className="text-blue-500" /> Penerima Email Laporan <span className="text-red-500">*</span>
             </label>
             <UserSearchInput recipients={recipients} onChange={setRecipients} />
           </div>
 
-          {/* Interval Pengiriman */}
-          <div className="bg-gray-50/50 p-4 rounded-2xl border border-gray-100">
-            <label className="text-sm font-bold text-gray-800 mb-3 flex items-center gap-2">
-              <div className="w-6 h-6 rounded-lg bg-blue-100 flex items-center justify-center text-blue-600">
-                <CalendarClock size={14} />
-              </div>
-              Interval Pengiriman
+          {/* Pengaturan Metode Jadwal & Filter Tanggal */}
+          <div className="bg-gray-50 border border-gray-200/80 p-4 rounded-2xl space-y-4">
+            <label className="text-xs font-bold uppercase tracking-wider text-gray-600 flex items-center gap-2">
+              <CalendarDays size={16} className="text-blue-600" />
+              Pilih Metode Jadwal Pengiriman
             </label>
 
-            <SimpleWeeklyPicker
-              value={cronExpression}
-              onChange={(expr, desc) => {
-                setCronExpression(expr);
-                setCronDescription(desc);
-              }}
-            />
+            {/* 2 Big Selection Cards */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {/* Option 1: Mingguan */}
+              <div
+                onClick={() => setScheduleType("weekly")}
+                className={`p-3.5 rounded-xl border-2 cursor-pointer transition-all relative ${
+                  scheduleType === "weekly"
+                    ? "border-blue-500 bg-white shadow-md ring-2 ring-blue-400/20"
+                    : "border-gray-200 bg-white/60 hover:border-gray-300 hover:bg-white"
+                }`}
+              >
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="inline-flex items-center gap-1 text-xs font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-100">
+                    <Repeat size={12} /> Tiap Hari Senin
+                  </span>
+                  <div
+                    className={`w-4 h-4 rounded-full border flex items-center justify-center ${
+                      scheduleType === "weekly"
+                        ? "border-blue-500 bg-blue-500"
+                        : "border-gray-300"
+                    }`}
+                  >
+                    {scheduleType === "weekly" && (
+                      <div className="w-1.5 h-1.5 rounded-full bg-white" />
+                    )}
+                  </div>
+                </div>
+                <h4 className="font-bold text-gray-800 text-sm">Jadwal Mingguan</h4>
+                <p className="text-xs text-gray-500 mt-1 leading-snug">
+                  Data 7 hari minggu lalu (Senin s/d Minggu).
+                </p>
+              </div>
 
-            <div className="mt-4 pt-3 border-t border-gray-200/60">
+              {/* Option 2: Bulanan */}
+              <div
+                onClick={() => setScheduleType("monthly")}
+                className={`p-3.5 rounded-xl border-2 cursor-pointer transition-all relative ${
+                  scheduleType === "monthly"
+                    ? "border-purple-500 bg-white shadow-md ring-2 ring-purple-400/20"
+                    : "border-gray-200 bg-white/60 hover:border-gray-300 hover:bg-white"
+                }`}
+              >
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="inline-flex items-center gap-1 text-xs font-bold text-purple-600 bg-purple-50 px-2 py-0.5 rounded-md border border-purple-100">
+                    <Calendar size={12} /> Tiap Tanggal 1
+                  </span>
+                  <div
+                    className={`w-4 h-4 rounded-full border flex items-center justify-center ${
+                      scheduleType === "monthly"
+                        ? "border-purple-500 bg-purple-500"
+                        : "border-gray-300"
+                    }`}
+                  >
+                    {scheduleType === "monthly" && (
+                      <div className="w-1.5 h-1.5 rounded-full bg-white" />
+                    )}
+                  </div>
+                </div>
+                <h4 className="font-bold text-gray-800 text-sm">Jadwal Bulanan</h4>
+                <p className="text-xs text-gray-500 mt-1 leading-snug">
+                  Data 1 bulan penuh pada bulan lalu.
+                </p>
+              </div>
+            </div>
+
+            {/* Jam Pengiriman WIB */}
+            <div className="pt-2">
+              <label className="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1.5">
+                Jam Pengiriman (WIB)
+              </label>
+              <div className="relative">
+                <select
+                  className="w-full bg-white border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm appearance-none focus:outline-none focus:ring-2 focus:ring-blue-400 transition-all font-medium text-gray-800 cursor-pointer"
+                  value={hourWib}
+                  onChange={(e) => setHourWib(e.target.value)}
+                >
+                  {HOUR_OPTIONS.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+                <Clock
+                  size={15}
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
+                />
+              </div>
+            </div>
+
+            {/* Live summary message */}
+            <div className="bg-blue-50/80 border border-blue-200/70 p-3 rounded-xl flex items-center gap-2 text-xs font-semibold text-blue-700">
+              <CheckCircle2 size={15} className="text-blue-500 shrink-0" />
+              <span>{computed.cronDescription}</span>
+            </div>
+
+            {/* Advanced toggle */}
+            <div className="pt-1 border-t border-gray-200/60">
               <button
                 type="button"
-                onClick={() => setShowAdvanced(!showAdvanced)}
+                onClick={() => {
+                  if (!showAdvanced) {
+                    setCustomCron(computed.cronExpression);
+                    setCustomDesc(computed.cronDescription);
+                  }
+                  setShowAdvanced(!showAdvanced);
+                }}
                 className="text-[11px] font-bold text-gray-400 hover:text-gray-600 flex items-center gap-1 transition-colors uppercase tracking-wider"
               >
-                {showAdvanced ? "Sembunyikan" : "Advanced (Cron Format)"}
+                {showAdvanced ? "Sembunyikan Advanced" : "Advanced (Kustom Cron)"}
               </button>
 
               {showAdvanced && (
-                <div className="mt-2 space-y-2 animate-in fade-in slide-in-from-top-1">
+                <div className="mt-2.5 space-y-2">
                   <input
                     type="text"
-                    className="w-full bg-white border border-gray-200 rounded-xl px-3 py-2 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-blue-400/20"
-                    value={cronExpression}
-                    onChange={(e) => setCronExpression(e.target.value)}
-                    placeholder="e.g. 0 0 * * 1"
+                    className="w-full bg-white border border-gray-300 rounded-xl px-3 py-2 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-blue-400"
+                    value={customCron}
+                    onChange={(e) => setCustomCron(e.target.value)}
+                    placeholder="Contoh: 0 0 * * 1"
                   />
                   <input
                     type="text"
-                    className="w-full bg-white border border-gray-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-400/20"
-                    value={cronDescription}
-                    onChange={(e) => setCronDescription(e.target.value)}
-                    placeholder="Deskripsi jadwal..."
+                    className="w-full bg-white border border-gray-300 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-400"
+                    value={customDesc}
+                    onChange={(e) => setCustomDesc(e.target.value)}
+                    placeholder="Deskripsi kustom..."
                   />
                 </div>
               )}
             </div>
+          </div>
 
-            {cronDescription && !showAdvanced && (
-              <p className="text-[11px] font-medium text-blue-600 mt-3 flex items-center gap-1.5 bg-blue-50/50 px-2 py-1 rounded-md w-fit">
-                <CheckCircle2 size={12} /> {cronDescription}
+          {/* Toggle Aktif */}
+          <div className="flex items-center justify-between p-3.5 bg-gray-50 border border-gray-200/60 rounded-xl">
+            <div>
+              <p className="text-xs font-bold text-gray-800 uppercase tracking-wider">
+                Status Jadwal
               </p>
-            )}
-          </div>
-
-          {/* Collect Data From */}
-          <div className="bg-gray-50/50 p-4 rounded-2xl border border-gray-100">
-            <label className="text-sm font-bold text-gray-800 mb-3 flex items-center gap-2">
-              <div className="w-6 h-6 rounded-lg bg-blue-100 flex items-center justify-center text-blue-600">
-                <CalendarClock size={14} />
-              </div>
-              periode data yang diambil
-            </label>
-
-            <select
-              className="w-full bg-white border border-gray-200 rounded-xl px-3 py-2.5 text-sm appearance-none focus:outline-none focus:ring-2 focus:ring-blue-400/20 focus:border-blue-400 transition-all cursor-pointer"
-              value={collectDataFrom}
-              onChange={(e) => setCollectDataFrom(e.target.value)}
-            >
-              {collectDataFromForCron.map((o) => (
-                <option key={o} value={o}>
-                  {o}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* Toggle aktif */}
-          <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-            <span className="text-sm font-medium text-gray-700">
-              Aktifkan Jadwal
-            </span>
+              <p className="text-xs text-gray-500">
+                {isActive
+                  ? "Jadwal aktif dan akan berjalan otomatis"
+                  : "Jadwal dinonaktifkan sementara"}
+              </p>
+            </div>
             <button
               type="button"
               onClick={() => setIsActive(!isActive)}
-              className={`transition-colors ${isActive ? "text-emerald-500" : "text-gray-400"}`}
+              className={`transition-colors ${
+                isActive ? "text-emerald-500" : "text-gray-400"
+              }`}
             >
-              {isActive ? <ToggleRight size={28} /> : <ToggleLeft size={28} />}
+              {isActive ? <ToggleRight size={32} /> : <ToggleLeft size={32} />}
             </button>
           </div>
 
-          {/* Actions */}
-          <div className="flex gap-2 pt-1">
+          {/* Form Actions */}
+          <div className="flex gap-2.5 pt-2">
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 py-2.5 rounded-lg border border-gray-300 text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors"
+              className="flex-1 py-2.5 rounded-xl border border-gray-300 text-sm font-semibold text-gray-600 hover:bg-gray-50 transition-colors"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={isLoading}
-              className="flex-1 py-2.5 rounded-lg bg-blue-500 hover:bg-blue-600 text-white text-sm font-medium transition-colors disabled:opacity-60"
+              className="flex-1 py-2.5 rounded-xl bg-blue-500 hover:bg-blue-600 text-white text-sm font-semibold shadow-sm hover:shadow transition-all disabled:opacity-60 flex items-center justify-center gap-1.5"
             >
-              {isLoading
-                ? "Menyimpan..."
-                : isEdit
-                  ? "Simpan Perubahan"
-                  : "Buat Jadwal"}
+              {isLoading ? (
+                <>
+                  <span className="loading loading-spinner loading-xs" />
+                  <span>Menyimpan...</span>
+                </>
+              ) : (
+                <span>{isEdit ? "Simpan Perubahan" : "Buat Jadwal"}</span>
+              )}
             </button>
           </div>
         </form>
@@ -587,6 +642,7 @@ function ScheduleModal({ initial, flowList, onClose, onSave, isLoading }) {
 }
 
 // ─── Schedule Card ────────────────────────────────────────────────────────────
+
 function ScheduleCard({
   schedule,
   onEdit,
@@ -596,21 +652,36 @@ function ScheduleCard({
   triggerLoading,
 }) {
   const [expanded, setExpanded] = useState(false);
-
   const templates = schedule.flowTemplateIds || [];
+
+  const isMonthly =
+    schedule.collectDataFrom === "last_month" ||
+    schedule.collectDataFrom === "monthly" ||
+    schedule.collectDataFrom === "current month" ||
+    schedule.cronExpression?.includes("1 * *");
 
   return (
     <div
-      className={`bg-white rounded-xl border shadow-sm transition-all ${
-        schedule.isActive ? "border-gray-200" : "border-gray-200 opacity-70"
+      className={`bg-white rounded-2xl border shadow-xs transition-all hover:shadow-md ${
+        schedule.isActive ? "border-gray-200" : "border-gray-200 opacity-60 bg-gray-50/40"
       }`}
     >
-      {/* Card header */}
-      <div className="p-4">
-        <div className="flex items-start justify-between gap-3">
+      {/* Card Header */}
+      <div className="p-5">
+        <div className="flex items-start justify-between gap-4">
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h3 className="text-base font-bold text-gray-800 truncate">
+              <span
+                className={`text-[11px] font-extrabold uppercase px-2.5 py-0.5 rounded-md border flex items-center gap-1 ${
+                  isMonthly
+                    ? "bg-purple-50 text-purple-700 border-purple-200"
+                    : "bg-blue-50 text-blue-700 border-blue-200"
+                }`}
+              >
+                {isMonthly ? <Calendar size={11} /> : <Repeat size={11} />}
+                {isMonthly ? "Bulanan (Tgl 1)" : "Mingguan (Senin)"}
+              </span>
+              <h3 className="text-base font-bold text-gray-900 truncate">
                 {schedule.name}
               </h3>
               <StatusBadge
@@ -619,31 +690,23 @@ function ScheduleCard({
                 lastErrorAt={schedule.lastErrorAt}
               />
             </div>
-            <p className="text-xs text-gray-500 mt-0.5 flex items-center gap-1">
-              <Clock size={11} />{" "}
-              {schedule.cronDescription || schedule.cronExpression}
-              {schedule.collectDataFrom && (
-                <>
-                  <span className="text-xs text-gray-500">
-                    collect data from:{" "}
-                  </span>
-                  <span className="text-xs text-gray-500">
-                    {schedule.collectDataFrom}
-                  </span>
-                </>
-              )}
+
+            <p className="text-xs text-gray-500 mt-1.5 flex items-center gap-1 font-medium">
+              <Clock size={13} className="text-gray-400" />
+              <span>{schedule.cronDescription || schedule.cronExpression}</span>
             </p>
           </div>
 
-          <div className="flex items-center gap-1 shrink-0">
-            {/* Toggle */}
+          {/* Action Buttons */}
+          <div className="flex items-center gap-1 shrink-0 bg-gray-50 p-1 rounded-xl border border-gray-100">
+            {/* Toggle Active */}
             <button
               onClick={() => onToggle(schedule)}
               title={schedule.isActive ? "Nonaktifkan" : "Aktifkan"}
-              className={`p-1.5 rounded-lg transition-colors ${
+              className={`p-2 rounded-lg transition-colors ${
                 schedule.isActive
-                  ? "text-emerald-500 hover:bg-emerald-50"
-                  : "text-gray-400 hover:bg-gray-100"
+                  ? "text-emerald-600 hover:bg-emerald-50"
+                  : "text-gray-400 hover:bg-gray-200"
               }`}
             >
               {schedule.isActive ? (
@@ -653,24 +716,25 @@ function ScheduleCard({
               )}
             </button>
 
-            {/* Trigger */}
+            {/* Trigger Now */}
             <button
               onClick={() => onTrigger(schedule)}
               disabled={triggerLoading === schedule._id}
-              title="Kirim sekarang"
-              className="p-1.5 rounded-lg text-blue-500 hover:bg-blue-50 transition-colors disabled:opacity-50"
+              title="Kirim Laporan Sekarang (Manual Trigger)"
+              className="p-2 rounded-lg text-blue-600 hover:bg-blue-50 transition-colors disabled:opacity-50 flex items-center gap-1"
             >
               {triggerLoading === schedule._id ? (
-                <span className="loading loading-spinner loading-xs" />
+                <span className="loading loading-spinner loading-xs text-blue-600" />
               ) : (
-                <Play size={16} />
+                <Send size={16} />
               )}
             </button>
 
             {/* Edit */}
             <button
               onClick={() => onEdit(schedule)}
-              className="p-1.5 rounded-lg text-gray-400 hover:bg-gray-100 transition-colors"
+              title="Edit Jadwal"
+              className="p-2 rounded-lg text-gray-500 hover:bg-gray-200 hover:text-gray-800 transition-colors"
             >
               <Pencil size={16} />
             </button>
@@ -678,106 +742,101 @@ function ScheduleCard({
             {/* Delete */}
             <button
               onClick={() => onDelete(schedule)}
-              className="p-1.5 rounded-lg text-red-400 hover:bg-red-50 transition-colors"
+              title="Hapus Jadwal"
+              className="p-2 rounded-lg text-red-500 hover:bg-red-50 transition-colors"
             >
               <Trash2 size={16} />
             </button>
           </div>
         </div>
 
-        {/* Summary chips */}
-        <div className="mt-3 flex flex-wrap gap-1.5 text-xs">
-          <span className="bg-purple-50 text-purple-700 px-2 py-0.5 rounded-full border border-purple-100 flex items-center gap-1">
-            <FileSpreadsheet size={10} /> {templates.length} template
+        {/* Quick summary tags */}
+        <div className="mt-3.5 flex flex-wrap gap-2 text-xs">
+          <span className="bg-purple-50 text-purple-700 px-2.5 py-1 rounded-lg border border-purple-100 font-medium flex items-center gap-1.5">
+            <FileSpreadsheet size={12} /> {templates.length} Flow Template
           </span>
-          <span className="bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full border border-blue-100 flex items-center gap-1">
-            <Mail size={10} /> {schedule.recipients?.length || 0} penerima
+          <span className="bg-blue-50 text-blue-700 px-2.5 py-1 rounded-lg border border-blue-100 font-medium flex items-center gap-1.5">
+            <Mail size={12} /> {schedule.recipients?.length || 0} Penerima Email
           </span>
-          <span className="bg-gray-50 text-gray-600 px-2 py-0.5 rounded-full border border-gray-200 font-mono">
+          <span className="bg-gray-100 text-gray-600 px-2.5 py-1 rounded-lg border border-gray-200 font-mono text-[11px]">
             {schedule.cronExpression}
           </span>
         </div>
 
-        {/* Expand button */}
+        {/* Expand detail button */}
         <button
           onClick={() => setExpanded(!expanded)}
-          className="mt-2 text-xs text-gray-400 hover:text-gray-600 flex items-center gap-1 transition-colors"
+          className="mt-3 text-xs font-semibold text-gray-400 hover:text-gray-600 flex items-center gap-1 transition-colors"
         >
-          {expanded ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
-          {expanded ? "Sembunyikan detail" : "Lihat detail"}
+          {expanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+          {expanded ? "Sembunyikan Detail" : "Lihat Detail Template & Penerima"}
         </button>
       </div>
 
-      {/* Expanded detail */}
+      {/* Expanded Details */}
       {expanded && (
-        <div className="border-t border-gray-100 p-4 space-y-3 bg-gray-50 rounded-b-xl">
-          {/* Templates */}
+        <div className="border-t border-gray-100 p-5 space-y-4 bg-gray-50/70 rounded-b-2xl">
+          {/* Flow Templates List */}
           <div>
-            <p className="text-xs font-semibold text-gray-500 mb-1.5 uppercase tracking-wide">
-              Flow Templates
+            <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-2">
+              Flow Templates Terhubung
             </p>
-            <div className="space-y-1">
+            <div className="space-y-1.5">
               {templates.map((t) => (
                 <div
                   key={t._id || t}
-                  className="flex items-center gap-2 text-sm"
+                  className="flex items-center gap-2 bg-white p-2.5 rounded-xl border border-gray-200 text-xs font-medium text-gray-800"
                 >
-                  <FileSpreadsheet
-                    size={13}
-                    className="text-purple-400 shrink-0"
-                  />
-                  <span className="font-medium">
-                    {t.title || String(t._id || t)}
-                  </span>
+                  <FileSpreadsheet size={14} className="text-purple-500 shrink-0" />
+                  <span className="font-semibold">{t.title || String(t._id || t)}</span>
                   {t.desc && (
-                    <span className="text-gray-400 truncate text-xs">
-                      — {t.desc}
-                    </span>
+                    <span className="text-gray-400 truncate">— {t.desc}</span>
                   )}
                 </div>
               ))}
             </div>
           </div>
 
-          {/* Recipients */}
+          {/* Recipients List */}
           <div>
-            <p className="text-xs font-semibold text-gray-500 mb-1.5 uppercase tracking-wide">
-              Penerima
+            <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-2">
+              Daftar Penerima Email
             </p>
             <div className="flex flex-wrap gap-1.5">
               {(schedule.recipients || []).map((r, i) => (
                 <span
                   key={i}
-                  className="bg-white border border-gray-200 text-xs px-2 py-0.5 rounded-full text-gray-700 flex items-center gap-1"
+                  className="bg-white border border-gray-200 text-xs px-2.5 py-1 rounded-full text-gray-700 flex items-center gap-1.5 shadow-2xs"
                 >
-                  <Mail size={10} className="text-blue-400" />
-                  {r.label ? (
-                    <span className="font-medium">{r.label}:</span>
-                  ) : null}
-                  {r.email}
+                  <Mail size={11} className="text-blue-500" />
+                  {r.label ? <span className="font-semibold">{r.label}:</span> : null}
+                  <span>{r.email}</span>
                 </span>
               ))}
             </div>
           </div>
 
-          {/* Last run info */}
-          <div className="grid grid-cols-2 gap-3">
+          {/* Last Run & Error Status */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-gray-200/60">
             <div>
-              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
-                Terakhir Jalan
+              <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">
+                Terakhir Berhasil Jalan
               </p>
-              <p className="text-sm text-gray-700 mt-0.5">
+              <p className="text-xs font-semibold text-gray-700 mt-0.5">
                 {schedule.lastRunAt
-                  ? new Date(schedule.lastRunAt).toLocaleString("id-ID")
-                  : "—"}
+                  ? new Date(schedule.lastRunAt).toLocaleString("id-ID", {
+                      dateStyle: "full",
+                      timeStyle: "short",
+                    })
+                  : "Belum pernah dijalankan"}
               </p>
             </div>
             {schedule.lastErrorMessage && (
               <div>
-                <p className="text-xs font-semibold text-red-400 uppercase tracking-wide">
-                  Error Terakhir
+                <p className="text-[11px] font-bold text-red-500 uppercase tracking-wider">
+                  Catatan Status Terakhir
                 </p>
-                <p className="text-xs text-red-600 mt-0.5 line-clamp-2">
+                <p className="text-xs text-red-600 mt-0.5 font-medium line-clamp-2 bg-red-50 p-2 rounded-lg border border-red-100">
                   {schedule.lastErrorMessage}
                 </p>
               </div>
@@ -789,7 +848,7 @@ function ScheduleCard({
   );
 }
 
-// ─── Main Page ────────────────────────────────────────────────────────────────
+// ─── Main Page Component ──────────────────────────────────────────────────────
 
 export default function CronSchedulePage() {
   const qc = useQueryClient();
@@ -814,7 +873,7 @@ export default function CronSchedulePage() {
   const { mutateAsync: createSchedule, isPending: creating } = useMutation({
     mutationFn: cronScheduleApi.create,
     onSuccess: () => {
-      toast.success("Jadwal berhasil dibuat!");
+      toast.success("Jadwal laporan berhasil dibuat!");
       qc.invalidateQueries({ queryKey: ["cron-schedules"] });
       setShowModal(false);
     },
@@ -825,7 +884,7 @@ export default function CronSchedulePage() {
   const { mutateAsync: updateSchedule, isPending: updating } = useMutation({
     mutationFn: ({ id, body }) => cronScheduleApi.update(id, body),
     onSuccess: () => {
-      toast.success("Jadwal berhasil diupdate!");
+      toast.success("Jadwal laporan berhasil diperbarui!");
       qc.invalidateQueries({ queryKey: ["cron-schedules"] });
       setShowModal(false);
       setEditTarget(null);
@@ -837,11 +896,11 @@ export default function CronSchedulePage() {
   const { mutateAsync: deleteSchedule } = useMutation({
     mutationFn: cronScheduleApi.remove,
     onSuccess: () => {
-      toast.success("Jadwal dihapus");
+      toast.success("Jadwal laporan berhasil dihapus");
       qc.invalidateQueries({ queryKey: ["cron-schedules"] });
     },
     onError: (err) =>
-      toast.error(err?.response?.data?.message || "Gagal menghapus"),
+      toast.error(err?.response?.data?.message || "Gagal menghapus jadwal"),
   });
 
   const handleSave = (body) => {
@@ -858,7 +917,7 @@ export default function CronSchedulePage() {
   };
 
   const handleDelete = async (schedule) => {
-    if (!window.confirm(`Hapus jadwal "${schedule.name}"?`)) return;
+    if (!window.confirm(`Apakah Anda yakin ingin menghapus jadwal "${schedule.name}"?`)) return;
     await deleteSchedule(schedule._id);
   };
 
@@ -882,13 +941,13 @@ export default function CronSchedulePage() {
     try {
       const res = await cronScheduleApi.trigger(schedule._id);
       if (res.success) {
-        toast.success(res.message || "Berhasil dikirim!");
+        toast.success(res.message || "Berhasil memicu pengiriman laporan!");
       } else {
-        toast.error(res.message || "Gagal mengirim");
+        toast.error(res.message || "Gagal memicu pengiriman");
       }
       qc.invalidateQueries({ queryKey: ["cron-schedules"] });
     } catch (err) {
-      toast.error(err?.response?.data?.message || "Gagal trigger");
+      toast.error(err?.response?.data?.message || "Gagal trigger pengiriman");
     } finally {
       setTriggerLoading(null);
     }
@@ -897,16 +956,16 @@ export default function CronSchedulePage() {
   return (
     <PengelolaSideBarMenu>
       <div className="min-h-screen bg-gray-50 -m-6">
-        {/* Hero header */}
-        <div className="bg-white border-b border-gray-200 px-6 py-6">
-          <div className="max-w-3xl mx-auto flex items-center justify-between gap-4 flex-wrap">
+        {/* Header Hero */}
+        <div className="bg-white border-b border-gray-200 px-6 py-6 shadow-2xs">
+          <div className="max-w-4xl mx-auto flex items-center justify-between gap-4 flex-wrap">
             <div>
-              <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
-                <CalendarClock size={24} className="text-blue-500" />
-                Auto Kirim Laporan
+              <h1 className="text-2xl font-extrabold text-gray-900 flex items-center gap-2.5">
+                <CalendarClock size={28} className="text-blue-500" />
+                Otomatisasi Laporan Email (Cron Schedule)
               </h1>
-              <p className="text-sm text-gray-500 mt-0.5">
-                Atur jadwal pengiriman laporan Excel mingguan ke email otomatis
+              <p className="text-sm text-gray-500 mt-1">
+                Kirim laporan Excel otomatis secara berkala ke email tim/pimpinan
               </p>
             </div>
             <button
@@ -914,40 +973,58 @@ export default function CronSchedulePage() {
                 setEditTarget(null);
                 setShowModal(true);
               }}
-              className="flex items-center gap-2 bg-blue-500 hover:bg-blue-600 text-white px-4 py-2.5 rounded-xl text-sm font-semibold shadow-sm transition-all hover:shadow-md active:scale-95"
+              className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2.5 rounded-xl text-sm font-semibold shadow-sm transition-all hover:shadow-md active:scale-95 cursor-pointer"
             >
-              <Plus size={17} /> Tambah Jadwal
+              <Plus size={18} /> Tambah Jadwal Baru
             </button>
           </div>
         </div>
 
-        {/* Info banner */}
-        <div className="max-w-3xl mx-auto px-6 pt-5">
-          <div className="bg-blue-50 border border-blue-100 rounded-xl p-4 flex gap-3 text-sm">
-            <Info size={18} className="text-blue-500 shrink-0 mt-0.5" />
-            <div className="text-blue-700">
-              <strong>Cara kerja:</strong> Setiap jadwal akan otomatis generate
-              file Excel dari flow template yang dipilih, mengambil data sejak{" "}
-              <strong>cron terakhir</strong> (maks. interval jadwal, mis. 7 hari
-              untuk jadwal mingguan), lalu dikirim via email SMTP ke semua
-              penerima. Format file sama persis dengan{" "}
-              <em>Download Detail (Table Column)</em>.
+        {/* Info Banner: 2 Metode Pengiriman */}
+        <div className="max-w-4xl mx-auto px-6 pt-6">
+          <div className="bg-gradient-to-r from-blue-50 to-purple-50 border border-blue-200/80 rounded-2xl p-4 flex gap-3.5 shadow-2xs">
+            <Info size={20} className="text-blue-600 shrink-0 mt-0.5" />
+            <div className="text-sm text-gray-700 space-y-1.5">
+              <p className="font-bold text-gray-900">
+                Sistem Pengiriman Laporan Terbagi Menjadi 2 Metode Simpel:
+              </p>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2 pt-1 text-xs">
+                <div className="bg-white/80 p-2.5 rounded-xl border border-blue-100 flex items-start gap-2">
+                  <Repeat size={14} className="text-blue-600 mt-0.5 shrink-0" />
+                  <div>
+                    <span className="font-bold text-blue-900">1. Mingguan (Tiap Senin):</span>
+                    <p className="text-gray-600 mt-0.5">
+                      Otomatis memfilter & menyajikan data <strong>7 hari minggu lalu</strong> (Senin s/d Minggu).
+                    </p>
+                  </div>
+                </div>
+
+                <div className="bg-white/80 p-2.5 rounded-xl border border-purple-100 flex items-start gap-2">
+                  <Calendar size={14} className="text-purple-600 mt-0.5 shrink-0" />
+                  <div>
+                    <span className="font-bold text-purple-900">2. Bulanan (Tiap Tanggal 1):</span>
+                    <p className="text-gray-600 mt-0.5">
+                      Otomatis memfilter & menyajikan data <strong>1 bulan penuh bulan lalu</strong> (Tanggal 1 s/d Akhir Bulan).
+                    </p>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
 
-        {/* Content */}
-        <div className="max-w-3xl mx-auto px-6 py-5 space-y-3">
+        {/* Schedule List */}
+        <div className="max-w-4xl mx-auto px-6 py-6 space-y-4">
           {isLoading ? (
-            <div className="flex justify-center py-16">
-              <span className="loading loading-ring loading-lg text-blue-400" />
+            <div className="flex justify-center py-20">
+              <span className="loading loading-ring loading-lg text-blue-500" />
             </div>
           ) : schedules.length === 0 ? (
-            <div className="text-center py-16 text-gray-400">
-              <CalendarClock size={40} className="mx-auto mb-3 opacity-40" />
-              <p className="font-medium">Belum ada jadwal</p>
-              <p className="text-sm mt-1">
-                Klik "Tambah Jadwal" untuk membuat jadwal pengiriman pertama
+            <div className="bg-white rounded-2xl border border-gray-200 text-center py-16 px-4 shadow-2xs">
+              <CalendarClock size={48} className="mx-auto mb-3 text-gray-300" />
+              <h3 className="text-base font-bold text-gray-700">Belum Ada Jadwal Pengiriman</h3>
+              <p className="text-sm text-gray-500 mt-1 max-w-md mx-auto">
+                Klik tombol "Tambah Jadwal Baru" di atas untuk membuat pengiriman laporan mingguan atau bulanan otomatis.
               </p>
             </div>
           ) : (
@@ -965,7 +1042,7 @@ export default function CronSchedulePage() {
           )}
         </div>
 
-        {/* Modal */}
+        {/* Modal Create / Edit */}
         {showModal && (
           <ScheduleModal
             initial={editTarget}

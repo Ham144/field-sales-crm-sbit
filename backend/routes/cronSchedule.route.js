@@ -480,62 +480,83 @@ router.post("/:id/trigger", async (req, res) => {
 
 // ─── Core execution logic ─────────────────────────────────────────────────────
 
-/** Awal periode kalender berdasarkan collectDataFrom (timezone server). */
-function getStartDateFromCollectPeriod(collectDataFrom, referenceDate = new Date()) {
-  const start = new Date(referenceDate);
-
-  switch (collectDataFrom) {
-    case "current day":
-      start.setHours(0, 0, 0, 0);
-      break;
-    case "current week": {
-      const day = start.getDay();
-      const diffToMonday = day === 0 ? -6 : 1 - day;
-      start.setDate(start.getDate() + diffToMonday);
-      start.setHours(0, 0, 0, 0);
-      break;
-    }
-    case "current year":
-      start.setMonth(0, 1);
-      start.setHours(0, 0, 0, 0);
-      break;
-    case "current month":
-    default:
-      start.setDate(1);
-      start.setHours(0, 0, 0, 0);
-      break;
-  }
-
-  return start;
-}
-
 /**
  * Rentang data laporan berdasarkan collectDataFrom pada schedule.
- * createdAt >= startDate && createdAt <= endDate (hari ini).
+ * Method 1: last_week / weekly / current week -> Rangkuman 7 hari minggu lalu (Senin s/d Minggu)
+ * Method 2: last_month / monthly / current month -> Rangkuman 1 bulan lalu (Tgl 1 s/d Akhir Bulan lalu)
  */
 function getReportDateRange(schedule) {
-  const collectDataFrom = schedule.collectDataFrom || "current month";
+  const collectDataFrom = schedule.collectDataFrom || "last_week";
   const now = new Date();
-  const endDate = new Date(now);
-  endDate.setHours(23, 59, 59, 999);
+  let startDate, endDate;
+  let periodLabel = "";
 
-  const startDate = getStartDateFromCollectPeriod(collectDataFrom, now);
+  if (
+    collectDataFrom === "last_week" ||
+    collectDataFrom === "weekly" ||
+    collectDataFrom === "current week"
+  ) {
+    // 1. Minggu Lalu (Senin - Minggu yang telah selesai)
+    const diffToLastSunday = now.getDay() === 0 ? 7 : now.getDay();
 
-  return { startDate, endDate, collectDataFrom };
+    endDate = new Date(now);
+    endDate.setDate(now.getDate() - diffToLastSunday);
+    endDate.setHours(23, 59, 59, 999);
+
+    startDate = new Date(endDate);
+    startDate.setDate(endDate.getDate() - 6);
+    startDate.setHours(0, 0, 0, 0);
+
+    periodLabel = "Rangkuman Minggu Lalu (Senin - Minggu)";
+  } else if (
+    collectDataFrom === "last_month" ||
+    collectDataFrom === "monthly" ||
+    collectDataFrom === "current month"
+  ) {
+    // 2. Bulan Lalu (Tanggal 1 s/d Akhir Bulan lalu)
+    startDate = new Date(now.getFullYear(), now.getMonth() - 1, 1, 0, 0, 0, 0);
+    endDate = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59, 999);
+
+    periodLabel = "Rangkuman Bulan Lalu";
+  } else if (collectDataFrom === "current day") {
+    startDate = new Date(now);
+    startDate.setHours(0, 0, 0, 0);
+    endDate = new Date(now);
+    endDate.setHours(23, 59, 59, 999);
+    periodLabel = "Rangkuman Hari Ini";
+  } else if (collectDataFrom === "current year") {
+    startDate = new Date(now.getFullYear(), 0, 1, 0, 0, 0, 0);
+    endDate = new Date(now);
+    endDate.setHours(23, 59, 59, 999);
+    periodLabel = "Rangkuman Tahun Ini";
+  } else {
+    // Fallback: Minggu Lalu
+    const diffToLastSunday = now.getDay() === 0 ? 7 : now.getDay();
+    endDate = new Date(now);
+    endDate.setDate(now.getDate() - diffToLastSunday);
+    endDate.setHours(23, 59, 59, 999);
+
+    startDate = new Date(endDate);
+    startDate.setDate(endDate.getDate() - 6);
+    startDate.setHours(0, 0, 0, 0);
+    periodLabel = "Rangkuman Minggu Lalu";
+  }
+
+  return { startDate, endDate, collectDataFrom, periodLabel };
 }
 
 /**
  * Jalankan satu CronSchedule: generate Excel per flow template, kirim email ke semua recipient.
- * Rentang data: sesuai collectDataFrom (hari/minggu/bulan/tahun berjalan).
  */
 export async function executeSchedule(schedule) {
   try {
     const org = await organizationService.getSmtpConfig(schedule.org);
     if (!org) throw new Error(`Organization ${schedule.org} tidak ditemukan`);
 
-    const { startDate, endDate, collectDataFrom } = getReportDateRange(schedule);
+    const { startDate, endDate, collectDataFrom, periodLabel } =
+      getReportDateRange(schedule);
 
-    const weekLabel = `${startDate.toLocaleDateString("id-ID")}_${endDate.toLocaleDateString("id-ID")}`;
+    const rangeLabel = `${startDate.toLocaleDateString("id-ID")}_${endDate.toLocaleDateString("id-ID")}`;
 
     // Generate Excel per template
     const attachments = [];
@@ -574,7 +595,7 @@ export async function executeSchedule(schedule) {
         "_",
       );
       attachments.push({
-        filename: `laporan_${safeName}_${weekLabel}.xlsx`,
+        filename: `laporan_${safeName}_${rangeLabel}.xlsx`,
         content: Buffer.from(buffer),
       });
     }
@@ -583,23 +604,29 @@ export async function executeSchedule(schedule) {
       // Update status tetap (tidak ada data)
       await CronSchedule.findByIdAndUpdate(schedule._id, {
         lastRunAt: new Date(),
-        lastErrorMessage: `Tidak ada data untuk periode ${collectDataFrom}`,
+        lastErrorMessage: `Tidak ada data untuk periode ${periodLabel} (${startDate.toLocaleDateString("id-ID")} - ${endDate.toLocaleDateString("id-ID")})`,
       });
       return { success: true, recipientCount: 0, note: "Tidak ada data" };
     }
 
     // Kirim ke semua recipients
     const toList = schedule.recipients.map((r) => r.email).join(", ");
-    const subject = `[Laporan Mingguan] ${schedule.name} — ${weekLabel}`;
+    const subject = `[Laporan Otomatis] ${schedule.name} — ${startDate.toLocaleDateString("id-ID")} s/d ${endDate.toLocaleDateString("id-ID")}`;
     const html = `
-      <div style="font-family: sans-serif; font-size: 14px; line-height: 1.6;">
-        <h2>📊 Laporan Mingguan</h2>
+      <div style="font-family: sans-serif; font-size: 14px; line-height: 1.6; color: #333;">
+        <h2 style="color: #2563eb;">📊 Laporan Otomatis: ${schedule.name}</h2>
         <p>Halo,</p>
-        <p>Berikut ini adalah laporan mingguan untuk jadwal <strong>${schedule.name}</strong>.</p>
-        <p>Rentang data: <strong>${startDate.toLocaleDateString("id-ID")}</strong> s/d <strong>${endDate.toLocaleDateString("id-ID")}</strong> (periode: ${collectDataFrom})</p>
-        <p>File terlampir:</p>
-        <ul>${attachments.map((a) => `<li>${a.filename}</li>`).join("")}</ul>
-        <p>Terima kasih.</p>
+        <p>Berikut ini adalah laporan otomatis yang dikirim untuk jadwal <strong>${schedule.name}</strong>.</p>
+        <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; padding: 14px 18px; border-radius: 10px; margin: 16px 0;">
+          <p style="margin: 0 0 6px 0; font-weight: bold; color: #0f172a;">📌 Informasi Periode Laporan:</p>
+          <ul style="margin: 0; padding-left: 20px; color: #334155;">
+            <li><strong>Tipe Periode:</strong> ${periodLabel}</li>
+            <li><strong>Rentang Tanggal:</strong> ${startDate.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })} s/d ${endDate.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}</li>
+          </ul>
+        </div>
+        <p>File Excel terlampir dalam email ini:</p>
+        <ul>${attachments.map((a) => `<li><strong>${a.filename}</strong></li>`).join("")}</ul>
+        <p style="margin-top: 24px; color: #94a3b8; font-size: 12px;">Pesan ini dikirim secara otomatis oleh sistem S-BIT.</p>
       </div>
     `;
 

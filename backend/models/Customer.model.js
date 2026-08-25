@@ -33,6 +33,10 @@ const customerWithCoordinatesSchema = new mongoose.Schema(
       default: "normal",
     },
     galleries: [{ title: String, url: String }],
+    isDeleted: {
+      type: Boolean,
+      default: false,
+    },
   },
   { timestamps: true },
 );

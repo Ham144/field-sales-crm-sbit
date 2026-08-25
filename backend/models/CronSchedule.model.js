@@ -76,8 +76,17 @@ const cronScheduleSchema = new mongoose.Schema(
 
     collectDataFrom: {
       type: String,
-      enum: ["current month", "current week", "current day", "current year"],
-      default: "current month",
+      enum: [
+        "last_week",
+        "last_month",
+        "weekly",
+        "monthly",
+        "current month",
+        "current week",
+        "current day",
+        "current year",
+      ],
+      default: "last_week",
     },
 
     // Siapa yang membuat/mengubah jadwal ini

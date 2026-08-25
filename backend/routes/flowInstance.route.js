@@ -31,7 +31,7 @@ function getPutOrderRows(raw) {
   }
   return [];
 }
-
+ 
 export async function checkDuplidateGlobalIndex(globalIndex) {
   const duplicatedGlobalIndex = await FlowInstance.findOne({
     globalIndex: globalIndex,

@@ -10,6 +10,117 @@ import { error } from "node:console";
 import { normalizeCoordinates } from "../utils/parseCoords.js";
 
 const router = Router();
+
+function getMidcsiBaseUrl() {
+  return process.env.NODE_ENV === "production"
+    ? process.env.MIDCSI_BASE_URL_PROD
+    : process.env.MIDCSI_BASE_URL_DEV;
+}
+
+function buildMidcsiHeaders(user) {
+  return {
+    "x-api-key": process.env.MIDCSI_API_KEY,
+    "user-info": JSON.stringify(user || {}),
+  };
+}
+
+function buildCustomerListQuery(searchKey) {
+  const query = { isDeleted: { $ne: true } };
+  if (!searchKey) return query;
+  query.$or = [
+    { Name: { $regex: searchKey, $options: "i" } },
+    { No: { $regex: searchKey, $options: "i" } },
+  ];
+  return query;
+}
+
+/** Sync customer dari MIDCSI ke collection lokal s-bit (upsert by No). */
+async function syncCustomersFromMidcsi({ searchKey, skip, limit, user }) {
+  const response = await axios.get(
+    `${getMidcsiBaseUrl()}/api/v1/customer/list`,
+    {
+      params: {
+        searchKey: searchKey || "",
+        skip,
+        limit,
+      },
+      headers: buildMidcsiHeaders(user),
+      validateStatus: () => true,
+    },
+  );
+
+  if (response.status >= 400) {
+    throw new Error(
+      response.data?.message ||
+        `Gagal mengambil customer dari MIDCSI (HTTP ${response.status})`,
+    );
+  }
+
+  const externalCustomers = Array.isArray(response.data?.data)
+    ? response.data.data
+    : [];
+
+  if (!externalCustomers.length) return 0;
+
+  // Filter out customers that are marked as deleted locally
+  const externalNos = externalCustomers.filter(c => c?.No).map(c => String(c.No).trim());
+  const deletedLocally = await Customer.find({
+    No: { $in: externalNos },
+    isDeleted: true,
+  }).select("No").lean();
+  const deletedNos = new Set(deletedLocally.map((c) => c.No));
+
+  const activeExternalCustomers = externalCustomers.filter(
+    (c) => c?.No && !deletedNos.has(String(c.No).trim())
+  );
+
+  if (!activeExternalCustomers.length) return 0;
+
+  await Customer.bulkWrite(
+    activeExternalCustomers
+      .map((c) => ({
+        updateOne: {
+          filter: { No: String(c.No).trim() },
+          update: {
+            $set: { Name: c.Name?.trim() || "" },
+            $setOnInsert: {
+              No: String(c.No).trim(),
+              location: {
+                type: "Point",
+                coordinates: [0, 0],
+              },
+            },
+          },
+          upsert: true,
+        },
+      })),
+    { ordered: false },
+  );
+
+  return activeExternalCustomers.length;
+}
+
+async function attachVisitedToday(customers, orgId) {
+  const startOfDay = new Date();
+  startOfDay.setHours(0, 0, 0, 0);
+
+  const endOfDay = new Date();
+  endOfDay.setHours(23, 59, 59, 999);
+
+  await Promise.all(
+    customers.map(async (c) => {
+      const isVisited = await FlowInstance.findOne({
+        org: orgId,
+        customer: c._id,
+        createdAt: { $gte: startOfDay, $lt: endOfDay },
+      }).lean();
+
+      if (isVisited) {
+        c.visited = true;
+      }
+    }),
+  );
+}
 router.post("/create", async (req, res) => {
   try {
     const newCustomers = req.body;
@@ -73,56 +184,44 @@ router.post("/create", async (req, res) => {
 });
 
 router.get("/list", async (req, res) => {
-  const { searchKey, skip, limit } = req.query;
+  try {
+    const { searchKey } = req.query;
+    const skip = Number(req.query.skip) || 0;
+    const limit = Number(req.query.limit) || 25;
+    const query = buildCustomerListQuery(searchKey);
 
-  let query = {};
-  if (searchKey) {
-    query = {
-      $or: [
-        { Name: { $regex: searchKey, $options: "i" } },
-        { No: { $regex: searchKey, $options: "i" } },
-      ],
-    };
+    let count = await Customer.countDocuments(query);
+
+    if (count === 0) {
+      await syncCustomersFromMidcsi({
+        searchKey,
+        skip,
+        limit,
+        user: req.user,
+      });
+      count = await Customer.countDocuments(query);
+    }
+
+    const customer = await Customer.find(query).skip(skip).limit(limit).lean();
+
+    await attachVisitedToday(customer, req.user.org);
+
+    return res.json({
+      message: "berhasil data koordinat customer",
+      data: customer,
+      total: count,
+    });
+  } catch (err) {
+    console.error("GET /api/customer/list error:", err?.message || err);
+    return res.status(500).json({
+      message: err?.message || "Gagal mengambil data customer",
+    });
   }
-  const [count, customer] = await Promise.all([
-    Customer.countDocuments(query),
-    Customer.find(query)
-      .skip(skip || 0)
-      .limit(limit || 25)
-      .lean(),
-  ]);
-
-  //dapatin data apakah sudah dikunjungi hari ini
-  const startOfDay = new Date();
-  startOfDay.setHours(0, 0, 0, 0);
-
-  const endOfDay = new Date();
-  endOfDay.setHours(23, 59, 59, 999);
-
-  await Promise.all(
-    customer.map(async (c) => {
-      const isVisited = await FlowInstance.findOne({
-        org: req.user.org,
-        customer: c._id,
-        createdAt: { $gte: startOfDay, $lt: endOfDay },
-      }).lean();
-
-      if (isVisited) {
-        c.visited = true;
-      }
-    }),
-  );
-
-  return res.json({
-    message: "berhasil data koordinat customer",
-    data: customer,
-    total: count,
-  });
 });
 
 router.get("/export", async (req, res) => {
   try {
-    const data = await Customer.find({}).sort({ updatedAt: -1 }).lean();
+    const data = await Customer.find({ isDeleted: { $ne: true } }).sort({ updatedAt: -1 }).lean();
 
     return res.json(data);
   } catch (error) {
@@ -149,13 +248,13 @@ router.post("/getByNo", async (req, res) => {
     No = String(No).trim();
 
     // Coba exact match terlebih dahulu
-    let customer = await Customer.findOne({ No });
+    let customer = await Customer.findOne({ No, isDeleted: { $ne: true } });
 
     // Jika tidak ditemukan, coba regex toleran spasi/whitespace tak terlihat
     if (!customer) {
       const escaped = No.replace(/[-\/\\^$*+?.()|[\]{}]/g, "\\$&");
       const flexible = new RegExp(`^\\s*${escaped}\\s*$`, "i");
-      customer = await Customer.findOne({ No: { $regex: flexible } });
+      customer = await Customer.findOne({ No: { $regex: flexible }, isDeleted: { $ne: true } });
     }
 
     if (!customer) {
@@ -177,9 +276,47 @@ router.post("/getByNo", async (req, res) => {
   }
 });
 
+router.post("/register-external", async (req, res) => {
+  try {
+    const { No, Name } = req.body;
+    if (!No || !Name) {
+      return res.status(400).json({ message: "No dan Name customer diperlukan" });
+    }
+
+    const customer = await Customer.findOneAndUpdate(
+      { No: String(No).trim() },
+      {
+        $set: {
+          Name: String(Name).trim(),
+          isDeleted: false,
+        },
+        $setOnInsert: {
+          location: {
+            type: "Point",
+            coordinates: [0, 0],
+          },
+        },
+      },
+      { upsert: true, new: true }
+    );
+
+    return res.json({
+      message: "Customer berhasil diregistrasi",
+      data: customer,
+    });
+  } catch (error) {
+    console.error("Error in register-external:", error);
+    return res.status(500).json({
+      message: "Gagal meregistrasi customer",
+      error: error.message,
+    });
+  }
+});
+
 router.get("/getByCoordinates", async (req, res) => {
   const { longtitude, lattitude } = req.params;
   const customer = Customer.find({
+    isDeleted: { $ne: true },
     location: {
       $near: {
         $geometry: {
@@ -197,7 +334,7 @@ router.get("/getByCoordinates", async (req, res) => {
 router.put("/updateOne", async (req, res) => {
   try {
     const { No, Name, location } = req.body;
-    const customer = await Customer.findOne({ No });
+    const customer = await Customer.findOne({ No, isDeleted: { $ne: true } });
 
     if (!customer) {
       return res.status(404).json({ message: "Customer not found" });
@@ -228,7 +365,7 @@ router.get("/getQR/:No", async (req, res) => {
       return res.status(400).json({ message: "No customer diperlukan" });
     }
 
-    const customer = await Customer.findOne({ No }).select("_id No Name");
+    const customer = await Customer.findOne({ No, isDeleted: { $ne: true } }).select("_id No Name");
     if (!customer) {
       return res.status(404).json({ message: "Customer tidak ditemukan" });
     }
@@ -339,7 +476,7 @@ router.post("/scanQr", async (req, res) => {
       return res.status(400).json({ message: "payload tidak dikenali" });
     }
 
-    const customer = await Customer.findOne({ No: obj.n }).select(
+    const customer = await Customer.findOne({ No: obj.n, isDeleted: { $ne: true } }).select(
       "_id No Name location",
     );
     if (!customer) {
@@ -394,7 +531,7 @@ router.get("/collectCustomerAround", async (req, res) => {
           distanceField: "distance", // Field untuk menyimpan jarak dalam meter
           maxDistance: Number(maxDistance), // dalam meter
           spherical: true, // Menggunakan spherical calculation untuk akurasi yang lebih baik
-          query: {}, // Filter tambahan jika diperlukan
+          query: { isDeleted: { $ne: true } }, // Filter tambahan jika diperlukan
         },
       },
       {
@@ -526,7 +663,7 @@ router.post("/print-esc-pos/:No", async (req, res) => {
         message: "IP, port, dan printer model diperlukan",
       });
     }
-    const customer = await Customer.findOne({ No }).select("_id No Name");
+    const customer = await Customer.findOne({ No, isDeleted: { $ne: true } }).select("_id No Name");
     if (!customer) {
       return res.status(404).json({ message: "Customer tidak ditemukan" });
     }
@@ -1281,7 +1418,7 @@ router.post("/laporan/push/:No", async (req, res) => {
 //yang ringan saja, pisahkan yang berat
 router.get("/customer-detail/:no", async (req, res) => {
   const { no } = req.params;
-  const customer = await Customer.findOne({ No: no });
+  const customer = await Customer.findOne({ No: no, isDeleted: { $ne: true } });
 
   if (!customer) {
     return res.status(404).json({
@@ -1418,6 +1555,24 @@ router.post("/coordinates/decide", async (req, res) => {
   } catch (error) {
     console.log(error);
     return res.status;
+  }
+});
+
+router.delete("/delete/:No", async (req, res) => {
+  try {
+    const { No } = req.params;
+    if (!No) return res.status(400).json({ message: "No: is required" });
+    console.log(No);
+    const customer = await Customer.findOne({ No, isDeleted: { $ne: true } });
+    if (!customer)
+      return res.status(404).json({ message: "Customer tidak ditemukan" });
+    customer.isDeleted = true;
+    await customer.save();
+    return res.json({ message: "success" });
+  } catch (error) {
+    return res.status(500).json({
+      message: error.message,
+    });
   }
 });
 

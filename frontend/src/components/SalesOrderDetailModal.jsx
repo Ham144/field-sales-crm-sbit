@@ -1,5 +1,6 @@
 import SalesOrderApi from "@/api/SalesOrderApi";
 import { STATUS } from "@/pages/SoTerkirimPage";
+import { IconMobiledataOff } from "@tabler/icons-react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   FileText,
@@ -59,7 +60,7 @@ const SalesOrderDetailModal = ({ selectedSalesOrder, requiringRefecth }) => {
   // Calculate totals
   const totalQuantity = salesLines.reduce(
     (sum, line) => sum + (line.Qty || 0),
-    0
+    0,
   );
   const totalAmount = salesLines.reduce((sum, line) => {
     const lineTotal =
@@ -151,6 +152,12 @@ const SalesOrderDetailModal = ({ selectedSalesOrder, requiringRefecth }) => {
                     <ShoppingCart className="w-4 h-4 text-gray-400" />
                     <span className="text-sm text-gray-600">
                       Total: {totalQuantity} unit
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2 font-bold rounded-md bg-yellow-300 p-2">
+                    <IconMobiledataOff className="w-4 h-4 " />
+                    <span className="text-sm ">
+                      APP Source: {selectedSalesOrder?.appSource || "Unknown"}
                     </span>
                   </div>
                 </div>
@@ -256,7 +263,7 @@ const SalesOrderDetailModal = ({ selectedSalesOrder, requiringRefecth }) => {
                         </div>
                         <div className="font-medium text-gray-900">
                           {new Date(
-                            data.RequestDeliveryDate
+                            data.RequestDeliveryDate,
                           ).toLocaleDateString("id-ID")}
                         </div>
                       </div>
@@ -541,7 +548,7 @@ const SalesOrderDetailModal = ({ selectedSalesOrder, requiringRefecth }) => {
                             </h4>
                             <p className="text-gray-600">
                               {new Date(
-                                data.RequestDeliveryDate
+                                data.RequestDeliveryDate,
                               ).toLocaleDateString("id-ID", {
                                 weekday: "long",
                                 year: "numeric",

@@ -8,22 +8,36 @@ const router = express.Router();
 router.all("/*", async (req, res) => {
   try {
     const path = req.originalUrl.replace(/^\/so\/api/, "/api");
+    const targetBase =
+      process.env.NODE_ENV == "production"
+        ? process.env.MIDCSI_BASE_URL_PROD
+        : process.env.MIDCSI_BASE_URL_DEV;
+
+    // Forward only headers that matter for auth/content negotiation.
+    // Browser hop-by-hop headers can make upstream proxies/API gateways reject the request.
+    const forwardHeaders = {
+      authorization: req.headers.authorization,
+      cookie: req.headers.cookie,
+      "content-type": req.headers["content-type"],
+      accept: req.headers.accept,
+      "user-agent": req.headers["user-agent"],
+      "x-requested-with": req.headers["x-requested-with"],
+    };
 
     // Kirim ke backend SO pakai axios
     const response = await axios({
       method: req.method,
-      url: `${
-        process.env.NODE_ENV == "production"
-          ? process.env.MIDCSI_BASE_URL_PROD
-          : process.env.MIDCSI_BASE_URL_DEV
-      }${path}`,
-      headers: {
-        ...req.headers,
-        host: undefined, // jangan kirim header host
-      },
+      url: `${targetBase}${path}`,
+      headers: forwardHeaders,
       data: req.body, // body ikut diteruskan
       validateStatus: () => true, // biar error juga tetap diterusin
     });
+
+    if (process.env.NODE_ENV === "development") {
+      console.log(
+        `[externalSO] ${req.method} ${req.originalUrl} -> ${response.status}`,
+      );
+    }
 
     // Ambil token dari body level atas (bukan di data.data)
     const refresh_token = response?.data?.refresh_token;

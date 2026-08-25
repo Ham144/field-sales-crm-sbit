@@ -54,6 +54,7 @@ const CustomerManagement = () => {
   const [isFirstRowInclude, setIsFirstRowInclude] = useState(true);
 
   const [searchKey, setSearchKey] = useState("");
+  const [searchSource, setSearchSource] = useState("local"); // "local" | "external"
   //pagination
   const [limit, setLimit] = useState(10);
   const [page, setPage] = useState(1);
@@ -74,8 +75,15 @@ const CustomerManagement = () => {
   const qq = useQueryClient();
 
   const { data: customerList, isPending: isPendingCustomerList } = useQuery({
-    queryKey: ["customers", searchKey, page, limit],
+    queryKey: ["customers", searchKey, page, limit, searchSource],
     queryFn: async () => {
+      if (searchSource === "external") {
+        return await CustomerApi.externalGetAllCustomers(
+          searchKey,
+          page,
+          limit,
+        );
+      }
       const query = new URLSearchParams();
       query.append("searchKey", searchKey);
       query.append("skip", skip);
@@ -88,9 +96,48 @@ const CustomerManagement = () => {
     },
   });
 
+  const { mutateAsync: handleRegisterExternal, isPending: isPendingRegister } =
+    useMutation({
+      mutationFn: async (customer) => {
+        const res = await axiosInstance.post(
+          "/api/customer/register-external",
+          {
+            No: customer.No,
+            Name: customer.Name,
+          },
+        );
+        return res.data;
+      },
+      onSuccess: (data) => {
+        toast.success(data?.message || "Customer berhasil diregistrasi!");
+        setSearchSource("local");
+        setSearchKey(data?.data?.No || "");
+        qq.invalidateQueries(["customers"]);
+      },
+      onError: (err) => {
+        toast.error(
+          err?.response?.data?.message || "Gagal meregistrasi customer",
+        );
+      },
+    });
+
+  const { mutateAsync: handleDeleteCustomer } = useMutation({
+    mutationKey: ["deleteCustomer"],
+    mutationFn: async (customer) => {
+      await CustomerApi.deleteCustomer(customer);
+      qq.invalidateQueries(["customers", searchKey, page, limit]);
+      document.getElementById("modal_confirmation").close();
+      document.getElementById("Customer-Option-Menus").close();
+      toast.success("Data berhasil di hapus");
+    },
+    onError: (er) => {
+      toast.error(er?.response?.data?.message || "Gagal menghapus");
+    },
+  });
+
   const { mutateAsync: handleDecideLocation } = useMutation({
     mutationKey: ["customers"],
-    mutationFn: async (_id, decide) => {
+    mutationFn: async ({ _id, decide }) => {
       await CustomerApi.decideLocation({ _id, decide });
       qq.invalidateQueries(["customers", searchKey, page, limit]);
     },
@@ -231,11 +278,43 @@ const CustomerManagement = () => {
             >
               Print QR code masal
             </button>
+            <div className="join join-horizontal">
+              <button
+                className={`btn join-item ${
+                  searchSource === "local"
+                    ? "btn-primary text-white"
+                    : "btn-ghost border border-base-300"
+                }`}
+                onClick={() => {
+                  setSearchSource("local");
+                  setPage(1);
+                }}
+              >
+                Lokal
+              </button>
+              <button
+                className={`btn join-item ${
+                  searchSource === "external"
+                    ? "btn-primary text-white"
+                    : "btn-ghost border border-base-300"
+                }`}
+                onClick={() => {
+                  setSearchSource("external");
+                  setPage(1);
+                }}
+              >
+                SOT
+              </button>
+            </div>
             <label className="relative w-full max-w-lg">
               <Search className="absolute right-2 top-3" />
               <input
                 type="text"
-                placeholder="Cari Customer.."
+                placeholder={
+                  searchSource === "external"
+                    ? "Cari Customer di SOT..."
+                    : "Cari Customer.."
+                }
                 className="input w-full "
                 onChange={(e) => setSearchKey(e.target.value)}
                 value={searchKey}
@@ -709,9 +788,7 @@ const CustomerManagement = () => {
           document.getElementById("Customer-Option-Menus").close();
           document.getElementById("modal_confirmation").close();
         }}
-        onConfirm={() => {
-          toast.error("Fitur belum tersedia");
-        }}
+        onConfirm={() => handleDeleteCustomer(selectedCustomer)}
         title="Hapus Customer"
         key="modal_confirmation"
       />

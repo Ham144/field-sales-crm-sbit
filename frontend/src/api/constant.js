@@ -80,6 +80,8 @@ export const bulan = [
 ];
 
 export const collectDataFromForCron = [
+  "last_week",
+  "last_month",
   "current month",
   "current week",
   "current day",
