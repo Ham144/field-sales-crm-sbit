@@ -48,8 +48,8 @@ const ManagementButton = () => {
     {
       title: "My Organization Configuration",
       description:
-        "Page untuk mengatur ulang konfigurasi pengambilan sumber data ",
-      url: "/management/config",
+        "Page untuk mengatur ulang konfigurasi SOAP (dialihkan ke service terpisah)",
+      url: "/management/config/app",
     },
     {
       title: "Pengaturan Organisasi",

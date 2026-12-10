@@ -10,6 +10,12 @@ export const NODE_ENV =
 // export const NODE_ENV = "mobile";//nyimpan token dengan localStorage
 // const NODE_ENV = "production";
 
+/** SOAP config UI sudah pindah ke service terpisah */
+export const SOAP_CONFIG_URL =
+  NODE_ENV === "production"
+    ? "http://192.168.169.3:7047/konfigurasi-soap"
+    : "http://192.168.169.12:5174/konfigurasi-soap";
+
 //Final BASE_URL - selalu gunakan IP server karena backend hanya ada di sana
 export const BASE_URL = "";
 
